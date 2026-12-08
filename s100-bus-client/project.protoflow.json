@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "operatingConditions": {
+    "ambientC": [
+      0.0,
+      50.0
+    ],
+    "ambientEdited": false,
+    "modes": [
+      "Active"
+    ],
+    "activeMode": "Active"
+  },
+  "deratingPolicy": {
+    "id": "protoflow-standard"
+  },
+  "componentFacts": {
+    "U15": {
+      "currentA.Active": {
+        "value": 0.015,
+        "source": "assumed",
+        "note": "AI estimate: Octal bus transceiver, logic switching and TTL-level input stage consumption",
+        "approved": false,
+        "proposedByAi": true,
+        "updatedAt": "2026-11-12T20:32:10.056248",
+        "low": 0.001,
+        "high": 0.06
+      }
+    },
+    "U2": {
+      "currentA.Active": {
+        "value": 0.055,
+        "source": "assumed",
+        "note": "AI estimate: 3.3V regulator input current (quiescent plus estimated rail load)",
+        "approved": false,
+        "proposedByAi": true,
+        "updatedAt": "2026-11-12T20:32:10.056307",
+        "low": 0.005,
+        "high": 0.8,
+        "rail": "+5V"
+      }
+    }
+  }
+}
