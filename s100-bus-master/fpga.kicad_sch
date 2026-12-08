@@ -6,7 +6,7 @@
 	(paper "A3")
 	(title_block
 		(title "S100 Bus-Master (CPU) Board")
-		(rev "0")
+		(rev "1")
 	)
 	(lib_symbols
 		(symbol "TE0725_BB_Snap-altium-import:3.3V_CIRCLE"

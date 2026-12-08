@@ -6,7 +6,7 @@
 	(paper "A1" portrait)
 	(title_block
 		(title "S100 Bus-Master (CPU) Board")
-		(rev "0")
+		(rev "1")
 	)
 	(lib_symbols
 		(symbol "74xx:74HC245"
