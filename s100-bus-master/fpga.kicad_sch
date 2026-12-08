@@ -4854,7 +4854,7 @@
 			)
 		)
 	)
-	(global_label "F_ERROR*"
+	(global_label "F_sSTACK"
 		(shape bidirectional)
 		(at 223.52 76.2 0)
 		(fields_autoplaced yes)

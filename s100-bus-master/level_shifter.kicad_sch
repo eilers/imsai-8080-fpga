@@ -5885,12 +5885,6 @@
 		(color 0 0 0 0)
 		(uuid "4826aa28-9bfe-42a9-b0ca-c4fa517534b6")
 	)
-	(junction
-		(at 317.5 295.91)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "850f0423-072c-4279-bef4-9dda306a9bd8")
-	)
 	(no_connect
 		(at 69.85 170.18)
 		(uuid "03d8051f-04d7-4e5f-b2bd-6d3657044ead")
@@ -5954,10 +5948,6 @@
 	(no_connect
 		(at 229.87 483.87)
 		(uuid "d09bc505-6ea8-4b3f-bc50-404cac87ce30")
-	)
-	(no_connect
-		(at 391.16 83.82)
-		(uuid "d523c737-b999-41d5-aa4e-b81bf447ee66")
 	)
 	(no_connect
 		(at 497.84 76.2)
@@ -6405,6 +6395,16 @@
 	)
 	(wire
 		(pts
+			(xy 391.16 83.82) (xy 398.78 83.82)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "9b761ad4-c169-4b61-8a1d-8b26dbd9ad4c")
+	)
+	(wire
+		(pts
 			(xy 44.45 180.34) (xy 36.83 180.34)
 		)
 		(stroke
@@ -6465,7 +6465,7 @@
 	)
 	(wire
 		(pts
-			(xy 365.76 83.82) (xy 360.68 83.82)
+			(xy 365.76 83.82) (xy 358.14 83.82)
 		)
 		(stroke
 			(width 0)
@@ -6965,16 +6965,6 @@
 	)
 	(wire
 		(pts
-			(xy 179.07 300.99) (xy 179.07 297.18)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "2a17feca-ae9c-4237-b4ce-d3556fbe04cf")
-	)
-	(wire
-		(pts
 			(xy 292.1 530.86) (xy 287.02 530.86)
 		)
 		(stroke
@@ -7455,16 +7445,6 @@
 	)
 	(wire
 		(pts
-			(xy 176.53 306.07) (xy 186.69 306.07)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "3c9c391d-7a79-48a9-af9e-89cca436a5a9")
-	)
-	(wire
-		(pts
 			(xy 179.07 331.47) (xy 179.07 327.66)
 		)
 		(stroke
@@ -7692,16 +7672,6 @@
 			(type default)
 		)
 		(uuid "4bfe88e2-533a-4dc0-b1f2-0379d8e71aee")
-	)
-	(wire
-		(pts
-			(xy 176.53 300.99) (xy 176.53 306.07)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "4c011d9e-8d31-4ef7-a3e6-99aa50387ce3")
 	)
 	(wire
 		(pts
@@ -9415,16 +9385,6 @@
 	)
 	(wire
 		(pts
-			(xy 191.77 295.91) (xy 186.69 295.91)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "9bb02849-e600-4879-99f2-b8e07cc98432")
-	)
-	(wire
-		(pts
 			(xy 391.16 78.74) (xy 398.78 78.74)
 		)
 		(stroke
@@ -9482,16 +9442,6 @@
 			(type default)
 		)
 		(uuid "9db08d30-f1a4-4cf0-9429-3fb007dbdbb8")
-	)
-	(wire
-		(pts
-			(xy 191.77 300.99) (xy 196.85 300.99)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "9e5ce7d5-3cb2-44bb-96de-80923b8f561d")
 	)
 	(wire
 		(pts
@@ -9595,7 +9545,7 @@
 	)
 	(wire
 		(pts
-			(xy 133.35 300.99) (xy 176.53 300.99)
+			(xy 133.35 300.99) (xy 168.91 300.99)
 		)
 		(stroke
 			(width 0)
@@ -10045,16 +9995,6 @@
 	)
 	(wire
 		(pts
-			(xy 311.15 295.91) (xy 323.85 295.91)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "bad6e3ed-d98d-4a8a-be61-dc2092e8f602")
-	)
-	(wire
-		(pts
 			(xy 257.81 88.9) (xy 250.19 88.9)
 		)
 		(stroke
@@ -10392,16 +10332,6 @@
 			(type default)
 		)
 		(uuid "ce271ed5-004a-4c14-a0a2-d4ced903b18d")
-	)
-	(wire
-		(pts
-			(xy 191.77 300.99) (xy 191.77 295.91)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "ce49bb3f-8f1a-46ca-b4da-7786f7965687")
 	)
 	(wire
 		(pts
@@ -11365,16 +11295,6 @@
 	)
 	(wire
 		(pts
-			(xy 317.5 288.29) (xy 317.5 285.75)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "f8d96124-90ce-4886-9df5-a665044eb78c")
-	)
-	(wire
-		(pts
 			(xy 353.06 525.78) (xy 347.98 525.78)
 		)
 		(stroke
@@ -11984,30 +11904,6 @@
 		(uuid "00db3e8d-1b0d-4693-89df-74a2068900f8")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 77.47 66.04 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-	)
-	(global_label "+3.3V"
-		(shape input)
-		(at 179.07 297.18 180)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "0203386b-4006-4051-b024-ff8d007a4c31")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 179.07 297.18 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12808,30 +12704,6 @@
 					(size 1.27 1.27)
 				)
 				(justify right)
-			)
-		)
-	)
-	(global_label "ERROR*"
-		(shape bidirectional)
-		(at 323.85 295.91 0)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "19dfe734-2353-43a0-adbe-4fcece263664")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 323.85 295.91 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
 			)
 		)
 	)
@@ -14155,6 +14027,30 @@
 			)
 		)
 	)
+	(global_label "sSTACK"
+		(shape bidirectional)
+		(at 398.78 83.82 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "be9e0d8b-07ff-47de-b322-3d7a0bc36ea0")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 398.78 83.82 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+	)
 	(global_label "F_sINP"
 		(shape bidirectional)
 		(at 358.14 71.12 180)
@@ -14440,30 +14336,6 @@
 					(size 1.27 1.27)
 				)
 				(justify right)
-			)
-		)
-	)
-	(global_label "ERROR*"
-		(shape bidirectional)
-		(at 196.85 300.99 0)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "4884da4d-fb2c-46ae-9e0e-383d72d0cf28")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 196.85 300.99 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
 			)
 		)
 	)
@@ -15352,30 +15224,6 @@
 					(size 1.27 1.27)
 				)
 				(justify left)
-			)
-		)
-	)
-	(global_label "0V"
-		(shape input)
-		(at 360.68 83.82 180)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "5da5a3d9-6ed0-449b-a4b5-bb0e5c97f9f6")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 360.68 83.82 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
 			)
 		)
 	)
@@ -16939,30 +16787,6 @@
 			)
 		)
 	)
-	(global_label "+5V"
-		(shape input)
-		(at 317.5 285.75 90)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "8f8d453c-440b-455e-b028-2335403e7fdf")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 317.5 285.75 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-	)
 	(global_label "0V"
 		(shape input)
 		(at 467.36 76.2 180)
@@ -17827,7 +17651,7 @@
 			)
 		)
 	)
-	(global_label "F_ERROR*"
+	(global_label "F_sSTACK"
 		(shape bidirectional)
 		(at 168.91 300.99 90)
 		(fields_autoplaced yes)
@@ -18656,6 +18480,30 @@
 		(uuid "b8c956c6-826f-41ca-849e-a2250c4c5b89")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 358.14 81.28 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+	)
+	(global_label "F_sSTACK"
+		(shape bidirectional)
+		(at 358.14 83.82 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "b8c4b4d9-1e9a-438c-a33d-07639111003f")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 358.14 83.82 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -23128,173 +22976,6 @@
 				(path "/0bcf097f-e9dd-4041-8820-e1a815acf624/5a1c7d3e-8b2f-4c61-9e47-2d9f0b6a1c55"
 					(reference "U16")
 					(unit 3)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:R")
-		(at 317.5 292.1 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "3ad37270-4c9a-4078-87f5-4832d3a815b2")
-		(property "Reference" "R22"
-			(at 318.77 289.56 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "2.2k"
-			(at 318.77 293.37 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal"
-			(at 317.5 292.1 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 317.5 292.1 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 317.5 292.1 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "1bd93167-c2e0-4c48-a51e-1fd1d0070059")
-		)
-		(pin "2"
-			(uuid "004cc456-c77d-4d0c-9d63-086be3620ba8")
-		)
-		(instances
-			(project "s100-template"
-				(path "/0bcf097f-e9dd-4041-8820-e1a815acf624/5a1c7d3e-8b2f-4c61-9e47-2d9f0b6a1c55"
-					(reference "R22")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Transistor_FET:2N7000")
-		(at 184.15 300.99 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "3b26ee2f-a7ec-4e2a-8d6f-256e1eba4d3f")
-		(property "Reference" "Q8"
-			(at 177.65 298.79 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "TN0702N3-G"
-			(at 189.65 308.19 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Package_TO_SOT_THT:TO-92"
-			(at 184.15 300.99 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Datasheet" "https://www.microchip.com/en-us/product/tn0702"
-			(at 184.15 300.99 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Description" "Bidirectional open-collector translator, gate at 3.3 V"
-			(at 184.15 300.99 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(pin "1"
-			(uuid "27ef8f88-8ba6-4778-a436-a5992e3c020d")
-		)
-		(pin "2"
-			(uuid "6a966d7d-fbbf-440b-bc11-0628b6dc9125")
-		)
-		(pin "3"
-			(uuid "f4f8434c-59a0-4623-aca5-fbf1eaf46e1b")
-		)
-		(instances
-			(project "s100-template"
-				(path "/0bcf097f-e9dd-4041-8820-e1a815acf624/5a1c7d3e-8b2f-4c61-9e47-2d9f0b6a1c55"
-					(reference "Q8")
-					(unit 1)
 				)
 			)
 		)
