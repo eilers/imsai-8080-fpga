@@ -375,6 +375,17 @@ Do these once, on the backplane alone: no cards, not even the CP-A, and this boa
 3. Every 256 addresses the pattern breaks for two cycles: the address lamps show 00F0, first with OUT lit, then with INP lit. If no board answers port F0, the byte read back is FF because of the terminator.
 4. Pin 24 is a 2 MHz square wave. Pin 49 is a 2 MHz square wave too, and it is not the same signal: it does not have to line up with pin 24. Pin 49 is driven by this board and terminated by RR11 on the backplane. If it looks rounded or rings, check first that RR11 is fitted and seated.
 
+### The stack status line (pin 98)
+
+Pin 98 is sSTACK, the 8080 stack status. The CP-A shows it on its STACK lamp. The demo makes no stack cycles, so this part has a wiring check and an idle-level check with the demo as it is, and a function check with the test aid `STACK_DEMO` described below. Use a meter or a logic analyser; the STACK lamp alone only shows a rough average.
+
+1. Unpowered, with a continuity tester on a revision 1 board: pin 6 of U9 goes to pin 3 of RN2 and to pin 20 of J4 (the FPGA side, net F_sSTACK) and not to 0 V. Pin 14 of U9 goes to pin 98 of P1. Pin 13 of U9 goes nowhere. Q8 and R22 are not fitted. (Pin 98 of P1 is the bus side, see the backplane chapter.)
+2. Powered, FPGA loaded, `POC*` released, demo running: pin 98 reads 0 V (below 0.4 V) and does not move, and the STACK lamp on the CP-A is dark. At the same time the other status wires move: pin 47 (sMEMR) and pin 44 (sM1) are high during the fetches, and pin 97 (sWO*) is high too. This shows that pin 98 is driven and not merely floating: with the board unplugged, or before `POC*` is released while the status buffers are still off, the same pin reads the terminator level of 2.7 V instead. A steady 2.7 V with the demo running means that U9 is not driving the channel: check pin 14 of U9, `LS_BUS_OE*`, and the wire from pin 6.
+3. Function check with the test aid. In `s100_application.vhdl` set the generic `STACK_DEMO` to `true`, build the FPGA program again, and load it. The demo then marks every fetch with address bit 4 high as a stack access. Expected: pin 98 is high (a clear high level, well above the 2.7 V of the terminator) during exactly those fetches, and low during the others, so it follows address bit A4 (read A4 on the address lamps or on the analyser). The status byte on DO0 to DO7 during pSYNC is A6 hex in the marked fetches and A2 hex in the others, so DO2 (bit 2) is what drives pin 98. Pin 98 changes together with the other status wires at the start of the cycle; it does not change in the middle of the cycle. The STACK lamp is lit part of the time and looks dimmer than a lamp that is on all the time.
+4. In the same run, look at the two I/O cycles at address 00F0 (output, then input; once every 256 fetches). Pin 98 must be low in both, because an I/O cycle can never be a stack cycle. The status bytes are 10 hex and 42 hex.
+5. Pin 98 keeps the value of the last cycle until the next pSYNC. Do not read a high level between cycles as a fault.
+6. Set `STACK_DEMO` back to `false` before you load the program that you want to keep. The demo in the FPGA image does not use the stack.
+
 ### Stop, run, and single step
 
 1. STOP pulls XRDY low on the next instruction fetch. PWAIT goes high, the WAIT lamp lights, and the address freezes. The data lamps settle on the byte of that cycle instead of blurring.
@@ -413,7 +424,7 @@ Do these once, on the backplane alone: no cards, not even the CP-A, and this boa
 - Fit the terminator, keep JP4 fitted, and set R1 to 2.7 V.
 - Leave this board's JP1 open. Set the backplane's JP1 and JP2 to TER and leave its JP3 open.
 - R42 (2.2 kΩ to 5 V on POC*) is redundant on the V5 backplane. Leave it off, or accept an idle level of about 2.95 V on that wire.
-- The layout file `s100-bus-master/s100-template.kicad_pcb` has not yet been updated to revision 1. Run "Update PCB from Schematic" in KiCad, which removes Q8 and R22 and renames the nets ERROR* and F_ERROR* to sSTACK and F_sSTACK, and re-route pin 98 before you order.
+- The layout file `s100-bus-master/s100-template.kicad_pcb` is updated to revision 1: Q8 and R22 are gone, U9 pin 6 (F_sSTACK) and U9 pin 14 (sSTACK, to pin 98 of P1) are routed, and the design rule check reports no clearance error and no unconnected item. The production files in `s100-bus-master/pcbway_production/` were made from revision 0 and still contain Q8 and R22. Export new ones before you order.
 - The data-out transceiver repeats the FPGA data pins onto DO even during a read, so that deposit works. A card that samples DO while pDBIN is high will see the byte being read. That is how an original processor card behaved.
 
 ## Open items
@@ -431,7 +442,7 @@ These are the places where the hardware or the VHDL does not yet match what this
      4. Solder a wire from the pad of U9 pin 14 on the underside of the board (it is not connected) to pad 3 of Q8, the one that joins pin 98. With the flat face of Q8 toward you and the pins down, that is the right-hand pad. It is about 31 mm long.
      5. Leave Q8 pad 2 (the middle one, +3.3 V) empty.
      6. Before switching on, check with a continuity tester: pin 6 of U9 is not connected to 0 V, pin 6 of U9 is connected to pin 3 of RN2, and pin 14 of U9 is connected to pin 98 of the connector.
-     7. Load the revision 1 FPGA program. The demo makes no stack cycles, so pin 98 stays low and the STACK lamp stays dark. To see the lamp work, set `cyc_stack` in `s100_application.vhdl` for some of the fetches, for example `cyc_stack <= pc(4);`.
+     7. Load the revision 1 FPGA program. The demo makes no stack cycles, so pin 98 stays low and the STACK lamp stays dark. To see the lamp work, set the generic `STACK_DEMO` in `s100_application.vhdl` to `true` (see "The stack status line" in the testing chapter).
 2. **SSW DSB* and the EXAMINE / DEPOSIT jam.** This board turns the DI transceiver off and the cable receiver on only while SSW DSB* is low. On the CP-A revision 4, SSW DSB* is the NAND of sINP, pDBIN, and "A8 to A15 all high", so it is low only in input cycles from port FF hex. The panel's cable drivers are enabled either by that signal or by an internal EXAMINE / DEPOSIT signal, and the schematic does not show the internal one on the bus. If that is right, the bytes the panel jams onto the cable during EXAMINE and DEPOSIT do not reach the FPGA, and the DI transceiver is not switched off while they are there. This has not been checked on hardware. The demo never reads port FF, so it does not exercise the sense-switch case either. Check with a logic analyser on pin 53, pDBIN, and the cable during EXAMINE and DEPOSIT before relying on the front panel for anything but the lamps.
 
 ## Where the files are
@@ -444,6 +455,7 @@ These are the places where the hardware or the VHDL does not yet match what this
 | `s100-bus-master-fpga/s100_master.vhdl`      | Bus cycles, clocks, wait, hold, POC*.                                                     |
 | `s100-bus-master-fpga/s100_application.vhdl` | The demo. This is the file a processor core replaces.                                     |
 | `s100-bus-master-fpga/s100_pkg.vhdl`         | The names of the bus signals shared by those files.                                       |
+| `s100-bus-master-fpga/tb_s100_*.vhdl`        | Simulation testbenches: status word and status lines, and the demo. `simulate.sh` runs them with GHDL. |
 | `s100-bus-master-fpga/te0725_s100.xdc`       | The FPGA pin assignment for the Trenz module.                                             |
 | `S100MotherboardV5/`                         | KiCad design of the V5 backplane: slots, terminator, power supply.                        |
 | `imsai_cp-a/`                                | Transcription of the CP-A revision 4 front-panel schematic.                               |
