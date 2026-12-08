@@ -28,7 +28,7 @@
 -- FPGA pin is forced high-Z immediately. A two-stage synchronizer then keeps
 -- it high-Z for one further clk after that synchronized signal goes high, so
 -- the cable driver has released before the FPGA drives again.
--- The 29 open-collector lines use TN0702 open-drain translators and need no
+-- The 28 open-collector lines use TN0702 open-drain translators and need no
 -- control line; the FPGA drives them with '0' or 'Z'. MWRT and SSW_DSB* are
 -- inputs only.
 --
@@ -89,7 +89,7 @@ entity main is
     f_hold_n      : inout std_logic;
     f_mwrt        : in    std_logic;
     f_pwrfail_n   : inout std_logic;
-    f_error_n     : inout std_logic;
+    f_sstack      : inout std_logic;  -- STACK status, pin 98 (push-pull via U8, like f_sm1)
     f_vi_n        : inout std_logic_vector(7 downto 0);
     f_tma_n       : inout std_logic_vector(3 downto 0);
     f_sdsb_n      : inout std_logic;
@@ -204,6 +204,7 @@ begin
   f_shlta    <= bus_out.shlta    when bus_oe = '1' else 'Z';
   f_sinta    <= bus_out.sinta    when bus_oe = '1' else 'Z';
   f_swo_n    <= bus_out.swo_n    when bus_oe = '1' else 'Z';
+  f_sstack   <= bus_out.sstack   when bus_oe = '1' else 'Z';
   f_psync    <= bus_out.psync    when bus_oe = '1' else 'Z';
   f_pstval_n <= bus_out.pstval_n when bus_oe = '1' else 'Z';
   f_pdbin    <= bus_out.pdbin    when bus_oe = '1' else 'Z';
@@ -222,6 +223,7 @@ begin
   bus_in.shlta    <= f_shlta;
   bus_in.sinta    <= f_sinta;
   bus_in.swo_n    <= f_swo_n;
+  bus_in.sstack   <= f_sstack;
   bus_in.psync    <= f_psync;
   bus_in.pstval_n <= f_pstval_n;
   bus_in.pdbin    <= f_pdbin;
@@ -323,7 +325,6 @@ begin
   f_nmi_n       <= od(bus_out.nmi_pull);
   f_hold_n      <= od(bus_out.hold_pull);
   f_pwrfail_n   <= od(bus_out.pwrfail_pull);
-  f_error_n     <= od(bus_out.error_pull);
   f_vi_n        <= od(bus_out.vi_pull);
   f_tma_n       <= od(bus_out.tma_pull);
   f_sdsb_n      <= od(bus_out.sdsb_pull);
@@ -341,7 +342,6 @@ begin
   bus_in.nmi_n       <= f_nmi_n;
   bus_in.hold_n      <= f_hold_n;
   bus_in.pwrfail_n   <= f_pwrfail_n;
-  bus_in.error_n     <= f_error_n;
   bus_in.vi_n        <= f_vi_n;
   bus_in.tma_n       <= f_tma_n;
   bus_in.sdsb_n      <= f_sdsb_n;

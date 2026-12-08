@@ -35,6 +35,7 @@ architecture demo of s100_application is
   signal cyc_req   : std_logic := '0';
   signal cyc_kind  : s100_cycle_t := CYC_MEM_READ;
   signal cyc_m1    : std_logic := '1';
+  signal cyc_stack : std_logic := '0';  -- the demo never accesses the stack
   signal cyc_addr  : std_logic_vector(23 downto 0) := (others => '0');
   signal cyc_wdata : std_logic_vector(7 downto 0) := (others => '0');
   signal cyc_rdata : std_logic_vector(7 downto 0);
@@ -60,6 +61,7 @@ begin
       cyc_req   => cyc_req,
       cyc_kind  => cyc_kind,
       cyc_m1    => cyc_m1,
+      cyc_stack => cyc_stack,
       cyc_addr  => cyc_addr,
       cyc_wdata => cyc_wdata,
       cyc_rdata => cyc_rdata,

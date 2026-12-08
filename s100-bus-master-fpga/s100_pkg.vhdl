@@ -45,6 +45,7 @@ package s100_pkg is
     shlta : std_logic;  -- halt acknowledge
     sinta : std_logic;  -- interrupt acknowledge
     swo_n : std_logic;  -- write cycle (active low)
+    sstack : std_logic; -- stack access (8080 STACK status, pin 98)
 
     -- control strobes of the current bus master
     psync    : std_logic;  -- start of bus cycle
@@ -70,7 +71,6 @@ package s100_pkg is
     nmi_n       : std_logic;  -- non-maskable interrupt
     hold_n      : std_logic;  -- bus hold request from a temporary master
     pwrfail_n   : std_logic;  -- power failure warning
-    error_n     : std_logic;  -- bus error
     vi_n        : std_logic_vector(7 downto 0);  -- vectored interrupts VI0*..VI7*
     tma_n       : std_logic_vector(3 downto 0);  -- temporary master arbitration TMA0*..TMA3*
     sdsb_n      : std_logic;  -- status disable
@@ -98,6 +98,7 @@ package s100_pkg is
 
     a                                            : std_logic_vector(23 downto 0);
     sm1, sout, sinp, smemr, shlta, sinta, swo_n  : std_logic;
+    sstack                                       : std_logic;  -- STACK status (pin 98)
     psync, pstval_n, pdbin, pwr_n                : std_logic;
     phlda, phi, clock, pwait, pinte              : std_logic;
 
@@ -111,7 +112,7 @@ package s100_pkg is
     di_enable   : std_logic;  -- DI transceiver on (CPU role: while reading)
 
     -- open-collector lines: '1' pulls the bus line low, '0' releases it.
-    rdy_pull, xrdy_pull, int_pull, nmi_pull, hold_pull, pwrfail_pull, error_pull : std_logic;
+    rdy_pull, xrdy_pull, int_pull, nmi_pull, hold_pull, pwrfail_pull : std_logic;
     vi_pull  : std_logic_vector(7 downto 0);
     tma_pull : std_logic_vector(3 downto 0);
     sdsb_pull, cdsb_pull, adsb_pull, dodsb_pull         : std_logic;
@@ -122,18 +123,19 @@ package s100_pkg is
   constant S100_OUT_IDLE : s100_out_t := (
     master => '0', bus_enable => '1',
     a => (others => '0'),
-    sm1 => '0', sout => '0', sinp => '0', smemr => '0', shlta => '0', sinta => '0', swo_n => '1',
+    sm1 => '0', sout => '0', sinp => '0', smemr => '0', shlta => '0', sinta => '0', swo_n => '1', sstack => '0',
     psync => '0', pstval_n => '1', pdbin => '0', pwr_n => '1',
     phlda => '0', phi => '0', clock => '0', pwait => '0', pinte => '0',
     data_master => '0', d => (others => '0'), d_drive => '0', do_enable => '1', di_enable => '0',
     rdy_pull => '0', xrdy_pull => '0', int_pull => '0', nmi_pull => '0',
-    hold_pull => '0', pwrfail_pull => '0', error_pull => '0',
+    hold_pull => '0', pwrfail_pull => '0',
     vi_pull => (others => '0'), tma_pull => (others => '0'),
     sdsb_pull => '0', cdsb_pull => '0', adsb_pull => '0', dodsb_pull => '0',
     reset_pull => '0', slave_clr_pull => '0', poc_pull => '0', phantom_pull => '0'
   );
 
-  -- bus cycle types of the master (8080 status word in brackets)
+  -- bus cycle types of the master (8080 status word in brackets). Memory
+  -- cycles with the stack flag also set sSTACK (pin 98, D2): 86h / A6h / 04h.
   type s100_cycle_t is (
     CYC_MEM_READ,   -- sMEMR                 (82h; with m1: A2h)
     CYC_MEM_WRITE,  -- sWO*                  (00h)
