@@ -89,7 +89,7 @@ entity main is
     f_hold_n      : inout std_logic;
     f_mwrt        : in    std_logic;
     f_pwrfail_n   : inout std_logic;
-    f_sstack      : inout std_logic;  -- STACK status, pin 98 (push-pull via U8, like f_sm1)
+    f_sstack      : inout std_logic;  -- STACK status, pin 98 (push-pull via U9, like f_sm1)
     f_vi_n        : inout std_logic_vector(7 downto 0);
     f_tma_n       : inout std_logic_vector(3 downto 0);
     f_sdsb_n      : inout std_logic;
