@@ -6,6 +6,19 @@ The gate array is a chip whose wiring is loaded from a file at power-up. That fi
 
 The program that is loaded today is a **demo**, not a computer. It walks through memory addresses so the front-panel lamps have something to display, and it lets the front panel stop, step, and deposit. It does not run programs. A later program will put an 8085 processor into the same chip. The electrical design of the board is already made for that processor, at a clock of up to 6 MHz. The demo itself runs at 2 MHz, which is the speed of a standard IMSAI.
 
+## Board revisions
+
+The board exists in two revisions. This manual describes **revision 1** and says where revision 0 differs. Revision 0 is the board that has already been built.
+
+| What                       | Revision 0                                                                                       | Revision 1                                                                                                                          |
+|----------------------------|--------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------|
+| Pin 98 (sSTACK)            | Wired as a listen-only open-collector wire named ERROR*: translator Q8 and pull-up R22. Not driven. | Driven like the other seven status lines, through the free channel 7 of U8, from FPGA pin E2 (J4-20, net F_sSTACK). Q8 and R22 are gone. |
+| Open-collector translators | 29 (Q1 to Q29)                                                                                   | 28 (Q1 to Q7 and Q9 to Q29)                                                                                                         |
+| FPGA program               | Pin `f_error_n`, open collector, no stack output.                                                | Pin `f_sstack`, push-pull. The core marks a stack cycle with the input `cyc_stack` of `s100_master`.                                |
+| Schematic title block      | Revision 0                                                                                       | Revision 1                                                                                                                          |
+
+What a revision 0 board does with pin 98, and whether it can run the revision 1 FPGA program, is described under "Open items" at the end.
+
 ## What the words mean
 
 These names appear on the schematics, on the front panel, and in this manual. An asterisk `*` after a name means the wire is **active low**: it does its job when it is near 0 V, and it is idle when it is near 5 V.
@@ -60,7 +73,7 @@ The other pins are signals. They fall into a few jobs.
 
 **Strobes.** pSYNC (pin 76) rises at the start of a cycle and stays high for one tick. pDBIN (pin 78) rises when the processor wants to read. pWR*(pin 77) falls when the processor wants to write. MWRT (pin 68) is the memory-write pulse the front panel makes out of pWR*.
 
-**Status, one wire per flag.** sM1, sOUT, sINP, sMEMR, sHLTA, sINTA, and sWO*. These stay valid for the whole cycle. On the CP-A revision 4 schematic the status lamps are wired to these pins directly: pin 44 is sM1, 45 is sOUT, 46 is sINP, 47 is sMEMR, 48 is sHLTA, 96 is sINTA, and 97 is sWO*. The stack lamp is pin 98, called sSTACK. On the 8080 this status wire says that the cycle is a stack access; on the Altair and the IMSAI it exists so that a front panel can show it. The CP-A revision 4 only listens: pin 98 goes through a 220 ohm resistor (R42) to the lamp LS2 ("status SSTACK") and to nothing else. The processor card is therefore the one that has to drive it, from bit DO2 of the status word. This card drives the other seven pins but not yet pin 98: its schematic wires pin 98 as an open-collector input called ERROR*, so the stack lamp does not follow the processor (see "Open items" at the end). The demo makes no stack cycles, so the lamp would stay dark with the demo even when pin 98 is driven. The CP-A stop circuit does look at the data-out bus: it waits for pSYNC with data-out bit 5 high (the M1 bit of the status word) and then uses the clock on pin 24.
+**Status, one wire per flag.** sM1, sOUT, sINP, sMEMR, sHLTA, sINTA, sWO*, and sSTACK. These stay valid for the whole cycle. On the CP-A revision 4 schematic the status lamps are wired to these pins directly: pin 44 is sM1, 45 is sOUT, 46 is sINP, 47 is sMEMR, 48 is sHLTA, 96 is sINTA, and 97 is sWO*. The stack lamp is pin 98, called sSTACK. On the 8080 this status wire says that the cycle is a stack access; on the Altair and the IMSAI it exists so that a front panel can show it. The CP-A revision 4 only listens: pin 98 goes through a 220 ohm resistor (R42) to the lamp LS2 ("status SSTACK") and to nothing else. The processor card is therefore the one that has to drive it, from bit DO2 of the status word. Revision 1 of this card drives all eight status pins, pin 98 included, from bit DO2 of the status word. Revision 0 does not (see "Board revisions"). The demo makes no stack cycles, so the lamp stays dark with the demo. The CP-A stop circuit does look at the data-out bus: it waits for pSYNC with data-out bit 5 high (the M1 bit of the status word) and then uses the clock on pin 24.
 
 **Ready, interrupt, and borrow-the-bus wires.** These are open-collector wires. XRDY (pin 3) and RDY (pin 72) hold the processor in a wait. INT*(pin 73) and NMI* (pin 12) ask for an interrupt. VI0*to VI7* (pins 4 to 11) carry the eight old-style vectored interrupt requests. HOLD*(pin 74) asks to borrow the bus, and pHLDA (pin 26) is the answer. TMA0* to TMA3* (pins 55, 56, 57, and 14) are priority lines used when several cards want the bus.
 
@@ -79,21 +92,23 @@ Everything the processor does to memory or to a peripheral is one cycle, and eve
 
 Then the next cycle starts immediately, or the processor sits idle if it has nothing to do.
 
-A memory read of an instruction sets the M1 bit. A plain memory read sets sMEMR and does not set M1. A memory write sets neither. An input sets sINP. An output sets sOUT. An interrupt acknowledge sets sINTA and M1. A halted processor sets sHLTA and holds PWAIT high so the WAIT lamp stays on.
+A memory read of an instruction sets the M1 bit. A plain memory read sets sMEMR and does not set M1. A memory write sets neither. An input sets sINP. An output sets sOUT. An interrupt acknowledge sets sINTA and M1. A halted processor sets sHLTA and holds PWAIT high so the WAIT lamp stays on. A memory read or write that is a stack access (push or pop) also sets sSTACK, and the status word then shows DO2 as well.
 
 The status word, as it appears on DO0–DO7 during pSYNC, is:
 
-| Kind of cycle         | DO7 MEMR | DO6 INP | DO5 M1 | DO4 OUT | DO3 HLTA | DO1 WO* | DO0 INTA | Byte   |
-|-----------------------|----------|---------|--------|---------|----------|---------|----------|--------|
-| Instruction fetch     | on       |         | on     |         |          | on      |          | A2 hex |
-| Memory read           | on       |         |        |         |          | on      |          | 82 hex |
-| Memory write          |          |         |        |         |          |         |          | 00 hex |
-| Input from a port     |          | on      |        |         |          | on      |          | 42 hex |
-| Output to a port      |          |         |        | on      |          |         |          | 10 hex |
-| Interrupt acknowledge |          |         | on     |         |          | on      | on       | 23 hex |
-| Halt                  | on       |         |        |         | on       | on      |          | 8A hex |
+| Kind of cycle         | DO7 MEMR | DO6 INP | DO5 M1 | DO4 OUT | DO3 HLTA | DO2 STACK | DO1 WO* | DO0 INTA | Byte   |
+|-----------------------|----------|---------|--------|---------|----------|-----------|---------|----------|--------|
+| Instruction fetch     | on       |         | on     |         |          |           | on      |          | A2 hex |
+| Memory read           | on       |         |        |         |          |           | on      |          | 82 hex |
+| Stack read (pop)      | on       |         |        |         |          | on        | on      |          | 86 hex |
+| Memory write          |          |         |        |         |          |           |         |          | 00 hex |
+| Stack write (push)    |          |         |        |         |          | on        |         |          | 04 hex |
+| Input from a port     |          | on      |        |         |          |           | on      |          | 42 hex |
+| Output to a port      |          |         |        | on      |          |           |         |          | 10 hex |
+| Interrupt acknowledge |          |         | on     |         |          |           | on      | on       | 23 hex |
+| Halt                  | on       |         |        |         | on       |           | on      |          | 8A hex |
 
-DO2, the stack bit, is not produced by the demo. WO* (DO1) is high whenever the cycle is not a write. On the front panel the WO lamp therefore lights for reads and stays dark for writes.
+The stack bit DO2 is set only when the core marks a memory cycle as a stack access (the input `cyc_stack` of `s100_master.vhdl`). The demo never does. WO* (DO1) is high whenever the cycle is not a write. On the front panel the WO lamp therefore lights for reads and stays dark for writes.
 
 ### The lines an IMSAI uses differently from the later standard
 
@@ -113,7 +128,7 @@ The IEEE-696 document, written years after the IMSAI, says that pins 20, 53, and
 | 71  | reserved                    | RUN. The CP-A drives it. |
 | 98  | ERROR* (later standard)     | sSTACK, the 8080 stack status. The CP-A only listens to it (stack lamp).                                                  |
 
-This board follows the IMSAI column. Pins 20, 21, 69, 70, and 71 are labelled on the schematic and are not driven. Pin 53 is an input. Pin 68 is driven only if a jumper is fitted on JP1, which it must not be in this machine. Pin 98 should be driven by this board as sSTACK; it is not yet (see "Open items" at the end).
+This board follows the IMSAI column. Pins 20, 21, 69, 70, and 71 are labelled on the schematic and are not driven. Pin 53 is an input. Pin 68 is driven only if a jumper is fitted on JP1, which it must not be in this machine. Pin 98 is driven by this board as sSTACK (revision 1; revision 0 treats it differently, see "Board revisions").
 
 ## The front panel (CP-A)
 
@@ -223,9 +238,9 @@ An open jumper leaves the pin unconnected, so the pin floats. It does not give 2
 
 ### What this means for the pull-ups on our board
 
-The terminator holds the open-collector wires at 2.7 V, so this board does not add its own pull-up to 5 V on them. It relies on the backplane for all 29 open-collector translators on this board: 27 wires it can pull low, plus MWRT and SSW DSB*, which it only reads. On the V5 backplane every one of them is on a resistor network, SSW DSB* only if JP2 is set to TER.
+The terminator holds the open-collector wires at 2.7 V, so this board does not add its own pull-up to 5 V on them. It relies on the backplane for all 28 open-collector translators on this board (29 on revision 0): 26 wires it can pull low, plus MWRT and SSW DSB*, which it only reads. On the V5 backplane every one of them is on a resistor network, SSW DSB* only if JP2 is set to TER.
 
-Two resistors on this board pull to 5 V anyway: R22 on pin 98 and R42 on POC* (2.2 kΩ each). The older N8VEM backplane did not terminate those two pins, which is why they are there. On the V5 backplane RR11 terminates both, so both resistors are redundant. Fitting them is harmless: the idle level of those two wires rises from 2.7 V to about 2.95 V. Leave them off unless you also want the two wires to work with the terminator removed.
+One resistor on this board pulls to 5 V anyway: R42 on POC* (2.2 kΩ). The older N8VEM backplane did not terminate that pin, which is why it is there. On the V5 backplane RR11 terminates it, so R42 is redundant. Fitting it is harmless: the idle level of that wire rises from 2.7 V to about 2.95 V. Leave it off unless you also want the wire to work with the terminator removed. Revision 0 had a second resistor of this kind, R22 on pin 98. Revision 1 has none there: pin 98 is now a driven status line, and RR11 terminates it like the other status lines.
 
 ## This board
 
@@ -263,7 +278,7 @@ The direction is strapped with a wire and cannot be turned around. Turning a 74A
 | U5   | 74ACT245 | Address A0–A7, toward the bus                   | `LS_BUS_OE*`                                                      |
 | U6   | 74ACT245 | Address A8–A15, toward the bus                  | `LS_BUS_OE*`                                                      |
 | U7   | 74ACT245 | Address A16–A23, toward the bus                 | `LS_BUS_OE*`                                                      |
-| U8   | 74ACT245 | The seven status lines, toward the bus          | `LS_BUS_OE*`                                                      |
+| U8   | 74ACT245 | The eight status lines, toward the bus          | `LS_BUS_OE*`                                                      |
 | U9   | 74ACT245 | pSYNC, pSTVAL*, pDBIN, pWR*, toward the bus     | `LS_BUS_OE`*                                                      |
 | U10  | 74ACT245 | PHI, pHLDA, PWAIT, CLOCK, PINTE, toward the bus | Tied on. Inputs pulled down.                                      |
 | U11  | 74ACT245 | Data out, DO0–DO7, toward the bus               | `LS_DO_OE*`                                                       |
@@ -285,7 +300,7 @@ U15, U16, and U17 make the front-panel steering and the memory-write pulse. They
 
 ### The open-collector translators
 
-Twenty-nine TN0702 transistors, Q1 to Q29, translate the shared open-collector lines. The order code is TN0702N3-G, a small transistor in the TO-92 package. The gate is tied to 3.3 V. A low on the FPGA side pulls the bus side low, and a low on the bus side pulls the FPGA side low. The FPGA either pulls its side low or lets go; it never drives a high. The 10 kΩ resistor on the FPGA side is the bias for that transistor. The bus side has no pull-up resistor of its own, except R22 on pin 98 (named ERROR* in the schematic) and R42 on POC*. On the V5 backplane both are redundant; see the backplane chapter.
+Twenty-eight TN0702 transistors, Q1 to Q7 and Q9 to Q29 (Q8 existed only on revision 0), translate the shared open-collector lines. The order code is TN0702N3-G, a small transistor in the TO-92 package. The gate is tied to 3.3 V. A low on the FPGA side pulls the bus side low, and a low on the bus side pulls the FPGA side low. The FPGA either pulls its side low or lets go; it never drives a high. The 10 kΩ resistor on the FPGA side is the bias for that transistor. The bus side has no pull-up resistor of its own, except R42 on POC*. On the V5 backplane it is redundant; see the backplane chapter. (On revision 0, Q8 and R22 sat on pin 98, which the schematic called ERROR*.)
 
 This part is specified to start conducting by 1.0 V, and its on-resistance is guaranteed at 3 V of gate drive (2.5 Ω at most). With the gate at 3.3 V it is fully on, and the bus wire is pulled to a solid low. Fit it with the flat face toward you and the pins pointing down: source, gate, drain, from left to right. That matches the footprint on the board.
 
@@ -293,13 +308,13 @@ MWRT and SSW DSB* pass through these transistors as inputs only. The FPGA listen
 
 ### Pins this board drives, and pins it only listens to
 
-Driven as a normal output: A0–A23, the seven status lines, pSYNC, pSTVAL*(or Φ1), pDBIN, pWR*, PHI, CLOCK, pHLDA, PWAIT, PINTE, and DO0–DO7.
+Driven as a normal output: A0–A23, the eight status lines (sSTACK on pin 98 included), pSYNC, pSTVAL*(or Φ1), pDBIN, pWR*, PHI, CLOCK, pHLDA, PWAIT, PINTE, and DO0–DO7.
 
 Driven as an open collector, and only pulled low when needed: POC*. The demo never pulls the interrupt, hold, or disable lines; the wiring is there for the later processor program.
 
 Listened to: DI0–DI7, RDY, XRDY, INT*, NMI*, HOLD*, the eight VI* lines, the four TMA*lines, the four disable lines, RESET*, SLAVE CLR*, PHANTOM*, PWRFAIL*, MWRT, and SSW DSB*.
 
-Pin 98 is the exception. The schematic and the FPGA program still treat it as a listen-only open-collector wire named ERROR*, but on this machine it is sSTACK and has to be driven (see "Open items").
+Pin 98 was the exception on revision 0, where it was a listen-only open-collector wire named ERROR*. On revision 1 it is a normal status output.
 
 Not connected to the FPGA: SIXTN*and sXTRQ* (the 16-bit request pair; this card is 8-bit only), UNPROT, SS, PS, PROT, RUN, and the ±16 V rails.
 
@@ -356,7 +371,7 @@ Do these once, on the backplane alone: no cards, not even the CP-A, and this boa
 ### The running count
 
 1. With RUN on and nothing pulling XRDY low, the address lamps count in binary. They will look blurred. That is expected at 2 MHz.
-2. The status lamps show MEMR, M1, and WO for these fetches (status byte A2 hex). WO lights because the cycle is not a write. The STACK lamp stays dark: the demo makes no stack cycles.
+2. The status lamps show MEMR, M1, and WO for these fetches (status byte A2 hex). WO lights because the cycle is not a write. The STACK lamp stays dark: the demo makes no stack cycles. (A revision 0 board with the revision 0 FPGA program may show it faintly lit; see "Open items".)
 3. Every 256 addresses the pattern breaks for two cycles: the address lamps show 00F0, first with OUT lit, then with INP lit. If no board answers port F0, the byte read back is FF because of the terminator.
 4. Pin 24 is a 2 MHz square wave. Pin 49 is a 2 MHz square wave too, and it is not the same signal: it does not have to line up with pin 24. Pin 49 is driven by this board and terminated by RR11 on the backplane. If it looks rounded or rings, check first that RR11 is fitted and seated.
 
@@ -397,14 +412,18 @@ Do these once, on the backplane alone: no cards, not even the CP-A, and this boa
 - Order ten 10-pin, 9-resistor, 270 ohm networks (RR1 to RR10) and one 5-pin, 4-resistor, 270 ohm network (RR11) for the backplane, and fit them in sockets.
 - Fit the terminator, keep JP4 fitted, and set R1 to 2.7 V.
 - Leave this board's JP1 open. Set the backplane's JP1 and JP2 to TER and leave its JP3 open.
-- R22 and R42 (2.2 kΩ to 5 V on pin 98 and on POC*) are redundant on the V5 backplane. Leave them off, or accept an idle level of about 2.95 V on those two wires.
+- R42 (2.2 kΩ to 5 V on POC*) is redundant on the V5 backplane. Leave it off, or accept an idle level of about 2.95 V on that wire.
+- The layout file `s100-bus-master/s100-template.kicad_pcb` has not yet been updated to revision 1. Run "Update PCB from Schematic" in KiCad, which removes Q8 and R22 and renames the nets ERROR* and F_ERROR* to sSTACK and F_sSTACK, and re-route pin 98 before you order.
 - The data-out transceiver repeats the FPGA data pins onto DO even during a read, so that deposit works. A card that samples DO while pDBIN is high will see the byte being read. That is how an original processor card behaved.
 
 ## Open items
 
 These are the places where the hardware or the VHDL does not yet match what this manual says the machine needs.
 
-1. **Pin 98 (sSTACK) is not driven.** On an Altair and an IMSAI pin 98 is the 8080 stack status, and the CP-A lights its STACK lamp from it. This board wires pin 98 as an open-collector input named ERROR* (translator Q8 and resistor R22), and the FPGA program has no output for it. One possible way to fix it: the status buffer U8 has a free channel (A7, pin 9, is tied to ground, and B7, pin 11, is not connected). Drive A7 from a spare FPGA pin, connect B7 to pin 98, and remove Q8 and R22 from that wire. In `s100_master.vhdl` the status word already has a stack bit (`SB_STACK`), but no cycle sets it and `main.vhdl` has no pin for it. The demo would still show a dark lamp.
+1. **Revision 0 boards and pin 98 (sSTACK).** On an Altair and an IMSAI pin 98 is the 8080 stack status, and the CP-A lights its STACK lamp from it. Revision 1 drives it. A revision 0 board cannot drive it as a status line, because its translator Q8 can only pull pin 98 low. The effects, worked out from the schematics and **not yet tried on hardware**:
+   - With the revision 0 FPGA program nothing ever pulls pin 98 low, so it idles at the terminator level: 2.7 V, or 2.95 V with R22 fitted. That is a logic high for TTL inputs (2.0 V), but not for plain CMOS inputs at 5 V. The STACK lamp on the CP-A is an LED with a 220 ohm resistor to ground, so it glows faintly instead of staying dark (roughly 2 mA at an assumed LED voltage of 1.9 V). A card that reads pin 98 as sSTACK sees a permanent stack access. The demo, the other lamps, and every other signal are not affected, and no cycle of this board depends on pin 98.
+   - The revision 1 FPGA program runs on a revision 0 board without any change. Pin E2 is the same FPGA pin that revision 0 uses for ERROR*, and it ends at the source of Q8. The program drives it low when there is no stack cycle, so Q8 pulls pin 98 to 0 V and the lamp is dark. In a stack cycle it drives it high, Q8 switches off, and the terminator lifts pin 98 to 2.7 V (2.95 V with R22). The lamp then glows faintly and a TTL card sees a stack access. A card that needs a full 5 V level on pin 98 needs revision 1.
+   - No rework of a revision 0 board is needed for the demo. Fitting or leaving out R22 only moves the high level between 2.7 V and 2.95 V.
 2. **SSW DSB* and the EXAMINE / DEPOSIT jam.** This board turns the DI transceiver off and the cable receiver on only while SSW DSB* is low. On the CP-A revision 4, SSW DSB* is the NAND of sINP, pDBIN, and "A8 to A15 all high", so it is low only in input cycles from port FF hex. The panel's cable drivers are enabled either by that signal or by an internal EXAMINE / DEPOSIT signal, and the schematic does not show the internal one on the bus. If that is right, the bytes the panel jams onto the cable during EXAMINE and DEPOSIT do not reach the FPGA, and the DI transceiver is not switched off while they are there. This has not been checked on hardware. The demo never reads port FF, so it does not exercise the sense-switch case either. Check with a logic analyser on pin 53, pDBIN, and the cable during EXAMINE and DEPOSIT before relying on the front panel for anything but the lamps.
 
 ## Where the files are
