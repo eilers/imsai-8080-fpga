@@ -1,0 +1,34 @@
+﻿pos_x,pos_y,rotation,side,designator,mpn,pack,footprint,value,mount_type
+30.0,-106.0,0.0,top,C1,,,CP_Radial_D10.0mm_P5.00mm,100uF,tht
+217.84,-68.35,180.0,top,C10,,,C_Disc_D5.0mm_W2.5mm_P5.00mm,100nF,tht
+74.88,-126.939999,180.0,top,C11,,,C_Disc_D5.0mm_W2.5mm_P5.00mm,100nF,tht
+74.38,-56.93,180.0,top,C12,,,C_Disc_D5.0mm_W2.5mm_P5.00mm,100nF,tht
+74.38,-92.43,180.0,top,C13,,,C_Disc_D5.0mm_W2.5mm_P5.00mm,100nF,tht
+191.08,-76.13,0.0,top,C14,,,C_Disc_D5.0mm_W2.5mm_P5.00mm,100nF,tht
+189.67,-122.5,90.0,top,C15,,,C_Disc_D5.0mm_W2.5mm_P5.00mm,100nF,tht
+44.0,-100.0,0.0,top,C2,,,C_Disc_D5.0mm_W2.5mm_P5.00mm,100nF,tht
+46.0,-130.0,0.0,top,C3,,,CP_Radial_D6.3mm_P2.50mm,10uF,tht
+46.0,-118.0,0.0,top,C4,,,C_Disc_D5.0mm_W2.5mm_P5.00mm,100nF,tht
+58.0,-140.0,0.0,top,C5,,,CP_Radial_D6.3mm_P2.50mm,10uF,tht
+46.0,-140.0,0.0,top,C6,,,C_Disc_D5.0mm_W2.5mm_P5.00mm,100nF,tht
+30.0,-92.0,0.0,top,F1,,,Fuse_Bourns_MF-RHT300,3A,tht
+26.67,-27.94,0.0,top,H1,,,s100-ejector,Ejector,tht
+267.97,-27.94,0.0,top,H2,,,s100-ejector,Ejector,tht
+111.46,-96.46,90.0,top,J3,,,PinSocket_2x25_TE_North,Precision Female Header 2.54mm 50pol.,tht
+142.5,-43.58,-90.0,top,J4,,,PinSocket_2x25_TE_North,Precision Female Header 2.54mm 50pol.,tht
+58.42,-157.48,0.0,top,P1,,,s100-edge-connector-male,S100_MALE,tht
+169.46,-51.5,0.0,top,Q1,,,TO-92,TN0702N3-G,tht
+196.42,-51.5,0.0,top,Q2,,,TO-92,TN0702N3-G,tht
+198.68,-82.28,0.0,top,R10,,,R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal,10k,tht
+237.68,-87.78,0.0,top,R11,,,R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal,10k,tht
+166.01,-51.5,90.0,top,R12,,,R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal,10k,tht
+193.42,-51.5,180.0,top,R13,,,R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal,10k,tht
+30.0,-122.0,0.0,top,U1,,,TO-220-3_Vertical,L7805,tht
+220.46,-64.74,180.0,top,U10,,,DIP-20_W7.62mm,74LVC245A,tht
+77.5,-123.32,180.0,top,U11,,,DIP-20_W7.62mm,74LVC245A,tht
+77.0,-53.32,180.0,top,U12,,,DIP-20_W7.62mm,74LVC245A,tht
+77.0,-88.82,180.0,top,U13,,,DIP-20_W7.62mm,74LVC245A,tht
+188.46,-79.74,0.0,top,U14,,,DIP-20_W7.62mm,74LVC245A,tht
+227.46,-79.74,0.0,top,U15,,,DIP-20_W7.62mm,74ACT245,tht
+30.0,-138.0,0.0,top,U2,,,TO-220-3_Vertical,LM1117T-3.3,tht
+111.685,-96.67,90.0,top,U4,,,TE0725_Snap,SNAP for TE0725 (73x35 mm),tht
