@@ -28,3 +28,10 @@ two-stage synchronizer and the break-before-make data turn-around.
 The constraints deliberately leave unused S-100 pins unconstrained.  Add pins
 only after the corresponding client-card schematic and level-shifter channel
 exist.
+
+## Simulation
+
+`tb_s100_client_ram.vhdl` writes a byte, reads it back, and checks that an
+output-port write (`sOUT` high) does not change the RAM. `./simulate.sh` runs
+it with GHDL (GNU VHDL simulator): a local `ghdl` if installed, otherwise the
+Docker image `ghdl/ghdl`. The bench does not test `RESET*` and `POC*`.

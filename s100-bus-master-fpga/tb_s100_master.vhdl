@@ -1,0 +1,135 @@
+-------------------------------------------------------------------------------
+-- Testbench for s100_master: the 8080 status word and the status wires,
+-- sSTACK (pin 98) in particular.
+--
+-- For every kind of bus cycle the bench starts a request, waits for pSYNC and
+-- compares the status word that the core puts on the data-out wires with the
+-- value of the 8080 status byte. It also compares each single status wire
+-- (sM1, sOUT, sINP, sMEMR, sHLTA, sINTA, sWO*, sSTACK) with its bit of that
+-- byte, from the rising edge of pSYNC until the acknowledge of the cycle.
+-- A stack request on a cycle that cannot be a stack cycle (I/O, interrupt
+-- acknowledge) must not set sSTACK.
+--
+-- Run with simulate.sh. The bench ends with "ALL OK" or stops with a failure.
+-------------------------------------------------------------------------------
+library ieee;
+use ieee.std_logic_1164.all;
+use work.s100_pkg.all;
+
+entity tb_s100_master is
+end entity tb_s100_master;
+
+architecture sim of tb_s100_master is
+  signal clk      : std_logic := '0';
+  signal bus_in   : s100_in_t;
+  signal bus_out  : s100_out_t;
+  signal reset    : std_logic;
+  signal req      : std_logic := '0';
+  signal ack      : std_logic;
+  signal kind     : s100_cycle_t := CYC_MEM_READ;
+  signal m1       : std_logic := '0';
+  signal stack    : std_logic := '0';
+  signal rdata    : std_logic_vector(7 downto 0);
+  signal done     : boolean := false;
+
+  -- what the checker process expects while a cycle is running
+  signal in_cycle : boolean := false;
+  signal expected : std_logic_vector(7 downto 0) := (others => '0');
+begin
+  clk <= not clk after 5 ns when not done;
+
+  -- idle bus: nothing pulls any open-collector line, memory is not present
+  bus_in <= (
+    a => (others => '0'), d => x"00", d_valid => '1',
+    sm1 => '0', sout => '0', sinp => '0', smemr => '0', shlta => '0', sinta => '0',
+    swo_n => '1', sstack => '0',
+    psync => '0', pstval_n => '1', pdbin => '0', pwr_n => '1',
+    phlda => '0', phi => '0', clock => '0', pwait => '0', pinte => '0',
+    mwrt => '0', rdy => '1', xrdy => '1', int_n => '1', nmi_n => '1',
+    hold_n => '1', pwrfail_n => '1',
+    vi_n => (others => '1'), tma_n => (others => '1'),
+    sdsb_n => '1', cdsb_n => '1', adsb_n => '1', dodsb_n => '1',
+    reset_n => '1', slave_clr_n => '1', poc_n => '1', phantom_n => '1',
+    ssw_dsb_n => '1');
+
+  dut : entity work.s100_master
+    generic map (POC_CLKS => 100)
+    port map (
+      clk => clk, bus_in => bus_in, bus_out => bus_out,
+      reset => reset, phi_tick => open,
+      cyc_req => req, cyc_kind => kind, cyc_m1 => m1, cyc_stack => stack,
+      cyc_addr => x"001234", cyc_wdata => x"A5",
+      cyc_rdata => rdata, cyc_ack => ack,
+      halt => '0', inte => '0',
+      int_req => open, nmi_req => open, in_hold => open);
+
+  -- Every status wire must follow its bit of the expected status byte for
+  -- the whole cycle: bit 0 sINTA, 1 sWO*, 2 sSTACK, 3 sHLTA, 4 sOUT,
+  -- 5 sM1, 6 sINP, 7 sMEMR.
+  checker : process (clk)
+  begin
+    if rising_edge(clk) and in_cycle then
+      assert bus_out.sinta  = expected(0) report "sINTA differs from status bit 0"  severity failure;
+      assert bus_out.swo_n  = expected(1) report "sWO* differs from status bit 1"   severity failure;
+      assert bus_out.sstack = expected(2) report "sSTACK differs from status bit 2" severity failure;
+      assert bus_out.shlta  = expected(3) report "sHLTA differs from status bit 3"  severity failure;
+      assert bus_out.sout   = expected(4) report "sOUT differs from status bit 4"   severity failure;
+      assert bus_out.sm1    = expected(5) report "sM1 differs from status bit 5"    severity failure;
+      assert bus_out.sinp   = expected(6) report "sINP differs from status bit 6"   severity failure;
+      assert bus_out.smemr  = expected(7) report "sMEMR differs from status bit 7"  severity failure;
+    end if;
+  end process;
+
+  stim : process
+    procedure cycle(k : s100_cycle_t; m1_in, stack_in : std_logic;
+                    status : std_logic_vector(7 downto 0)) is
+    begin
+      wait until rising_edge(clk);
+      kind <= k; m1 <= m1_in; stack <= stack_in; req <= '1';
+      wait until bus_out.psync = '1' for 2 us;
+      assert bus_out.psync = '1' report "no pSYNC for " & s100_cycle_t'image(k) severity failure;
+      expected <= status;
+      wait for 1 ns;
+      assert bus_out.d_drive = '1' report "status word not driven during pSYNC" severity failure;
+      assert bus_out.d = status
+        report s100_cycle_t'image(k) & ": wrong status word on DO" severity failure;
+      in_cycle <= true;
+      wait until rising_edge(clk) and ack = '1' for 2 us;
+      assert ack = '1' report "no acknowledge for " & s100_cycle_t'image(k) severity failure;
+      in_cycle <= false;
+      req <= '0';
+      report s100_cycle_t'image(k) & " m1=" & std_logic'image(m1_in) &
+             " stack=" & std_logic'image(stack_in) &
+             " -> sSTACK=" & std_logic'image(bus_out.sstack) & " ok";
+      wait for 1 us;
+    end procedure;
+  begin
+    wait until reset = '0';
+    assert bus_out.sstack = '0' report "sSTACK is not low after reset" severity failure;
+
+    -- memory reads: with and without M1 and STACK
+    cycle(CYC_MEM_READ,  '1', '0', x"A2");
+    cycle(CYC_MEM_READ,  '0', '0', x"82");
+    cycle(CYC_MEM_READ,  '0', '1', x"86");   -- stack pop
+    cycle(CYC_MEM_READ,  '0', '0', x"82");   -- sSTACK must fall again
+    cycle(CYC_MEM_READ,  '1', '1', x"A6");
+    -- memory writes
+    cycle(CYC_MEM_WRITE, '0', '1', x"04");   -- stack push
+    cycle(CYC_MEM_WRITE, '0', '0', x"00");
+    -- cycles that can never be stack cycles ignore the request
+    cycle(CYC_IO_READ,   '0', '1', x"42");
+    cycle(CYC_IO_WRITE,  '0', '1', x"10");
+    cycle(CYC_INT_ACK,   '1', '1', x"23");
+
+    report "ALL OK";
+    done <= true;
+    wait;
+  end process;
+
+  watchdog : process
+  begin
+    wait for 5 ms;
+    assert done report "timeout" severity failure;
+    wait;
+  end process;
+end architecture sim;
