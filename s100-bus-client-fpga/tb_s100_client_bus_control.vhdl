@@ -39,7 +39,7 @@ architecture test of tb_s100_client_bus_control is
   signal state_code     : std_logic_vector(2 downto 0);
 
   signal error_count : natural := 0;
-  signal seen        : std_logic_vector(6 downto 0) := (others => '0');
+  signal seen        : std_logic_vector(7 downto 0) := (others => '0');
   signal finished    : boolean := false;
 begin
   clk <= not clk after CLK_PERIOD / 2 when not finished else '0';
@@ -75,6 +75,8 @@ begin
     variable prev_profile : std_logic_vector(5 downto 0) := (others => '1');
     variable cur_profile  : std_logic_vector(5 downto 0);
     constant ALL_OFF      : std_logic_vector(5 downto 0) := (others => '1');
+    variable last_active  : std_logic_vector(5 downto 0) := (others => '1');
+    variable off_run      : natural := 0;
     variable state_index  : natural;
   begin
     loop
@@ -123,7 +125,7 @@ begin
       end if;
 
       -- Rule 4: break before make. A change of the enable profile between two
-      -- non-idle profiles is not allowed; a clock with all groups disabled
+      -- non-idle profiles is not allowed; clocks with all groups disabled
       -- must lie between them.
       if cur_profile /= prev_profile and
          cur_profile /= ALL_OFF and prev_profile /= ALL_OFF then
@@ -132,6 +134,19 @@ begin
         error_count <= error_count + 1;
       end if;
       prev_profile := cur_profile;
+
+      -- Rule 4b: the break lasts two clocks. A single all-off clock is too
+      -- short for the level translators (see header of the controller).
+      if cur_profile = ALL_OFF then
+        off_run := off_run + 1;
+      else
+        if off_run = 1 and cur_profile /= last_active then
+          report "profile changed after a one-clock break" severity error;
+          error_count <= error_count + 1;
+        end if;
+        last_active := cur_profile;
+        off_run := 0;
+      end if;
 
       -- Rule 5: DSB* asserted only together with HOLD*.
       if dma_dsb_n = '0' and hold_n = '1' then
@@ -222,12 +237,12 @@ begin
     finished <= true;
     wait for 1 ns;
 
-    if seen /= "1111111" then
+    if seen /= "11111111" then
       report "not all states were reached: " & to_string(seen)
         severity error;
     end if;
 
-    if error_count = 0 and seen = "1111111" then
+    if error_count = 0 and seen = "11111111" then
       report "Test passed" severity note;
     else
       report "Test failed" severity error;

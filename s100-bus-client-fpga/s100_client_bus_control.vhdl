@@ -32,8 +32,12 @@
 --     active together.
 --   * The FPGA drives F_A only while the address receiver is disabled.
 --   * The FPGA drives F_D only while both data receivers are disabled.
---   * Every change of the enable profile passes through S_BREAK, which
---     disables all groups for one clock period (break before make).
+--   * Every change of the enable profile passes through two clock periods
+--     (S_BREAK, S_BREAK2) in which all groups are disabled (break before
+--     make). One clock (10 ns at 100 MHz) is too short: the 74LVC245A needs up
+--     to 7.5 ns to disable (85 C, 3.3 V), and the FPGA output enable path adds
+--     2 to 4 ns of skew, which leaves about 0.5 ns margin before F_D is driven.
+--     Two clocks give about 10 ns margin.
 --   * HOLD* and DSB* are asserted only during DMA master operation.
 --
 -- Reset enters S_BREAK first, so a reset in the middle of a DMA cycle also
@@ -78,11 +82,11 @@ entity s100_client_bus_control is
 end entity s100_client_bus_control;
 
 architecture rtl of s100_client_bus_control is
-  type state_t is (S_IDLE, S_RD, S_HOLD, S_BREAK,
+  type state_t is (S_IDLE, S_RD, S_HOLD, S_BREAK, S_BREAK2,
                    S_DMA_IDLE, S_DMA_WR, S_DMA_RD);
 
   -- One-hot encoding: while the state changes, at most two state bits move,
-  -- and the all-off S_BREAK state always sits between two active profiles.
+  -- and the all-off break states always sit between two active profiles.
   -- A binary encoding could decode a third, unintended state for a moment.
   signal state       : state_t := S_IDLE;
   signal after_break : state_t := S_IDLE;
@@ -160,6 +164,9 @@ begin
             end if;
 
           when S_BREAK =>
+            state <= S_BREAK2;
+
+          when S_BREAK2 =>
             state <= after_break;
         end case;
       end if;
@@ -215,14 +222,18 @@ begin
         v_hold_n      := '0';
         v_code        := "010";
 
-      when S_BREAK =>
-        -- Everything disabled for one clock. HOLD* and DSB* follow the next
+      when S_BREAK | S_BREAK2 =>
+        -- Everything disabled for two clocks. HOLD* and DSB* follow the next
         -- state, so they are asserted before the DMA drivers turn on.
         if is_dma(after_break) then
           v_hold_n := '0';
           v_dsb_n  := '0';
         end if;
-        v_code := "011";
+        if state = S_BREAK then
+          v_code := "011";
+        else
+          v_code := "111";
+        end if;
 
       when S_DMA_IDLE =>
         -- Card owns the bus, but no transfer is running.
