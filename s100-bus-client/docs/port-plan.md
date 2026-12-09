@@ -29,11 +29,11 @@ Die Entscheidungen aus der Abstimmung:
   Programmierschnittstelle).
 - **PIC-8-Zeitgeber:** Takt `PHI` (Pin 24), wie im Handbuch beschrieben.
 
+- **8-fach-DIP-Schalter:** Entfällt. Die Karte hat keinen Schalter mehr. Die
+  Leuchtdioden (LEDs) bleiben als Anzeige erhalten.
+
 Offen, weil aus den Entscheidungen nicht eindeutig ableitbar:
 
-- **8-fach-DIP-Schalter:** Er war für die Adressauswahl vorgesehen. Da die
-  Adresse nun im Flash liegt, muss entschieden werden, ob der Schalter entfällt,
-  nur noch die Personality wählt oder eine Diagnoseaufgabe übernimmt.
 - **Flash-Programmierung im Feld:** Ob eine Änderung der Konfiguration ohne
   JTAG-Programmiergerät möglich sein soll (zum Beispiel über einen Bus-Port).
 
@@ -90,7 +90,7 @@ Schaltplanerstellung gegen den Bus-Standard zu prüfen.
 
 ## 4. Neu belegte Pins (Vorschlag)
 
-Aus der Master-Zuordnung werden durch die neue Architektur 30 Pins frei. Das
+Aus der Master-Zuordnung werden durch die neue Architektur 31 Pins frei. Das
 reicht für die Basisfunktionen.
 
 | FPGA-Signal | Stiftleiste | Funktion |
@@ -102,11 +102,10 @@ reicht für die Basisfunktionen.
 | `LS_DO_TX_OE*` | `J3-48` | Freigabe des Sendebausteins für `DO0` bis `DO7` (DMA-Master) |
 | `LS_DI_RX_OE*` | `J4-43` | Freigabe des Empfangsbausteins für `DI0` bis `DI7` (DMA-Master liest) |
 | `LS_DI_TX_OE*` | `J4-41` | Freigabe des Sendebausteins für `DI0` bis `DI7` (Slave liest) |
-| `UI_SCK` | `J3-31` | Takt der Schieberegister für DIP-Schalter und LEDs |
+| `UI_SCK` | `J3-31` | Takt des Schieberegisters für die LEDs |
 | `UI_LATCH` | `J3-35` | Übernahme der Bedienungsdaten |
 | `UI_MOSI` | `J3-38` | Daten zu den LEDs |
-| `UI_MISO` | `J3-42` | Daten von den DIP-Schaltern |
-| `EXP00` bis `EXP19` | `J3-21` bis `J3-28`, `J4-16`, `J4-19`, `J4-20`, `J4-29` bis `J4-32`, `J4-34` bis `J4-36`, `J4-47`, `J4-48` | Erweiterungsstecker, 3,3 V |
+| `EXP00` bis `EXP20` | `J3-21` bis `J3-28`, `J3-42`, `J4-16`, `J4-19`, `J4-20`, `J4-29` bis `J4-32`, `J4-34` bis `J4-36`, `J4-47`, `J4-48` | Erweiterungsstecker, 3,3 V (21 Pins) |
 
 Die Zuordnung der Erweiterungspins ist eine Vorschlagsreihenfolge. Sie muss beim
 Schaltplan noch auf die Stiftreihe des IDC-Steckers abgebildet werden.
@@ -140,10 +139,9 @@ Kritische Stellen:
 
 ## 6. Bedienung
 
-- Acht Leuchtdioden und ein Schalterblock werden über zwei Schieberegister
-  (`74HC595` für die LEDs, `74HC165` für die Schalter) angesprochen. Benötigt
-  werden vier FPGA-Pins (`UI_*`).
-- Ob der DIP-Schalter noch benötigt wird, ist offen (siehe Abschnitt 1).
+- Acht Leuchtdioden werden über ein Schieberegister (`74HC595`, DIP-16) angesprochen.
+  Benötigt werden drei FPGA-Pins (`UI_SCK`, `UI_LATCH`, `UI_MOSI`).
+- Der DIP-Schalter und das Eingangs-Schieberegister (`74HC165`) entfallen.
 
 ---
 
@@ -154,7 +152,7 @@ Nur Fehler, Risiken und ungeprüfte Punkte:
 - **Pinnummern des Moduls:** Die Zuordnung stammt aus der Master-Constraint-Datei.
   Die Bauteilangabe in der Datei (`XC7A35T/100T`) widerspricht meinem Notizstand
   (`XC7A15T`). Ungeprüft.
-- **Freie Pins:** Die Rechnung von 30 freien Pins stimmt mit den Bedarfszahlen
+- **Freie Pins:** Die Rechnung von 31 freien Pins stimmt mit den Bedarfszahlen
   überein. Die Zuordnung auf konkrete Stiftnummern ist aber meine Auswahl und
   nicht geprüft: Einige Pins liegen in Bänken mit Taktfähigkeit (`MRCC`, `SRCC`).
   Das muss mit dem Modul-Datenblatt abgeglichen werden.
