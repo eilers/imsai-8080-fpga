@@ -64,6 +64,11 @@ die Zuordnungen der Stiftleisten zu den Netzen und Bällen:
 
 ---
 
+Die vollständige Constraint-Datei mit dieser Belegung liegt unter
+`s100-bus-client-fpga/te0725_s100_client_rev2.xdc`. Sie enthält 84 Header-Pins
+plus Takt und LED. Alle Ball-Zuordnungen stimmen mit der Master-Datei überein, wo
+sich die Pins überschneiden, und jeder Ball kommt nur einmal vor.
+
 ## 3. S-100-Signale und FPGA-Pins (übernommen)
 
 Diese Signale bleiben gegenüber der Master-Zuordnung unverändert.
