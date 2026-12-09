@@ -184,3 +184,67 @@ Nur Fehler, Risiken und ungeprüfte Punkte:
 - **Handbuch-Angaben:** Die Port-Adressen der MIO, PIC-8 und RAM 4A-4 sind im
   Handbuch teils nur über die Texterkennung belegt (siehe
   `imsai-personalities.md`).
+
+
+---
+
+## 8. Timing-Prüfung: Busübergabe und Slave-Lesen
+
+Geprüft am 9.12.2026. Quellen: IEEE-696 (S-100), Abschnitt 2.8.2.3 (Übergabezustände
+XS I und XS II) und Tabellen 4 und 5; Intel-8080A-Datenblatt (A.C.-Kennwerte);
+Datenblatt Texas Instruments SN74LVC245A (SCAS218X); Datenblatt onsemi 74ACT245.
+Taktzyklus `tcy` = 500 ns bei 2 MHz (S-100 `CLOCK`).
+
+| Größe | Quelle | Wert |
+|---|---|---|
+| pHLDA bis ADSB*, SDSB*, DODSB* (`tSET`) | IEEE-696 Tab. 5 | mindestens 30 ns |
+| Beide Master treiben die Steuerleitungen gleichzeitig | IEEE-696 Tab. 5 | mindestens 0,5 tcy = 250 ns |
+| Adressen/Status/Daten gültig nach Zyklusende | IEEE-696 Tab. 5 | 0,2 tcy = 100 ns |
+| Adressen stabil vor pSTVAL* tief (`tAST`) | IEEE-696 Tab. 4 | 70 ns |
+| pSTVAL* tief bis pDBIN hoch | IEEE-696 Tab. 4 | mindestens 20 ns |
+| Slave-DI aktiv nach pDBIN hoch | IEEE-696 Tab. 4 | 10 ns bis 25 + 0,1 tcy = 75 ns |
+| Slave-DI Hochohmig nach pDBIN tief | IEEE-696 Tab. 4 | bis 25 + 0,1 tcy = 75 ns |
+| Datensetzzeit zu φ2 während DBIN (8080A) | 8080A-Datenblatt | 150 ns |
+| Bus hochohmig nach HOLD (8080A) | 8080A-Datenblatt | bis 120 ns |
+| 74LVC245A Abschaltzeit, 3,3 V, 85 °C | TI SN74LVC245A | maximal 7,5 ns |
+| 74ACT245 Abschaltzeit, 5 V, 85 °C | onsemi 74ACT245 | maximal 11 ns |
+
+Pegel in XS I (IEEE-696, 2.8.2.3.4), beide Master treiben sie: `pSYNC` tief,
+`pSTVAL*` hoch, `pDBIN` tief, `pWR*` hoch, `pHLDA` hoch.
+
+**Befunde:**
+
+1. **Fehler im Controller (`s100_client_bus_control.vhdl`, Commit `8cd2bd4`).**
+   Der Controller schaltet ADSB*, SDSB*, DODSB* und CDSB* gleichzeitig. Die Norm
+   verlangt aber zuerst ADSB*, SDSB* und DODSB* mit den Steuerleitungen auf den
+   Pegeln aus XS I. Erst danach, nach mindestens 0,5 tcy, folgt CDSB*. Die Rückgabe
+   läuft umgekehrt (XS II). Der Controller treibt außerdem keine Steuerleitungen.
+   Status: offen. Die Korrektur gehört zur Steuerleitungs-Treibergruppe im nächsten Schritt.
+
+2. **Slave-Lesen liegt an der Grenze.** Die Kette ist: Eingang pDBIN über den
+   74LVC245A (etwa 8 ns), Synchronisierer und Zustandsübergang (etwa 30 ns),
+   zwei Totzeit-Takte (20 ns), Ausgangsverzögerung des FPGA (etwa 4 ns) und
+   Freigabe des 74ACT245 (bis 11 ns). Das ergibt im ungünstigsten Fall etwa
+   73 ns gegenüber der Grenze von 75 ns. Die Reserve ist also praktisch null.
+   Der 8080 lässt rund 200 ns, die harte Grenze ist also die S-100-Norm.
+   Konsequenz: Die Freigabe des DI-Treibers muss direkt aus pDBIN gesteuert
+   werden. Der Zustand „Lesen vorbereitet“ wird aus der Adresse gesetzt, die
+   70 ns vor pSTVAL* stabil ist. Die Kette bis zur Freigabe ist dann etwa 25 ns.
+
+3. **Übergabe-Mindestzeit eingehalten.** Die Kette von pHLDA bis zur DSB-Freigabe
+   ist durch zwei Synchronisierer und die Totzeit mindestens 30 ns. Das erfüllt
+   `tSET`. Die Norm legt nur ein Minimum fest.
+
+4. **Haltezeit nach DMA-Schreiben offen.** Die Norm verlangt 100 ns Haltezeit für
+   Adressen, Status und Daten nach dem Zyklusende. Der Controller beendet den
+   Schreibzyklus aber anhand des Anforderungspegels, nicht anhand des Endes von pWR*.
+   Das muss an den Strobe gekoppelt werden.
+
+5. **Vivado-Kodierung der Zustandsmaschine nicht prüfbar.** Auf diesem Rechner
+   ist kein Vivado installiert. Das Attribut `fsm_encoding` muss im Synthesebericht
+   geprüft werden.
+
+**Nicht bestätigt:** Die Werte aus Tabelle 4 und 5 stammen aus einer
+Texterkennung des Normentexts. Sie stimmen mit der Schnittstellen-Beschreibung
+überein (30 ns, 0,5 tcy, 0,2 tcy). Vor der Schaltplan-Freigabe sollte der
+Normentext direkt geprüft werden.
