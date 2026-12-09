@@ -1,6 +1,6 @@
 # IMSAI-Karten: Port-Belegung und Verhalten
 
-Quelle: `IMSAI 8080 Manual`, eingescanntes PDF mit 621 Seiten. Die Seitenangaben
+Quelle: `IMSAI 8080 Manual`, eingescannte PDF-Datei (Portable Document Format) mit 621 Seiten. Die Seitenangaben
 beziehen sich auf die PDF-Seitennummer. Der Text stammt aus einer optischen
 Zeichenerkennung (OCR). Die Bit-Tabellen der RAM 4A-4 wurden am Scan
 gegengeprüft (PDF-Seiten 198 und 199). Andere Textstellen können Erkennungsfehler
@@ -15,7 +15,7 @@ Bit-Schreibweise: `D7 … D0` bezeichnet die Datenbits des Bytes, das per
 
 ### Funktion
 
-- Bis zu 4 Blöcke zu je 1 KiB pro Karte, schreibgeschützt schaltbar.
+- Bis zu 4 Blöcke zu je 1 KiB (Kibibyte, 1024 Byte) pro Karte, schreibgeschützt schaltbar.
 - Bis zu 16 Karten je Bus, jede Karte mit eigener Kartenadresse.
 - Jeder Block hat eine rote LED (Schutzzustand) und eine grüne LED (Zugriff).
 
@@ -71,8 +71,8 @@ verbinden (PDF-Seite 199).
 - Ein Schreibzyklus in einen geschützten Block wird nicht ausgeführt. Der
   Speicherinhalt bleibt unverändert.
 - Das Interrupt-Flipflop wird gesetzt (PDF-Seite 186 und 199).
-- Der Interrupt-Ausgang ist ein Open-Collector-Ausgang. Er wird per Steckbrücke
-  auf `PINT` (Pin 73) oder auf eine der Vektorleitungen `VI0*` bis `VI7*`
+- Der Interrupt-Ausgang ist ein Open-Collector-Ausgang (Ausgang mit offenem Kollektor, der nur nach Masse ziehen kann). Er wird per Steckbrücke
+  auf `PINT` (Interrupt-Anforderung, Pin 73) oder auf eine der Vektorleitungen (`VI`, Vectored Interrupt) `VI0*` bis `VI7*`
   (Pins 4 bis 11) gelegt (PDF-Seite 199, Abbildung 2).
 - Das Handbuch nennt die direkte Verbindung auf `PINT` ausdrücklich nur für
   Systeme ohne PIC-8 (PDF-Seite 200).
@@ -86,9 +86,9 @@ verbinden (PDF-Seite 199).
 
 ### Hardware-Schutzschalter
 
-- Der Front-Schalter `PROTECT/UNPROTECT` wird über den `I/O`-Pin 20 (`UNPROT`)
+- Der Front-Schalter `PROTECT/UNPROTECT` wird über Pin 20 (`UNPROT`) des Ein-/Ausgabebusses (`I/O`, Input/Output) angeschlossen
   angeschlossen (PDF-Seite 197).
-- Bei `CP-A` Rev. 4 liegt dieser Pin dauerhaft auf High. Dann muss der
+- Bei der Frontplatte `CP-A` Rev. 4 liegt dieser Pin dauerhaft auf High. Dann muss der
   Schaltungseingang der Karte an Masse gelegt werden (PDF-Seite 197).
 
 ### Wartezyklen
@@ -126,7 +126,7 @@ verbinden (PDF-Seite 199).
 
 ### Zeitgeber
 
-- Der Takt ist der Phase-II-Takt mit 2 MHz (PDF-Seite 347). Er wird durch 200
+- Der Takt ist der Phase-II-Takt mit 2 MHz (Megahertz, PDF-Seite 347). Er wird durch 200
   geteilt und ergibt 0,1 ms.
 - Die Intervalle sind per Steckbrücke auf eine der Stufen 0,1 ms, 0,2 ms, 1 ms,
   2 ms, 10 ms, 20 ms, 100 ms, 200 ms oder 1000 ms festgelegt (PDF-Seite 346).
@@ -137,7 +137,7 @@ verbinden (PDF-Seite 199).
 
 ### Interrupt-Quittierung
 
-- Bei `sINTA` gibt der PIC-8 einen Restart-Befehl (`RST`) auf den Datenbus aus.
+- Bei `sINTA` (Interrupt-Quittierung, Interrupt Acknowledge) gibt der PIC-8 einen Restart-Befehl (`RST`) auf den Datenbus aus.
   Die Ebene steht in den Bits 3 bis 5 (Befehlsform `11AAA111`, also
   `RST n = C7h + 8·n`).
 
@@ -148,7 +148,7 @@ verbinden (PDF-Seite 199).
 
 ---
 
-## 3. IMSAI MIO (PDF-Seiten 403 bis 473)
+## 3. IMSAI MIO (PDF-Seiten 403 bis etwa 474; Ende nicht eindeutig geprüft)
 
 ### Umfang
 
@@ -182,8 +182,8 @@ Der MIO bietet laut Handbuch vier Ports (PDF-Seite 405 und 411):
 - UART (Universal Asynchronous Receiver/Transmitter).
 - Baudrate per Steckbrücke 45,5 bis 9600 Baud.
 - Wortlänge, Parität (ein/aus, gerade/ungerade) per Steckbrücke.
-- Ausgang und Eingang jeweils als `TTL`, `EIA` oder Stromschleife.
-- Statussignale: `TRDY`, `RRDY`, `PE` (Paritätsfehler), `OE` (Überlauf),
+- Ausgang und Eingang jeweils als `TTL` (Transistor-Transistor-Logik), `EIA` (Pegelnorm der Electronic Industries Alliance) oder Stromschleife.
+- Statussignale: `TRDY` (Sendebereit), `RRDY` (Empfangsbereit), `PE` (Paritätsfehler), `OE` (Überlauf),
   `FE` (Rahmenfehler) und deren Negationen. `SIOS` ist die ODER-Verknüpfung
   der drei Fehler (PDF-Seite 407 und 411).
 
