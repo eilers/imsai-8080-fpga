@@ -47,10 +47,20 @@ die Zuordnung für alle Signale, die beide Karten gleich nutzen.
 
 **Geklärt:** Das Modul trägt laut Schaltplan `SCH-TE0725-04-21C-1-A.pdf` (Seiten
 7 bis 12) den Baustein `XC7A15T-1CSG324C`. Die Kopfzeile der Master-Constraint-Datei
-(`XC7A35T/100T`) ist falsch und wird im neuen Projekt korrigiert. Die Ball-Namen
-der Master-Datei kommen alle im Schaltplan des Moduls vor. Das ist nur ein
-Existenztest. Ob jeder Ball der Stiftleiste genau der Zuordnung entspricht, ist
-noch nicht geprüft.
+(`XC7A35T/100T`) ist falsch und wird im neuen Projekt korrigiert. Geprüft sind
+die Zuordnungen der Stiftleisten zu den Netzen und Bällen:
+
+- Die Stiftleiste `J3` der Karte entspricht dem Modul-Steckverbinder `J2` (Bank 34).
+  Alle Stiftnummern in der Master-Datei stimmen mit dem Schaltplan
+  (`SCH-TE0725-04-21C-1-A.pdf`, Seite 5) überein. Beispiele: Pin 3 ist
+  `B34_L24_N` (Ball `T8`), Pin 29 ist `B34_L12_P` (Ball `T5`, `PHI`).
+- Die Stiftleiste `J4` entspricht dem Modul-Steckverbinder `J1` (Bank 35). Auch
+  hier stimmen alle Stiftnummern der Master-Datei überein. Beispiel: Pin 21 ist
+  `B35_L16_P` (Ball `C2`, `VI0*`).
+- Alle 84 Bank-Zuordnungen (Netz zu Ball, Seiten 10 und 11) stimmen mit der
+  Master-Datei überein.
+- Die Bänke 34 und 35 liegen laut Schaltplan über `0 Ω` auf `3,3 V`. Das bestätigt
+  die Annahme für alle Signale.
 
 ---
 
@@ -154,7 +164,7 @@ Nur Fehler, Risiken und ungeprüfte Punkte:
 
 - **Pinnummern des Moduls:** Die Zuordnung stammt aus der Master-Constraint-Datei.
   Der Baustein ist `XC7A15T-1CSG324C`. Die Kopfzeile der Master-Datei nennt falsch
-  `XC7A35T/100T`. Die Zuordnung der Stiftleisten zu den Balls ist ungeprüft.
+  `XC7A35T/100T`. Die Zuordnung der Stiftleisten zu den Balls ist geprüft (Abschnitt 2).
 - **Freie Pins:** Die Rechnung von 31 freien Pins stimmt mit den Bedarfszahlen
   überein. Die Zuordnung auf konkrete Stiftnummern ist aber meine Auswahl und
   nicht geprüft: Einige Pins liegen in Bänken mit Taktfähigkeit (`MRCC`, `SRCC`).
