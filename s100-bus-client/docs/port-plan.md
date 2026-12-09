@@ -45,9 +45,12 @@ Die Modulpins stammen aus `s100-bus-master-fpga/te0725_s100.xdc`. Das Modul
 (TE0725) und die Stiftleisten `J3` und `J4` sind identisch, daher übernehme ich
 die Zuordnung für alle Signale, die beide Karten gleich nutzen.
 
-**Ungeklärt:** Die Kopfzeile der Datei nennt `XC7A35T/100T`. Mein Notizstand
-nennt `XC7A15T`. Die Pinbelegung hängt vom genauen Baustein ab. Das muss vor dem
-Schaltplan am Datenblatt des Moduls geprüft werden.
+**Geklärt:** Das Modul trägt laut Schaltplan `SCH-TE0725-04-21C-1-A.pdf` (Seiten
+7 bis 12) den Baustein `XC7A15T-1CSG324C`. Die Kopfzeile der Master-Constraint-Datei
+(`XC7A35T/100T`) ist falsch und wird im neuen Projekt korrigiert. Die Ball-Namen
+der Master-Datei kommen alle im Schaltplan des Moduls vor. Das ist nur ein
+Existenztest. Ob jeder Ball der Stiftleiste genau der Zuordnung entspricht, ist
+noch nicht geprüft.
 
 ---
 
@@ -150,16 +153,14 @@ Kritische Stellen:
 Nur Fehler, Risiken und ungeprüfte Punkte:
 
 - **Pinnummern des Moduls:** Die Zuordnung stammt aus der Master-Constraint-Datei.
-  Die Bauteilangabe in der Datei (`XC7A35T/100T`) widerspricht meinem Notizstand
-  (`XC7A15T`). Ungeprüft.
+  Der Baustein ist `XC7A15T-1CSG324C`. Die Kopfzeile der Master-Datei nennt falsch
+  `XC7A35T/100T`. Die Zuordnung der Stiftleisten zu den Balls ist ungeprüft.
 - **Freie Pins:** Die Rechnung von 31 freien Pins stimmt mit den Bedarfszahlen
   überein. Die Zuordnung auf konkrete Stiftnummern ist aber meine Auswahl und
   nicht geprüft: Einige Pins liegen in Bänken mit Taktfähigkeit (`MRCC`, `SRCC`).
   Das muss mit dem Modul-Datenblatt abgeglichen werden.
-- **JTAG-Zugang:** Die Programmierung über JTAG braucht einen Zugang zur Platine.
-  Der Zugang ist in dieser Planung nicht eingetragen und muss geprüft werden.
-- **Flash-Speicher:** Ob das Flash ohne zusätzliche Hardware auf der Karte
-  programmiert werden kann, ist ungeprüft.
+- **JTAG und Flash-Konfiguration:** Auf Wunsch zurückgestellt. Die Konfiguration
+  wird später behandelt.
 - **Richtungswechsel:** Die gemeinsamen Datenleitungen erfordern eine FPGA-Logik,
   die Richtung und Freigabe verriegelt. Ein Fehler dort führt zu Kurzschlüssen
   zwischen Ausgängen. Die Logik ist noch nicht geschrieben.
