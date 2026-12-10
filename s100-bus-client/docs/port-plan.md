@@ -225,15 +225,18 @@ Pegel in XS I (IEEE-696, 2.8.2.3.4), beide Master treiben sie: `pSYNC` tief,
    74LVC245A (etwa 8 ns), Synchronisierer und Zustandsübergang (etwa 30 ns),
    zwei Totzeit-Takte (20 ns), Ausgangsverzögerung des FPGA (etwa 4 ns) und
    Freigabe des 74ACT245 (bis 11 ns). Das ergibt im ungünstigsten Fall etwa
-   73 ns gegenüber der Grenze von 75 ns. Die Reserve ist also praktisch null.
+   73 ns gegenüber der Grenze von 75 ns. Die 4 ns Ausgangsverzögerung des FPGA
+   sind eine Annahme, nicht aus dem Artix-7-Datenblatt gelesen. Die Reserve ist also praktisch null.
    Der 8080 lässt rund 200 ns, die harte Grenze ist also die S-100-Norm.
    Konsequenz: Die Freigabe des DI-Treibers muss direkt aus pDBIN gesteuert
    werden. Der Zustand „Lesen vorbereitet“ wird aus der Adresse gesetzt, die
    70 ns vor pSTVAL* stabil ist. Die Kette bis zur Freigabe ist dann etwa 25 ns.
 
-3. **Übergabe-Mindestzeit eingehalten.** Die Kette von pHLDA bis zur DSB-Freigabe
-   ist durch zwei Synchronisierer und die Totzeit mindestens 30 ns. Das erfüllt
-   `tSET`. Die Norm legt nur ein Minimum fest.
+3. **Übergabe-Mindestzeit nicht eingehalten (Korrektur).** Die kürzeste Kette von
+   pHLDA bis zur DSB-Freigabe ist rund 20 ns: Synchronisierer, Zustandswechsel und
+   die Verzögerung des Eingangs. Die Norm verlangt mindestens 30 ns (`tSET`).
+   Die frühere Aussage „eingehalten“ war falsch. Die Korrektur: DSB erst
+   aktivieren, wenn pHLDA mindestens 40 ns am FPGA-Pin stabil anliegt (Wartezustand).
 
 4. **Haltezeit nach DMA-Schreiben offen.** Die Norm verlangt 100 ns Haltezeit für
    Adressen, Status und Daten nach dem Zyklusende. Der Controller beendet den
