@@ -190,64 +190,104 @@ Nur Fehler, Risiken und ungeprüfte Punkte:
 
 ## 8. Timing-Prüfung: Busübergabe und Slave-Lesen
 
-Geprüft am 9.12.2026. Quellen: IEEE-696 (S-100), Abschnitt 2.8.2.3 (Übergabezustände
-XS I und XS II) und Tabellen 4 und 5; Intel-8080A-Datenblatt (A.C.-Kennwerte);
-Datenblatt Texas Instruments SN74LVC245A (SCAS218X); Datenblatt onsemi 74ACT245.
-Taktzyklus `tcy` = 500 ns bei 2 MHz (S-100 `CLOCK`).
+Stand 10.12.2026. Taktzyklus `tcy` = 500 ns bei 2 MHz (S-100 `CLOCK`, `PHI`).
 
-| Größe | Quelle | Wert |
+### 8.1 Quellenlage der S-100-Werte
+
+Es gibt zwei verschiedene Textfassungen. Ihre Werte weichen voneinander ab.
+
+- **Veröffentlichte Norm IEEE 696-1983** (`IEEE_696_1983.pdf`, Scan): Tabelle 8
+  (Lese-/Schreibzyklus, PDF-Seite 34, gedruckt Seite 36) und Tabelle 9
+  (Busübergabe, PDF-Seite 35, gedruckt Seite 37). Übergabezustände: PDF-Seiten 25 und 26.
+- **Entwurfstext** (`ieee696spec.pdf`, 43 Seiten, Abschrift ohne Spalten und ohne
+  Legende): Tabelle 4 (PDF-Seiten 42 und 43) und Tabelle 5 (PDF-Seite 43).
+  Die Werte der Tabelle 5 sind dort nicht lesbar (verstümmelt). Dieselben Zeilen
+  stehen lesbar im Buch „IEEE S-100 Standard“ (`Interfacing-S100.PDF`, PDF-Seite 333,
+  gedruckt Seite 317, Tabelle 5).
+
+| Größe | Norm 1983 (Tab. 8/9) | Entwurf/Buch (Tab. 4/5) | Auslegung |
+|---|---|---|---|
+| pHLDA bis ADSB*, SDSB*, DODSB* tief (`tSET`) | mindestens 0 | mindestens 30 ns | mindestens 30 ns |
+| Beide Master treiben Steuerleitungen (`tOV`) | mindestens 0,4 tcy | mindestens 0,5 tcy | mindestens 0,5 tcy = 250 ns |
+| Haltezeit Adresse, Status, Daten (`tDH`) | 0,2 tcy, gemessen vom Strobe-Ende bis CDSB* steigend | 0,2 tcy | 0,2 tcy = 100 ns |
+| HOLD* steigend bis ADSB*, SDSB*, DODSB* hoch (`tREL`) | höchstens 1,0 tcy | nicht angegeben | höchstens 500 ns |
+| φ steigend bis CDSB* Flanke (`tφCDSB`) | 0 bis 0,3 tcy | nur „relativ zu φ“ | 0 bis 150 ns |
+| Slave-DI aktiv nach pDBIN hoch | 10 bis 70 ns | 10 bis 25 + 0,1 tcy = 75 ns | höchstens 70 ns |
+| Slave-DI hochohmig nach pDBIN tief | höchstens 70 ns | 25 + 0,1 tcy = 75 ns | höchstens 70 ns |
+| Adressen stabil vor pSTVAL* tief (`tAST`) | 70 ns | 70 ns | 70 ns |
+| pSTVAL* tief bis pDBIN hoch (`tSTDB`) | mindestens 20 ns | 20 ns | 20 ns |
+
+Pegel in XS I (beide Master treiben sie): `pSYNC` tief, `pSTVAL*` hoch,
+`pDBIN` tief, `pWR*` hoch, `pHLDA` hoch. Das steht im Entwurf auf PDF-Seite 33
+(Abschnitt 2.8.2.3.4) und in der Norm 1983 als Tabelle 7 (PDF-Seite 26).
+
+Die Reihenfolge in XS II unterscheidet sich: Die Norm 1983 beginnt mit der
+Freigabe von CDSB* **und** HOLD*, die übrigen Disable-Signale folgen. Der
+Entwurf gibt zuerst CDSB* frei, die übrigen Disable-Signale und HOLD* am Ende.
+Entscheidung: Wir folgen der veröffentlichten Norm 1983.
+
+Abkürzungen: ADSB* = Address Disable, SDSB* = Status Disable, DODSB* = Data Out
+Disable, CDSB* = Control Output Disable (alle aktiv tief); pDBIN = Lesestrobe des
+Masters; pSTVAL* = Status gültig; pSYNC = Beginn eines Buszyklus; pWR* = Schreibstrobe;
+pHLDA = Hold-Bestätigung der CPU; XS I und XS II = Übergabezustände eins und zwei;
+DI = Daten zur CPU (Data In); φ = Systemtakt `PHI`.
+
+### 8.2 Bauteilwerte
+
+| Größe | Wert | Quelle |
 |---|---|---|
-| pHLDA bis ADSB*, SDSB*, DODSB* (`tSET`) | IEEE-696 Tab. 5 | mindestens 30 ns |
-| Beide Master treiben die Steuerleitungen gleichzeitig | IEEE-696 Tab. 5 | mindestens 0,5 tcy = 250 ns |
-| Adressen/Status/Daten gültig nach Zyklusende | IEEE-696 Tab. 5 | 0,2 tcy = 100 ns |
-| Adressen stabil vor pSTVAL* tief (`tAST`) | IEEE-696 Tab. 4 | 70 ns |
-| pSTVAL* tief bis pDBIN hoch | IEEE-696 Tab. 4 | mindestens 20 ns |
-| Slave-DI aktiv nach pDBIN hoch | IEEE-696 Tab. 4 | 10 ns bis 25 + 0,1 tcy = 75 ns |
-| Slave-DI Hochohmig nach pDBIN tief | IEEE-696 Tab. 4 | bis 25 + 0,1 tcy = 75 ns |
-| Datensetzzeit zu φ2 während DBIN (8080A) | 8080A-Datenblatt | 150 ns |
-| Bus hochohmig nach HOLD (8080A) | 8080A-Datenblatt | bis 120 ns |
-| 74LVC245A Abschaltzeit, 3,3 V, 85 °C | TI SN74LVC245A | maximal 7,5 ns |
-| 74ACT245 Abschaltzeit, 5 V, 85 °C | onsemi 74ACT245 | maximal 11 ns |
+| 8080A Datensetzzeit zu φ2 während DBIN | 150 ns | Intel 8080A, Spalte 8080A |
+| 8080A Bus hochohmig nach HOLD | bis 120 ns | Intel 8080A, Spalte 8080A |
+| 74LVC245A Laufzeit `tpd`, 3,3 V | höchstens 6,3 ns | Datenblatt (Angabe Stefan) |
+| 74LVC245A Abschaltzeit, 3,3 V, 85 °C | höchstens 7,5 ns | TI SN74LVC245A |
+| 74ACT245 Freigabe `tPZH`, 5 V, 85 °C | 11 ns (Tabelle ACT) | onsemi 74ACT245 |
+| 74ACT245 Abschaltung `tPHZ`, 5 V, 85 °C | 11 ns (Tabelle ACT) | onsemi 74ACT245 |
+| Artix-7 `-1`: CLK bis OQ / bis TQ | 0,48 ns / 0,56 ns | Datenblatt (Angabe Stefan) |
 
-Pegel in XS I (IEEE-696, 2.8.2.3.4), beide Master treiben sie: `pSYNC` tief,
-`pSTVAL*` hoch, `pDBIN` tief, `pWR*` hoch, `pHLDA` hoch.
+Abweichung zur Angabe vom 10.12.2026: Stefan nannte für den 74ACT245 `tPZH` = 9 ns
+und `tPHZ` = 10 ns. Im selben Datenblatt stehen diese Werte in der Tabelle für den
+Typ **AC**. In der Tabelle für den Typ **ACT** (5 V, −40 bis 85 °C) stehen 11 ns
+und 11 ns. Das Bauteil ist der ACT-Typ, weil sein Eingang die 3,3-V-Pegel des FPGA
+annimmt. Gerechnet wird mit den ACT-Werten. Mit 9 ns wären die Ergebnisse unten
+2 ns besser.
 
-**Befunde:**
+Die Artix-7-Werte 0,48 ns und 0,56 ns sind die Verzögerung des Registers im
+Ausgangsblock. Der Ausgangspuffer und der Taktbaum sind darin nicht enthalten. Sie
+müssen noch addiert werden (Datenblatt DS181, Ausgangspuffer für `LVCMOS33`).
+
+### 8.3 Befunde
 
 1. **Fehler im Controller (`s100_client_bus_control.vhdl`, Commit `8cd2bd4`).**
    Der Controller schaltet ADSB*, SDSB*, DODSB* und CDSB* gleichzeitig. Die Norm
-   verlangt aber zuerst ADSB*, SDSB* und DODSB* mit den Steuerleitungen auf den
-   Pegeln aus XS I. Erst danach, nach mindestens 0,5 tcy, folgt CDSB*. Die Rückgabe
-   läuft umgekehrt (XS II). Der Controller treibt außerdem keine Steuerleitungen.
-   Status: offen. Die Korrektur gehört zur Steuerleitungs-Treibergruppe im nächsten Schritt.
+   verlangt zuerst ADSB*, SDSB* und DODSB* mit den Steuerleitungen auf den Pegeln
+   aus XS I, danach nach mindestens 0,5 tcy CDSB*. Die Flanken von CDSB* sind
+   außerdem an φ gebunden (0 bis 0,3 tcy nach φ steigend). Die Rückgabe läuft in
+   der Reihenfolge der Norm 1983. Der Controller treibt keine Steuerleitungen
+   und hat keinen Takteingang für φ. Status: offen, Korrektur im Bus-Interface.
 
-2. **Slave-Lesen liegt an der Grenze.** Die Kette ist: Eingang pDBIN über den
-   74LVC245A (etwa 8 ns), Synchronisierer und Zustandsübergang (etwa 30 ns),
-   zwei Totzeit-Takte (20 ns), Ausgangsverzögerung des FPGA (etwa 4 ns) und
-   Freigabe des 74ACT245 (bis 11 ns). Das ergibt im ungünstigsten Fall etwa
-   73 ns gegenüber der Grenze von 75 ns. Die 4 ns Ausgangsverzögerung des FPGA
-   sind eine Annahme, nicht aus dem Artix-7-Datenblatt gelesen. Die Reserve ist also praktisch null.
-   Der 8080 lässt rund 200 ns, die harte Grenze ist also die S-100-Norm.
-   Konsequenz: Die Freigabe des DI-Treibers muss direkt aus pDBIN gesteuert
-   werden. Der Zustand „Lesen vorbereitet“ wird aus der Adresse gesetzt, die
-   70 ns vor pSTVAL* stabil ist. Die Kette bis zur Freigabe ist dann etwa 25 ns.
+2. **Slave-Lesen liegt an der Grenze.** Kette bis zum Treiben von DI:
+   6,3 ns (74LVC245A) + 30 ns (Synchronisierer und Zustandswechsel) + 20 ns
+   (zwei Totzeit-Takte) + 0,56 ns (Register im Ausgangsblock) + 11 ns (74ACT245)
+   = **67,9 ns** gegenüber 70 ns. Dazu kommen noch der Ausgangspuffer und der
+   Taktbaum des FPGA. Die Reserve von etwa 2 ns reicht dafür nicht.
+   Abschalten: 6,3 + 30 + 0,56 + 11 = 47,9 ns, das passt.
+   Konsequenz: Die DI-Freigabe wird direkt aus pDBIN gesteuert. Der Zustand
+   „Lesen vorbereitet“ wird aus der Adresse gesetzt, die 70 ns vor pSTVAL* stabil ist.
+   Kette dann: 6,3 + Laufzeit des FPGA von Pin zu Pin (geschätzt 6 bis 8 ns,
+   nicht aus dem Datenblatt) + 11 = etwa 25 ns.
 
-3. **Übergabe-Mindestzeit nicht eingehalten (Korrektur).** Die kürzeste Kette von
-   pHLDA bis zur DSB-Freigabe ist rund 20 ns: Synchronisierer, Zustandswechsel und
-   die Verzögerung des Eingangs. Die Norm verlangt mindestens 30 ns (`tSET`).
-   Die frühere Aussage „eingehalten“ war falsch. Die Korrektur: DSB erst
-   aktivieren, wenn pHLDA mindestens 40 ns am FPGA-Pin stabil anliegt (Wartezustand).
+3. **Abstand pHLDA bis DSB.** Die kürzeste Kette im Controller beträgt rund 20 ns.
+   Das erfüllt die Norm 1983 (mindestens 0), aber nicht den Entwurf und das Buch
+   (30 ns). Auslegung nach dem strengeren Wert: DSB erst setzen, wenn pHLDA am
+   FPGA-Pin mindestens 40 ns stabil anliegt (Wartezustand).
 
-4. **Haltezeit nach DMA-Schreiben offen.** Die Norm verlangt 100 ns Haltezeit für
-   Adressen, Status und Daten nach dem Zyklusende. Der Controller beendet den
-   Schreibzyklus aber anhand des Anforderungspegels, nicht anhand des Endes von pWR*.
-   Das muss an den Strobe gekoppelt werden.
+4. **Haltezeit.** Nach dem Ende des Strobes (pWR* oder pDBIN) müssen Adresse,
+   Status und Daten noch 0,2 tcy = 100 ns gültig bleiben, bevor CDSB* steigt. Der
+   Controller beendet den Zyklus bisher anhand eines Anforderungspegels und nicht
+   anhand des Strobe-Endes. Das muss gekoppelt werden.
 
-5. **Vivado-Kodierung der Zustandsmaschine nicht prüfbar.** Auf diesem Rechner
-   ist kein Vivado installiert. Das Attribut `fsm_encoding` muss im Synthesebericht
-   geprüft werden.
+5. **Vivado-Kodierung.** Auf diesem Rechner ist kein Vivado installiert. Das Attribut
+   `fsm_encoding` muss im Synthesebericht geprüft werden.
 
-**Nicht bestätigt:** Die Werte aus Tabelle 4 und 5 stammen aus einer
-Texterkennung des Normentexts. Sie stimmen mit der Schnittstellen-Beschreibung
-überein (30 ns, 0,5 tcy, 0,2 tcy). Vor der Schaltplan-Freigabe sollte der
-Normentext direkt geprüft werden.
+6. **Ausgangspuffer des FPGA.** Der Wert für `LVCMOS33` (schnelle und langsame
+   Flankensteilheit) ist noch nicht eingetragen. Er entscheidet über Punkt 2.
