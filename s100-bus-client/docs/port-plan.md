@@ -224,7 +224,10 @@ Pegel in XS I (beide Master treiben sie): `pSYNC` tief, `pSTVAL*` hoch,
 Die Reihenfolge in XS II unterscheidet sich: Die Norm 1983 beginnt mit der
 Freigabe von CDSB* **und** HOLD*, die übrigen Disable-Signale folgen. Der
 Entwurf gibt zuerst CDSB* frei, die übrigen Disable-Signale und HOLD* am Ende.
-Entscheidung: Wir folgen der veröffentlichten Norm 1983.
+Entscheidung: Wir folgen der veröffentlichten Norm 1983. Das deckt sich mit der
+Beschreibung im Wiki von Eilers (XFERI/XFERII: bei der Rückgabe zuerst XFERII*, dann
+HOLD*, zuletzt XFERI*). Die Anpassungen an das Frontpanel CP-A Rev 4 und den eigenen
+Bus-Master stehen in Abschnitt 8.4.
 
 Abkürzungen: ADSB* = Address Disable, SDSB* = Status Disable, DODSB* = Data Out
 Disable, CDSB* = Control Output Disable (alle aktiv tief); pDBIN = Lesestrobe des
@@ -242,18 +245,26 @@ DI = Daten zur CPU (Data In); φ = Systemtakt `PHI`.
 | 74LVC245A Abschaltzeit, 3,3 V, 85 °C | höchstens 7,5 ns | TI SN74LVC245A |
 | 74ACT245 Freigabe `tPZH`, 5 V, 85 °C | 11 ns (Tabelle ACT) | onsemi 74ACT245 |
 | 74ACT245 Abschaltung `tPHZ`, 5 V, 85 °C | 11 ns (Tabelle ACT) | onsemi 74ACT245 |
-| Artix-7 `-1`: CLK bis OQ / bis TQ | 0,48 ns / 0,56 ns | Datenblatt (Angabe Stefan) |
+| Artix-7 `-1`: CLK bis OQ / bis TQ | 0,48 ns / 0,56 ns | DS181 v1.22, Tabelle 24 „OSERDES Switching Characteristic“ (von Stefan bestätigt) |
+| Artix-7 `-1`: Ausgangspuffer `LVCMOS33`, Flankensteilheit schnell, 12 mA (`TIOOP`) | 2,93 ns | DS181 v1.22, Tabelle 17 |
+| Artix-7 `-1`: Ausgangspuffer `LVCMOS33`, langsam, 8 mA | 3,90 ns | DS181 v1.22, Tabelle 17 |
+| Artix-7 `-1`, XC7A15T: Takteingang bis Ausgangspin (`TICKOF`, Standard `SSTL15` schnell) | 6,61 ns | DS181 v1.22, Tabellen 39 und 40 |
+| Artix-7: `TIOOP` für `SSTL15` schnell | 1,45 ns | DS181 v1.22, Tabelle 17 |
 
-Abweichung zur Angabe vom 10.12.2026: Stefan nannte für den 74ACT245 `tPZH` = 9 ns
+Abweichung zur Angabe vom 10.12.2026 (von Stefan als Verwechslung der Tabelle bestätigt): Stefan nannte für den 74ACT245 `tPZH` = 9 ns
 und `tPHZ` = 10 ns. Im selben Datenblatt stehen diese Werte in der Tabelle für den
 Typ **AC**. In der Tabelle für den Typ **ACT** (5 V, −40 bis 85 °C) stehen 11 ns
 und 11 ns. Das Bauteil ist der ACT-Typ, weil sein Eingang die 3,3-V-Pegel des FPGA
 annimmt. Gerechnet wird mit den ACT-Werten. Mit 9 ns wären die Ergebnisse unten
 2 ns besser.
 
-Die Artix-7-Werte 0,48 ns und 0,56 ns sind die Verzögerung des Registers im
-Ausgangsblock. Der Ausgangspuffer und der Taktbaum sind darin nicht enthalten. Sie
-müssen noch addiert werden (Datenblatt DS181, Ausgangspuffer für `LVCMOS33`).
+Die Artix-7-Werte 0,48 ns und 0,56 ns gehören zum Ausgangs-Serialisierer (OSERDES) und
+gelten nur für dessen Register. Der Ausgangspuffer und der Taktbaum sind darin nicht
+enthalten. Für den Weg vom Takteingang des FPGA bis zum Pin gilt `TICKOF` aus den
+Tabellen 39 und 40 (6,61 ns, gemessen mit `SSTL15`), korrigiert um den Unterschied der
+Ausgangspuffer: 6,61 + (2,93 − 1,45) = **8,09 ns** für `LVCMOS33`, schnell, 12 mA.
+Mit der langsamen Flanke (8 mA) wären es 9,06 ns. Das Datenblatt ist die Version 1.22
+(Farnell-Kopie). Eine neuere Version kann abweichen und muss gegengeprüft werden.
 
 ### 8.3 Befunde
 
@@ -265,16 +276,17 @@ müssen noch addiert werden (Datenblatt DS181, Ausgangspuffer für `LVCMOS33`).
    der Reihenfolge der Norm 1983. Der Controller treibt keine Steuerleitungen
    und hat keinen Takteingang für φ. Status: offen, Korrektur im Bus-Interface.
 
-2. **Slave-Lesen liegt an der Grenze.** Kette bis zum Treiben von DI:
-   6,3 ns (74LVC245A) + 30 ns (Synchronisierer und Zustandswechsel) + 20 ns
-   (zwei Totzeit-Takte) + 0,56 ns (Register im Ausgangsblock) + 11 ns (74ACT245)
-   = **67,9 ns** gegenüber 70 ns. Dazu kommen noch der Ausgangspuffer und der
-   Taktbaum des FPGA. Die Reserve von etwa 2 ns reicht dafür nicht.
-   Abschalten: 6,3 + 30 + 0,56 + 11 = 47,9 ns, das passt.
+2. **Slave-Lesen über den Zustandsautomaten ist zu langsam.** Kette bis zum Treiben
+   von DI: 6,3 ns (74LVC245A) + 30 ns (Synchronisierer und Zustandswechsel) + 20 ns
+   (zwei Totzeit-Takte) + 8,09 ns (Takt bis Pin, `LVCMOS33` schnell) + 11 ns
+   (74ACT245) = **75,4 ns** gegenüber 70 ns (Norm 1983). Die Grenze wird um 5,4 ns
+   überschritten. Auch der Entwurfswert von 75 ns wird knapp verfehlt.
+   Abschalten: 6,3 + 30 + 8,09 + 11 = 55,4 ns, das passt (Reserve 14,6 ns).
    Konsequenz: Die DI-Freigabe wird direkt aus pDBIN gesteuert. Der Zustand
    „Lesen vorbereitet“ wird aus der Adresse gesetzt, die 70 ns vor pSTVAL* stabil ist.
-   Kette dann: 6,3 + Laufzeit des FPGA von Pin zu Pin (geschätzt 6 bis 8 ns,
-   nicht aus dem Datenblatt) + 11 = etwa 25 ns.
+   Kette dann: 6,3 + Weg von Pin zu Pin im FPGA + 11 ns. Der Ausgangspuffer allein
+   braucht 2,93 ns. Eingangspuffer und Leitungsführung sind nicht aus dem Datenblatt
+   belegt und mit 3 bis 5 ns geschätzt. Das ergibt etwa 23 bis 25 ns.
 
 3. **Abstand pHLDA bis DSB.** Die kürzeste Kette im Controller beträgt rund 20 ns.
    Das erfüllt die Norm 1983 (mindestens 0), aber nicht den Entwurf und das Buch
@@ -289,5 +301,112 @@ müssen noch addiert werden (Datenblatt DS181, Ausgangspuffer für `LVCMOS33`).
 5. **Vivado-Kodierung.** Auf diesem Rechner ist kein Vivado installiert. Das Attribut
    `fsm_encoding` muss im Synthesebericht geprüft werden.
 
-6. **Ausgangspuffer des FPGA.** Der Wert für `LVCMOS33` (schnelle und langsame
-   Flankensteilheit) ist noch nicht eingetragen. Er entscheidet über Punkt 2.
+6. **Ausgangspuffer des FPGA.** Gewählt wird `LVCMOS33` mit `SLEW FAST` und
+   `DRIVE 12` für alle Ausgänge, die den 74ACT245 oder den 74LVC245A treiben
+   (Zeit 2,93 ns statt 3,90 ns bei langsam). Das ist noch nicht in die XDC-Datei
+   eingetragen. Schnelle Flanken erhöhen das Übersprechen auf dem Modul. Das ist bei
+   den Pegelwandlern von 3,3 V zu prüfen.
+
+7. **Der Controller erfüllt die Regeln aus Abschnitt 8.4 nicht.** Er hat keinen
+   Ausgang für Steuerleitungen, keine getrennte Freigabe von A/S/DO und CDSB*, und er
+   gibt HOLD* nicht erst nach dem Abschalten der eigenen Treiber frei.
+
+### 8.4 Verträglichkeit mit dem Frontpanel CP-A Rev 4 und dem eigenen Bus-Master
+
+„TP-A Rev 4“ lese ich als das IMSAI-Frontpanel CP-A Rev 4 (Bedienfeld; im Repository
+`imsai_cp-a/`). Quellen: Netzliste des Schaltplans `imsai_cp-a/imsai_cp-a.kicad_sch`
+(mit `kicad-cli` exportiert), `s100-bus-master/MANUAL.md` und
+`s100-bus-master-fpga/s100_master.vhdl` (Bus-Master, Gegenstelle für unsere Karte).
+
+**Was die Gegenstelle tatsächlich tut**
+
+1. Der CP-A hat keinen Anschluss an ADSB*, SDSB*, DODSB* oder CDSB*. Im Schaltplan gibt
+   es dafür keine Netze. Er sieht nur Pegel auf pSYNC, pDBIN, pWR*, sOUT, sINP, DO5,
+   PHI2, POC* und die Adressen A8 bis A15.
+2. **Der CP-A erzeugt MWRT (Memory Write, Speicherschreiben) selbst.** Aus der
+   Netzliste: Gatter U25 (74LS00) bildet `WR_OR_DEP = pWR* aktiv ODER DEPOSIT` und
+   `MWRT = WR_OR_DEP UND NICHT sOUT`. Der Treiber U24 (74LS367) hat seine Freigabe
+   dauerhaft an Masse. Folgen:
+   - Jeder tiefe Impuls auf pWR*, auch ein Störimpuls beim Bus-Wechsel, schreibt in den
+     Speicher, solange sOUT tief ist.
+   - MWRT endet erst nach der Laufzeit von drei Bauteilen (zwei NAND-Stufen und der
+     Treiber) nach dem Ende von pWR*. Die Haltezeit von Adresse und Daten nach pWR*
+     muss diese Laufzeit plus die Haltezeit der Speicherkarte überdecken. Die
+     Laufzeiten der 74LS-Bausteine sind noch nicht aus dem Datenblatt belegt.
+3. Der STOP-Schalter wartet auf pSYNC hoch und DO5 hoch (Befehlsholzyklus) und zieht
+   dann XRDY tief. DO5 ist im 8080-Statuswort das Bit M1.
+4. Der Bus-Master (`s100_master.vhdl`, Zeilen 257 bis 274, 371 und 397):
+   - Er nimmt HOLD* nach Lesart des Codes nur im Zustand `ST_IDLE`, also zwischen zwei
+     Zyklen, an und setzt pHLDA mit der steigenden Flanke von PHI. Hält der CP-A ihn über XRDY in
+     einem Wartezustand, wird HOLD* nicht bedient, bis RUN gedrückt wird.
+   - Mit pHLDA zugleich schaltet er **alle** Treiber ab: Adresse, Status und Strobes
+     (`bus_enable`) und Datenausgabe (`do_enable`). Er schaltet sie auch ab, wenn
+     ADSB*, SDSB* oder CDSB* (alle drei für `bus_enable`) beziehungsweise DODSB*
+     (für `do_enable`) tief sind. Die Strobes sind also nicht getrennt abschaltbar:
+     Die Platine hat für Adresse, Status und Strobes eine gemeinsame Freigabe
+     (`LS_BUS_OE*`, MANUAL.md Zeilen 289 bis 291).
+   - pHLDA, PHI, CLOCK, PWAIT und PINTE bleiben getrieben.
+   - Sobald er HOLD* hoch sieht (zwei Flip-Flops, dann steigende PHI-Flanke), nimmt er
+     pHLDA zurück und treibt wieder, sofern keine Disable-Leitung tief ist.
+5. Die IMSAI-Belegung weicht von der Norm ab (MANUAL.md, Tabelle „The lines an IMSAI
+   uses differently“): Pin 25 ist Φ1, nicht pSTVAL*. MWRT (Pin 68) kommt vom CP-A. Die
+   Pins 20, 21, 53, 70 und 71 treibt der CP-A.
+
+**Daraus abgeleitete Auslegung (zu bestätigen)**
+
+A. **Nie treiben:** pHLDA (Eingang, bleibt so), Pin 25, MWRT (Pin 68), die Pins 20, 21,
+   53, 70, 71. Im Portplan steht `F_MWRT` als „Eingang und Ausgang“. Für diese Maschine
+   wird er zum reinen Eingang (Ausgang nur mit Steckbrücke, wie beim Master `JP1`).
+
+B. **Schreiben im DMA:** Die Karte treibt pWR* und hält sOUT tief. Den
+   Speicherschreibimpuls bildet der CP-A. Die Haltezeit nach pWR* (100 ns, Zeile
+   `tDH` in 8.1) gilt als Mindestwert. Sie ist zu erhöhen, falls die Summe der
+   Laufzeiten im CP-A größer ist. Das ist noch nachzurechnen.
+
+C. **Statuswort:** Im DMA-Zyklus legt die Karte während pSYNC dasselbe 8080-Statuswort
+   auf DO0 bis DO7 wie der Master (Tabelle in MANUAL.md). Das Bit DO5 (M1) bleibt
+   0. Sonst hält der STOP-Schalter des CP-A den DMA-Zyklus an. Nicht getrieben werden
+   die Statusleitungen sM1 (Pin 44), sHLTA (Pin 48) und sSTACK (Pin 98). Ohne Treiber
+   zieht der Abschluss der Hauptplatine sie in der Übergabe auf etwa 2,7 V, das ist
+   „wahr“. Das ist zu bewerten (Lampen am CP-A, andere Karten).
+
+D. **XS I (Übernahme):** Mit diesem Master gibt es keine Überlappung der Steuerleitungen:
+   Er schaltet sie mit pHLDA gleichzeitig mit Adresse und Status ab. Die Karte
+   schaltet die Steuerleitungen direkt aus pHLDA frei (ohne Zustandsautomat) mit
+   vorbelegten Ruhepegeln (pSYNC tief, pDBIN tief, pWR* hoch). Die Lücke beträgt
+   etwa 20 ns (Schätzung: Der Master schaltet etwa 19 ns nach dem pHLDA-Wechsel ab,
+   unsere Treiber sind etwa 40 ns danach aktiv: 16 ns pHLDA zum Bus, 6,3 ns 74LVC245A,
+   etwa 5 ns FPGA, 11 ns 74ACT245).
+   Ob der Abschluss (270 Ω nach 2,7 V) in dieser Zeit pSYNC oder pDBIN über die
+   Schaltschwelle hebt, hängt von der Leitungskapazität ab. Das ist mit dem Oszilloskop
+   zu messen. Die Lücke betrifft nur pSYNC und pDBIN. pWR* bleibt in der Lücke hoch und
+   löst keinen MWRT aus.
+
+E. **XS II (Rückgabe), Reihenfolge:**
+   1. Strobe-Ende, Haltezeit abwarten.
+   2. Eigene Adresse-, Status- und DO-Treiber abschalten und mindestens zwei Takte
+      (20 ns) warten. Der Master treibt frühestens etwa 30 ns (Schätzung) nach HOLD* hoch wieder.
+   3. HOLD* und CDSB* freigeben (Beginn XS II nach Norm 1983).
+   4. Warten, bis pHLDA tief ist. ADSB*, SDSB* und DODSB* bleiben bis dahin tief. Sie
+      halten den Master vom Bus fern.
+   5. ADSB*, SDSB* und DODSB* freigeben. Eigene Steuerleitungen noch einige Takte
+      treiben (Wert offen, vorläufig 100 ns), dann abschalten (Ende XS II).
+   Diese Folge erfüllt die Norm 1983, das Wiki und den Master. Sie vermeidet, dass beide
+   Seiten Adresse oder Status treiben.
+
+F. **HOLD* ohne Antwort:** Der Zustand `S_HOLD` bekommt kein Zeitlimit. Die Persönlichkeit
+   (RAM, PIC-8, MIO) muss „wartet auf Freigabe“ sehen. Im STOP-Zustand des CP-A kann
+   die Wartezeit unbegrenzt sein.
+
+Abkürzungen: A/S/DO = Adresse, Status und Datenausgabe (Data Out); DMA = Direct Memory
+Access (Speicherzugriff ohne Prozessor); NAND = Und-Gatter mit invertiertem Ausgang;
+OSERDES = Ausgangs-Serialisierer im FPGA; XDC = Datei mit Pin- und Pegelzuordnung für
+Vivado; STOP, RUN = Schalter am CP-A; XRDY = Wartesignal des Frontpanels (Pin 3).
+
+**Offene Prüfpunkte für Stefan**
+
+1. Bestätigung, dass die Karte kein Statuswort auf DO legen muss, falls deine
+   Speicherkarten den Status aus den Einzelleitungen (sMEMR, sOUT) lesen. Sonst gilt C.
+2. Lampen und andere Karten am Bus, die sM1, sHLTA oder sSTACK auswerten. Gilt C.
+3. Oszilloskop-Messung der Lücke aus D am eingebauten Master.
+4. Laufzeiten 74LS00 und 74LS367 aus den Datenblättern für B.
