@@ -81,16 +81,16 @@ Diese Signale bleiben gegenüber der Master-Zuordnung unverändert.
 | `F_pHLDA` | `J3-30` | 26 | Eingang |
 | `F_CLOCK` | `J3-32` | 49 | Eingang |
 | `F_PINTE` | `J3-33` | 28 | Eingang |
-| `F_pSYNC` | `J3-34` | 76 | Eingang und Ausgang |
-| `F_pDBIN` | `J3-36` | 78 | Eingang und Ausgang |
-| `F_pWR*` | `J3-37` | 77 | Eingang und Ausgang |
+| `F_pSYNC` | `J3-34` | 76 | Eingang (Ausgang über `F_pSYNC_O`, Abschnitt 4) |
+| `F_pDBIN` | `J3-36` | 78 | Eingang (Ausgang über `F_pDBIN_O`, Abschnitt 4) |
+| `F_pWR*` | `J3-37` | 77 | Eingang (Ausgang über `F_pWR_O*`, Abschnitt 4) |
 | `F_sOUT` | `J3-39` | 45 | Eingang und Ausgang |
 | `F_sINP` | `J3-40` | 46 | Eingang und Ausgang |
 | `F_sMEMR` | `J3-41` | 47 | Eingang und Ausgang |
 | `F_sINTA` | `J3-43` | 96 | Eingang |
 | `F_sWO*` | `J3-44` | 97 | Eingang und Ausgang |
 | `F_XRDY` | `J4-14` | 3 | Eingang |
-| `F_MWRT` | `J4-18` | 68 | Eingang und Ausgang |
+| `F_MWRT` | `J4-18` | 68 | nur Eingang (den Impuls bildet der CP-A, Abschnitt 8.4) |
 | `F_RDY` | `J4-13` | 72 | Open-Collector (offener Kollektor) |
 | `F_INT*` | `J4-15` | 73 | Open-Collector |
 | `F_HOLD*` | `J4-17` | 74 | Open-Collector |
@@ -108,12 +108,17 @@ Schaltplanerstellung gegen den Bus-Standard zu prüfen.
 
 ## 4. Neu belegte Pins (Vorschlag)
 
-Aus der Master-Zuordnung werden durch die neue Architektur 31 Pins frei. Das
-reicht für die Basisfunktionen.
+Aus der Master-Zuordnung werden durch die neue Architektur 31 Pins frei. Davon
+belegen die sieben Freigaben der Pegelwandler, `F_DSB*`, `F_CDSB*` und die drei
+Steuerausgänge zusammen 12 Pins, die LEDs 3. Die restlichen 16 gehen an den
+Erweiterungsstecker (12 + 3 + 16 = 31).
 
 | FPGA-Signal | Stiftleiste | Funktion |
 |---|---|---|
-| `F_DMA_DSB` | `J4-33` | Gemeinsame Steuerleitung für `ADSB*`, `SDSB*`, `CDSB*` und `DODSB*` (vier Open-Collector-Schalter) |
+| `F_DSB*` | `J4-33` | Steuerleitung für `ADSB*`, `SDSB*` und `DODSB*` gemeinsam (drei Open-Collector-Schalter) |
+| `F_CDSB*` | `J4-34` | Steuerleitung für `CDSB*` (ein Open-Collector-Schalter). Getrennt von `F_DSB*`, weil `CDSB*` zusammen mit `HOLD*` freigegeben wird, die anderen erst nach `pHLDA` (Abschnitt 8.4, E) |
+| `F_pSYNC_O`, `F_pDBIN_O`, `F_pWR_O*` | `J4-35`, `J4-36`, `J4-48` | Ausgänge für die Steuerleitungen (pSYNC, pDBIN, pWR*). Getrennt von den Eingängen, damit der Empfänger nie gegen den FPGA-Ausgang treibt |
+| `LS_CTL_TX_OE*` | `J4-47` | Freigabe der Sendebausteine für die Steuerleitungen. Wird direkt aus dem rohen `pHLDA` geschaltet (kombinatorischer Pfad, siehe XDC) |
 | `LS_BUS_RX_OE*` | `J4-44` | Freigabe der Empfangsbausteine für Adresse und Status (aktiv niedrig) |
 | `LS_DMA_TX_OE*` | `J3-47` | Freigabe der Sendebausteine für Adresse und Status (DMA-Master) |
 | `LS_DO_RX_OE*` | `J4-42` | Freigabe des Empfangsbausteins für `DO0` bis `DO7` |
@@ -123,7 +128,7 @@ reicht für die Basisfunktionen.
 | `UI_SCK` | `J3-31` | Takt des Schieberegisters für die LEDs |
 | `UI_LATCH` | `J3-35` | Übernahme der Bedienungsdaten |
 | `UI_MOSI` | `J3-38` | Daten zu den LEDs |
-| `EXP00` bis `EXP20` | `J3-21` bis `J3-28`, `J3-42`, `J4-16`, `J4-19`, `J4-20`, `J4-29` bis `J4-32`, `J4-34` bis `J4-36`, `J4-47`, `J4-48` | Erweiterungsstecker, 3,3 V (21 Pins) |
+| `EXP00` bis `EXP15` | `J3-21` bis `J3-28`, `J3-42`, `J4-16`, `J4-19`, `J4-20`, `J4-29` bis `J4-32` | Erweiterungsstecker, 3,3 V (16 Pins; vorher 21, fünf Pins gingen an `F_CDSB*`, `F_pSYNC_O`, `F_pDBIN_O`, `F_pWR_O*` und `LS_CTL_TX_OE*`) |
 
 Die Zuordnung der Erweiterungspins ist eine Vorschlagsreihenfolge. Sie muss beim
 Schaltplan noch auf die Stiftreihe des IDC-Steckers abgebildet werden.
@@ -152,6 +157,18 @@ Kritische Stellen:
   (`DO` und `DI`) getrieben. Beide dürfen nie gleichzeitig aktiv sein.
 - **Verzögerung:** Beim Wechsel der Richtung muss eine Totzeit eingeplant
   werden, in der beide Freigaben inaktiv sind.
+- **Steuerleitungen (pSYNC, pDBIN, pWR*):** Eigene Empfänger (`74LVC245A`, immer
+  freigegeben) liefern die Eingänge `F_pSYNC`, `F_pDBIN`, `F_pWR*`. Eigene Sender
+  (`74ACT245`, Freigabe `LS_CTL_TX_OE*`) bekommen die Ausgänge `F_pSYNC_O`,
+  `F_pDBIN_O`, `F_pWR_O*`. Die Sender-Eingänge brauchen Ruhepegel (pSYNC und pDBIN
+  tief, pWR* hoch) für den Fall, dass `LS_CTL_TX_OE*` vor dem FPGA-Ausgang aktiv wird.
+- **Immer freigegebene Empfänger:** `pHLDA`, `PHI`, `RDY` und `XRDY` kommen über
+  Empfänger ohne Abschaltung. Die Zustandsmaschine braucht sie auch in der Übergabe.
+- **Statusleitungen sM1, sHLTA, sINTA, sSTACK:** Die Sender dieser vier Leitungen
+  hängen an `LS_DMA_TX_OE*`. Ihre Eingänge liegen fest auf Masse (`0 V`), die Karte
+  treibt sie im DMA tief. Ohne Treiber läge der Abschluss der Hauptplatine bei etwa
+  2,7 V, das liest eine Karte als „wahr“. Besonders sM1 würde den STOP-Schalter des
+  CP-A beeinflussen. `pHLDA`, Pin 25 und `MWRT` treibt die Karte nie.
 
 ---
 
@@ -170,8 +187,8 @@ Nur Fehler, Risiken und ungeprüfte Punkte:
 - **Pinnummern des Moduls:** Die Zuordnung stammt aus der Master-Constraint-Datei.
   Der Baustein ist `XC7A15T-1CSG324C`. Die Kopfzeile der Master-Datei nennt falsch
   `XC7A35T/100T`. Die Zuordnung der Stiftleisten zu den Balls ist geprüft (Abschnitt 2).
-- **Freie Pins:** Die Rechnung von 31 freien Pins stimmt mit den Bedarfszahlen
-  überein. Die Zuordnung auf konkrete Stiftnummern ist aber meine Auswahl und
+- **Freie Pins:** Die Rechnung der freien Pins ist nach der Änderung von Abschnitt 4
+  neu zu prüfen (Erweiterung jetzt 16 statt 21 Pins). Die Zuordnung auf konkrete Stiftnummern ist aber meine Auswahl und
   nicht geprüft: Einige Pins liegen in Bänken mit Taktfähigkeit (`MRCC`, `SRCC`).
   Das muss mit dem Modul-Datenblatt abgeglichen werden.
 - **JTAG und Flash-Konfiguration:** Auf Wunsch zurückgestellt. Die Konfiguration
@@ -307,9 +324,8 @@ Mit der langsamen Flanke (8 mA) wären es 9,06 ns. Das Datenblatt ist die Versio
    eingetragen. Schnelle Flanken erhöhen das Übersprechen auf dem Modul. Das ist bei
    den Pegelwandlern von 3,3 V zu prüfen.
 
-7. **Der Controller erfüllt die Regeln aus Abschnitt 8.4 nicht.** Er hat keinen
-   Ausgang für Steuerleitungen, keine getrennte Freigabe von A/S/DO und CDSB*, und er
-   gibt HOLD* nicht erst nach dem Abschalten der eigenen Treiber frei.
+7. **Der Controller erfüllt die Regeln aus Abschnitt 8.4 nicht.** Behoben mit
+   `s100_client_bus_control.vhdl` (Stand 10.12.2026), siehe 8.5.
 
 ### 8.4 Verträglichkeit mit dem Frontpanel CP-A Rev 4 und dem eigenen Bus-Master
 
@@ -355,8 +371,8 @@ Mit der langsamen Flanke (8 mA) wären es 9,06 ns. Das Datenblatt ist die Versio
 **Daraus abgeleitete Auslegung (zu bestätigen)**
 
 A. **Nie treiben:** pHLDA (Eingang, bleibt so), Pin 25, MWRT (Pin 68), die Pins 20, 21,
-   53, 70, 71. Im Portplan steht `F_MWRT` als „Eingang und Ausgang“. Für diese Maschine
-   wird er zum reinen Eingang (Ausgang nur mit Steckbrücke, wie beim Master `JP1`).
+   53, 70, 71. `F_MWRT` ist in Abschnitt 3 deshalb ein reiner Eingang
+   (vorher „Eingang und Ausgang“) (Ausgang nur mit Steckbrücke, wie beim Master `JP1`).
 
 B. **Schreiben im DMA:** Die Karte treibt pWR* und hält sOUT tief. Den
    Speicherschreibimpuls bildet der CP-A. Die Haltezeit nach pWR* (100 ns, Zeile
@@ -365,38 +381,73 @@ B. **Schreiben im DMA:** Die Karte treibt pWR* und hält sOUT tief. Den
 
 C. **Statuswort:** Im DMA-Zyklus legt die Karte während pSYNC dasselbe 8080-Statuswort
    auf DO0 bis DO7 wie der Master (Tabelle in MANUAL.md). Das Bit DO5 (M1) bleibt
-   0. Sonst hält der STOP-Schalter des CP-A den DMA-Zyklus an. Nicht getrieben werden
-   die Statusleitungen sM1 (Pin 44), sHLTA (Pin 48) und sSTACK (Pin 98). Ohne Treiber
-   zieht der Abschluss der Hauptplatine sie in der Übergabe auf etwa 2,7 V, das ist
-   „wahr“. Das ist zu bewerten (Lampen am CP-A, andere Karten).
+   0. Sonst hält der STOP-Schalter des CP-A den DMA-Zyklus an. Die Statusleitungen
+   sM1 (Pin 44), sHLTA (Pin 48), sINTA (Pin 96) und sSTACK (Pin 98) treibt die Karte im
+   DMA tief (Abschnitt 5). Ohne Treiber zieht der Abschluss der Hauptplatine sie in der
+   Übergabe auf etwa 2,7 V, das ist „wahr“.
 
 D. **XS I (Übernahme):** Mit diesem Master gibt es keine Überlappung der Steuerleitungen:
    Er schaltet sie mit pHLDA gleichzeitig mit Adresse und Status ab. Die Karte
-   schaltet die Steuerleitungen direkt aus pHLDA frei (ohne Zustandsautomat) mit
-   vorbelegten Ruhepegeln (pSYNC tief, pDBIN tief, pWR* hoch). Die Lücke beträgt
-   etwa 20 ns (Schätzung: Der Master schaltet etwa 19 ns nach dem pHLDA-Wechsel ab,
-   unsere Treiber sind etwa 40 ns danach aktiv: 16 ns pHLDA zum Bus, 6,3 ns 74LVC245A,
-   etwa 5 ns FPGA, 11 ns 74ACT245).
+   schaltet die Steuerleitungen direkt aus dem rohen pHLDA frei (ohne Zustandsautomat,
+   `LS_CTL_TX_OE*`) mit vorbelegten Ruhepegeln (pSYNC tief, pDBIN tief, pWR* hoch).
+   Die Lücke beträgt etwa 20 ns (Schätzung: Der Master schaltet etwa 19 ns nach dem
+   pHLDA-Wechsel ab, unsere Treiber sind etwa 40 ns danach aktiv: 16 ns pHLDA zum Bus,
+   6,3 ns 74LVC245A, etwa 5 ns FPGA, 11 ns 74ACT245). Die Simulation zeigt 22 ns.
    Ob der Abschluss (270 Ω nach 2,7 V) in dieser Zeit pSYNC oder pDBIN über die
    Schaltschwelle hebt, hängt von der Leitungskapazität ab. Das ist mit dem Oszilloskop
    zu messen. Die Lücke betrifft nur pSYNC und pDBIN. pWR* bleibt in der Lücke hoch und
    löst keinen MWRT aus.
 
-E. **XS II (Rückgabe), Reihenfolge:**
-   1. Strobe-Ende, Haltezeit abwarten.
-   2. Eigene Adresse-, Status- und DO-Treiber abschalten und mindestens zwei Takte
-      (20 ns) warten. Der Master treibt frühestens etwa 30 ns (Schätzung) nach HOLD* hoch wieder.
-   3. HOLD* und CDSB* freigeben (Beginn XS II nach Norm 1983).
-   4. Warten, bis pHLDA tief ist. ADSB*, SDSB* und DODSB* bleiben bis dahin tief. Sie
-      halten den Master vom Bus fern.
-   5. ADSB*, SDSB* und DODSB* freigeben. Eigene Steuerleitungen noch einige Takte
-      treiben (Wert offen, vorläufig 100 ns), dann abschalten (Ende XS II).
+E. **XS I und XS II, Reihenfolge (so im VHDL umgesetzt):**
+   XS I: HOLD* tief. Nach pHLDA (zwei Flip-Flops) 40 ns später ADSB*, SDSB* und DODSB*
+   tief (`F_DSB*`). Nach 250 ns Überlappung auf die nächste steigende PHI-Flanke
+   warten, dann CDSB* tief (`F_CDSB*`) und die Adress-, Status- und DO-Treiber
+   freigeben.
+   XS II:
+   1. Strobe-Ende, danach 100 ns Haltezeit (`C_STROBE_HOLD`, auch bei Reset).
+   2. Eigene Adresse-, Status- und DO-Treiber abschalten und 30 ns warten. Der Master
+      treibt frühestens etwa 30 ns (Schätzung) nach HOLD* hoch wieder.
+   3. HOLD* und CDSB* gemeinsam freigeben (Beginn XS II nach Norm 1983).
+   4. Warten, bis pHLDA tief ist (höchstens 450 ns). ADSB*, SDSB* und DODSB* bleiben
+      bis dahin tief. Sie halten den Master vom Bus fern.
+   5. ADSB*, SDSB* und DODSB* freigeben. Eigene Steuerleitungen noch 30 ns nach
+      pHLDA tief treiben (`C_CTL_HOLD`), dann abschalten (Ende XS II). In diesen
+      30 ns treiben beide Seiten die Ruhepegel (pSYNC tief, pDBIN tief, pWR* hoch)
+      gleichzeitig, das ist ein Gleichlauf ohne Kurzschluss. Eine längere Zeit
+      (zuerst 100 ns) führte in der Simulation zu Konflikten, wenn der Master spät
+      antwortet.
    Diese Folge erfüllt die Norm 1983, das Wiki und den Master. Sie vermeidet, dass beide
    Seiten Adresse oder Status treiben.
 
-F. **HOLD* ohne Antwort:** Der Zustand `S_HOLD` bekommt kein Zeitlimit. Die Persönlichkeit
-   (RAM, PIC-8, MIO) muss „wartet auf Freigabe“ sehen. Im STOP-Zustand des CP-A kann
-   die Wartezeit unbegrenzt sein.
+F. **HOLD* ohne Antwort:** Wurde HOLD* gesetzt, hält die Karte es, bis der Master
+   antwortet (wegen pSYNC und pDBIN: Zurücknehmen von HOLD* nach einer späten
+   Antwort ließe beide Leitungen schwimmen, das hat die Reset-Reihe in der Simulation
+   gefunden). Erst nach `C_TIMEOUT` (100 µs) bricht die Karte ab (`O_ABORT`). Im
+   STOP-Zustand des CP-A kann die Wartezeit länger sein. Die Persönlichkeit
+   (RAM, PIC-8, MIO) muss „wartet auf Freigabe“ sehen.
+
+G. **Reset im Zyklus:** Ein Reset während des Schreibimpulses schaltet die Treiber erst
+   nach dem Strobe-Ende und der Haltezeit ab (`O_X2_HOLD`). Sonst käme ein Impuls
+   mit falscher Adresse oder falschen Daten in den Speicher (CP-A bildet MWRT aus
+   jedem pWR*).
+
+### 8.5 Stand der Umsetzung und Nachweise
+
+Dateien in `s100-bus-client-fpga/`: `s100_client_bus_control.vhdl` (Übergabe),
+`s100_client_dma_cycle.vhdl` (Zyklus: Statuswort 82h lesen, 00h schreiben, sMEMR,
+sWO*, sOUT und sINP tief, M1 = 0), `s100_client_bus_interface.vhdl` (Pin-Ebene),
+`tb_s100_client_dma.vhdl` (Testumgebung mit Modell des Masters, des CP-A-Gatters
+für MWRT, einer Speicherkarte und der Pegelwandler), `simulate_bus_control.sh`.
+Der Test läuft mit pHLDA 0, 200 und 400 ns nach der PHI-Flanke und mit Resets an
+65 Zeitpunkten in XS I und XS II. 16 Mutanten (absichtlich eingebaute Fehler) werden
+alle erkannt.
+
+Nicht nachgewiesen (nur Simulation mit geschätzten Zeiten):
+- Echte Laufzeiten im FPGA (Pad-Verzögerung, Zustandskodierung von Vivado,
+  `set_max_delay` in der XDC sind Planungswerte).
+- Die Lücke aus D am eingebauten Master (Oszilloskop).
+- Laufzeiten von 74LS00 und 74LS367 im CP-A (nur geschätzt 40 ns).
+- Die Lücken-Annahme des Abschlusses der Hauptplatine.
 
 Abkürzungen: A/S/DO = Adresse, Status und Datenausgabe (Data Out); DMA = Direct Memory
 Access (Speicherzugriff ohne Prozessor); NAND = Und-Gatter mit invertiertem Ausgang;
@@ -405,8 +456,11 @@ Vivado; STOP, RUN = Schalter am CP-A; XRDY = Wartesignal des Frontpanels (Pin 3)
 
 **Offene Prüfpunkte für Stefan**
 
-1. Bestätigung, dass die Karte kein Statuswort auf DO legen muss, falls deine
-   Speicherkarten den Status aus den Einzelleitungen (sMEMR, sOUT) lesen. Sonst gilt C.
-2. Lampen und andere Karten am Bus, die sM1, sHLTA oder sSTACK auswerten. Gilt C.
+1. Erledigt: Es gibt noch keine Speicherkarte. Das Statuswort auf DO ist für den CP-A
+   nötig (M1 = 0) und bleibt (C).
+2. Lampen und andere Karten am Bus, die sM1, sHLTA oder sSTACK auswerten. Die Karte
+   treibt diese Leitungen im DMA tief (Abschnitt 5).
 3. Oszilloskop-Messung der Lücke aus D am eingebauten Master.
-4. Laufzeiten 74LS00 und 74LS367 aus den Datenblättern für B.
+4. Laufzeiten 74LS00 und 74LS367 aus den Datenblättern für B (Haltezeit 100 ns
+   Strobe-Ende, siehe E.1).
+5. Der Erweiterungsstecker hat nur noch 16 statt 21 Pins (Abschnitt 4).

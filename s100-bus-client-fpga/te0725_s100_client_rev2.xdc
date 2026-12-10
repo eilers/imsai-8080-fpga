@@ -38,7 +38,11 @@ set_property -dict {PACKAGE_PIN V5  IOSTANDARD LVCMOS33} [get_ports {f_a[13]}]  
 set_property -dict {PACKAGE_PIN R6  IOSTANDARD LVCMOS33} [get_ports {f_a[14]}]  ;# J3-19 B34_L19_P
 set_property -dict {PACKAGE_PIN R5  IOSTANDARD LVCMOS33} [get_ports {f_a[15]}]  ;# J3-20 B34_L19_N
 
-## Bus-monitor inputs and bidirectional status strobes.
+## Bus-monitor inputs and bidirectional status lines.
+## f_psync, f_pdbin and f_pwr_n are inputs only (always enabled receivers). The
+## card drives these three lines through the separate outputs f_psync_o,
+## f_pdbin_o and f_pwr_n_o (see header J4), so that the receiver never fights
+## the FPGA output on the same pin.
 set_property -dict {PACKAGE_PIN T5  IOSTANDARD LVCMOS33} [get_ports f_phi]      ;# J3-29 B34_L12_P MRCC, Phase II clock (PIC-8 timer)
 set_property -dict {PACKAGE_PIN T4  IOSTANDARD LVCMOS33} [get_ports f_phlda]    ;# J3-30 B34_L12_N, pHLDA (DMA grant)
 set_property -dict {PACKAGE_PIN R3  IOSTANDARD LVCMOS33} [get_ports f_clock]    ;# J3-32 B34_L11_P SRCC, CLOCK 2 MHz
@@ -81,7 +85,7 @@ set_property -dict {PACKAGE_PIN J3  IOSTANDARD LVCMOS33 PULLUP true} [get_ports 
 set_property -dict {PACKAGE_PIN J2  IOSTANDARD LVCMOS33 PULLUP true} [get_ports f_xrdy]        ;# J4-14 B35_L22_N, XRDY
 set_property -dict {PACKAGE_PIN G1  IOSTANDARD LVCMOS33 PULLUP true} [get_ports f_int_n]       ;# J4-15 B35_L17_N, INT*
 set_property -dict {PACKAGE_PIN E1  IOSTANDARD LVCMOS33 PULLUP true} [get_ports f_hold_n]      ;# J4-17 B35_L18_N, HOLD*
-set_property -dict {PACKAGE_PIN F1  IOSTANDARD LVCMOS33 PULLUP true} [get_ports f_mwrt]        ;# J4-18 B35_L18_P, MWRT
+set_property -dict {PACKAGE_PIN F1  IOSTANDARD LVCMOS33} [get_ports f_mwrt]                    ;# J4-18 B35_L18_P, MWRT, input only (the CP-A creates MWRT)
 set_property -dict {PACKAGE_PIN C5  IOSTANDARD LVCMOS33 PULLUP true} [get_ports f_reset_n]     ;# J4-37 B35_L1_N, RESET*
 set_property -dict {PACKAGE_PIN C6  IOSTANDARD LVCMOS33 PULLUP true} [get_ports f_slave_clr_n] ;# J4-38 B35_L1_P, SLAVE_CLR*
 set_property -dict {PACKAGE_PIN E5  IOSTANDARD LVCMOS33 PULLUP true} [get_ports f_poc_n]       ;# J4-39 B35_L5_N, POC*
@@ -97,17 +101,31 @@ set_property -dict {PACKAGE_PIN B2  IOSTANDARD LVCMOS33 PULLUP true} [get_ports 
 set_property -dict {PACKAGE_PIN A3  IOSTANDARD LVCMOS33 PULLUP true} [get_ports {f_vi_n[6]}]  ;# J4-27 B35_L8_N
 set_property -dict {PACKAGE_PIN A4  IOSTANDARD LVCMOS33 PULLUP true} [get_ports {f_vi_n[7]}]  ;# J4-28 B35_L8_P
 
-## Shared DMA disable line for ADSB*, SDSB*, CDSB* and DODSB* (open collector).
-set_property -dict {PACKAGE_PIN B6  IOSTANDARD LVCMOS33 PULLUP true} [get_ports f_dma_dsb_n] ;# J4-33 B35_L2_N
+## Disable lines (open collector, '0' or high impedance). f_dsb_n pulls ADSB*,
+## SDSB* and DODSB* low together (three switches on the card); f_cdsb_n pulls
+## CDSB* low and is released together with HOLD*.
+set_property -dict {PACKAGE_PIN B6  IOSTANDARD LVCMOS33 PULLUP true} [get_ports f_dsb_n]  ;# J4-33 B35_L2_N
+set_property -dict {PACKAGE_PIN B7  IOSTANDARD LVCMOS33 PULLUP true} [get_ports f_cdsb_n] ;# J4-34 B35_L2_P
+
+## Control line outputs (pSYNC, pDBIN, pWR*) to the control line drivers.
+## Fast slew rate and 12 mA keep the clock-to-pad delay at the value assumed in
+## port-plan.md section 8.
+set_property -dict {PACKAGE_PIN B4  IOSTANDARD LVCMOS33 SLEW FAST DRIVE 12} [get_ports f_psync_o]  ;# J4-35 B35_L7_N
+set_property -dict {PACKAGE_PIN C4  IOSTANDARD LVCMOS33 SLEW FAST DRIVE 12} [get_ports f_pdbin_o]  ;# J4-36 B35_L7_P
+set_property -dict {PACKAGE_PIN D8  IOSTANDARD LVCMOS33 SLEW FAST DRIVE 12} [get_ports f_pwr_n_o]  ;# J4-48 B35_L4_P
 
 ## Level-shifter output enables (active low, pulled up to 3.3 V on the card).
+## ls_ctl_tx_oe_n enables the control line drivers (pSYNC, pDBIN, pWR*) and is
+## switched directly from the raw pHLDA input (combinational path, see the
+## timing section at the end).
 set_property -dict {PACKAGE_PIN F6  IOSTANDARD LVCMOS33} [get_ports ls_bus_rx_oe_n]  ;# J4-44 B35_L19_N
 set_property -dict {PACKAGE_PIN G6  IOSTANDARD LVCMOS33} [get_ports ls_di_rx_oe_n]   ;# J4-43 B35_L19_P
 set_property -dict {PACKAGE_PIN E7  IOSTANDARD LVCMOS33} [get_ports ls_do_rx_oe_n]   ;# J4-42 B35_L6_P
 set_property -dict {PACKAGE_PIN D7  IOSTANDARD LVCMOS33} [get_ports ls_di_tx_oe_n]   ;# J4-41 B35_L6_N
+set_property -dict {PACKAGE_PIN C7  IOSTANDARD LVCMOS33} [get_ports ls_ctl_tx_oe_n]  ;# J4-47 B35_L4_N
 
 ## ---------------------------------------------------------------------------
-## Expansion header (3.3 V only, 21 pins), order exp[0] to exp[20]
+## Expansion header (3.3 V only, 16 pins), order exp[0] to exp[15]
 ## ---------------------------------------------------------------------------
 
 set_property -dict {PACKAGE_PIN U4  IOSTANDARD LVCMOS33} [get_ports {exp[0]}]   ;# J3-21 B34_L8_P
@@ -126,11 +144,6 @@ set_property -dict {PACKAGE_PIN D4  IOSTANDARD LVCMOS33} [get_ports {exp[12]}]  
 set_property -dict {PACKAGE_PIN D5  IOSTANDARD LVCMOS33} [get_ports {exp[13]}]  ;# J4-30 B35_L11_P SRCC
 set_property -dict {PACKAGE_PIN A5  IOSTANDARD LVCMOS33} [get_ports {exp[14]}]  ;# J4-31 B35_L3_N
 set_property -dict {PACKAGE_PIN A6  IOSTANDARD LVCMOS33} [get_ports {exp[15]}]  ;# J4-32 B35_L3_P
-set_property -dict {PACKAGE_PIN B7  IOSTANDARD LVCMOS33} [get_ports {exp[16]}]  ;# J4-34 B35_L2_P
-set_property -dict {PACKAGE_PIN B4  IOSTANDARD LVCMOS33} [get_ports {exp[17]}]  ;# J4-35 B35_L7_N
-set_property -dict {PACKAGE_PIN C4  IOSTANDARD LVCMOS33} [get_ports {exp[18]}]  ;# J4-36 B35_L7_P
-set_property -dict {PACKAGE_PIN C7  IOSTANDARD LVCMOS33} [get_ports {exp[19]}]  ;# J4-47 B35_L4_N
-set_property -dict {PACKAGE_PIN D8  IOSTANDARD LVCMOS33} [get_ports {exp[20]}]  ;# J4-48 B35_L4_P
 
 ## ---------------------------------------------------------------------------
 ## Timing: the S-100 bus is asynchronous to the 100 MHz clock. Bus signals are
@@ -138,3 +151,12 @@ set_property -dict {PACKAGE_PIN D8  IOSTANDARD LVCMOS33} [get_ports {exp[20]}]  
 ## ---------------------------------------------------------------------------
 set_false_path -from [get_ports {f_* exp[*]}] -to [all_registers]
 set_false_path -from [all_registers] -to [get_ports {f_* ls_* ui_* exp[*]}]
+
+## Two combinational paths are deliberate and must not be left unconstrained:
+##   f_pdbin  -> ls_di_tx_oe_n  (slave read: data on the bus within 70 ns of pDBIN)
+##   f_phlda  -> ls_ctl_tx_oe_n (take over of pSYNC/pDBIN/pWR* without a gap)
+## The limits below are planning values (not yet checked with Vivado): the pad
+## to pad delay inside the FPGA must be small against the 70 ns budget of
+## port-plan.md section 8. Check them in the Vivado timing report.
+set_max_delay -from [get_ports f_pdbin] -to [get_ports ls_di_tx_oe_n]  12.000
+set_max_delay -from [get_ports f_phlda] -to [get_ports ls_ctl_tx_oe_n] 12.000
