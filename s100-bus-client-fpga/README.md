@@ -35,3 +35,21 @@ exist.
 output-port write (`sOUT` high) does not change the RAM. `./simulate.sh` runs
 it with GHDL (GNU VHDL simulator): a local `ghdl` if installed, otherwise the
 Docker image `ghdl/ghdl`. The bench does not test `RESET*` and `POC*`.
+
+## Revision 2: bus hand-over and DMA (direct memory access)
+
+Revision 2 adds the master side. It is described in
+`../s100-bus-client/docs/port-plan.md`, sections 8.4 and 8.5.
+
+- `s100_client_bus_control.vhdl` — ownership of the bus (HOLD*, pHLDA, ADSB*,
+  SDSB*, DODSB*, CDSB*) and the level-translator enables, compatible with the
+  IMSAI CP-A front panel and the own bus master.
+- `s100_client_dma_cycle.vhdl` — one memory read or write cycle with the 8080
+  status word on DO0..DO7 (read 82h, write 00h, M1 = 0).
+- `s100_client_bus_interface.vhdl` — pin-level wrapper of both.
+- `te0725_s100_client_rev2.xdc` — pin constraints of revision 2.
+- `tb_s100_client_dma.vhdl`, `tb_tri_buf.vhdl`, `simulate_bus_control.sh` —
+  testbench with models of the bus master, the CP-A write gate, a memory card
+  and the level translators. `./simulate_bus_control.sh` runs three variants
+  of the master's grant timing and passes only if all three print
+  "Test passed". Timing values in the models are estimates, not measurements.
