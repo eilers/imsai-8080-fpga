@@ -71,6 +71,8 @@ sich die Pins überschneiden, und jeder Ball kommt nur einmal vor.
 
 ## 3. S-100-Signale und FPGA-Pins (übernommen)
 
+> Hinweis: Die Stiftnummern in diesem Abschnitt gelten nach dem Pin-Tausch nicht mehr. Aktuell gilt Abschnitt 9.
+
 Diese Signale bleiben gegenüber der Master-Zuordnung unverändert.
 
 | FPGA-Signal | Stiftleiste | S-100-Pin | Richtung auf der Karte |
@@ -107,6 +109,8 @@ Schaltplanerstellung gegen den Bus-Standard zu prüfen.
 ---
 
 ## 4. Neu belegte Pins (Vorschlag)
+
+> Hinweis: Die Stiftnummern in diesem Abschnitt gelten nach dem Pin-Tausch nicht mehr. Aktuell gilt Abschnitt 9.
 
 Aus der Master-Zuordnung werden durch die neue Architektur 31 Pins frei. Davon
 belegen die sieben Freigaben der Pegelwandler, `F_DSB*`, `F_CDSB*` und die drei
@@ -464,3 +468,97 @@ Vivado; STOP, RUN = Schalter am CP-A; XRDY = Wartesignal des Frontpanels (Pin 3)
 4. Laufzeiten 74LS00 und 74LS367 aus den Datenblättern für B (Haltezeit 100 ns
    Strobe-Ende, siehe E.1).
 5. Der Erweiterungsstecker hat nur noch 16 statt 21 Pins (Abschnitt 4).
+
+## 9. Pin-Zuordnung nach dem Pin-Tausch (aktuell)
+
+Die Tabellen in den Abschnitten 3 und 4 zeigen die frühere Belegung. Gültig ist ab dem Pin-Tausch die folgende Zuordnung. Sie entspricht der Datei `s100-bus-client-fpga/te0725_s100_client_rev2.xdc` (Constraint-Datei des FPGA, XDC) und dem Schaltplan `s100-bus-client/fpga.kicad_sch`. Die Umbelegung sorgt dafür, dass die Signale, die zu einem Pegelwandler gehören, auf Stiftplätzen der Stiftleiste liegen, die möglichst nah bei diesem Pegelwandler liegen. Die Takte `F_PHI`, `F_CLOCK` und `F_PINTE` sind davon ausgenommen, weil sie auf Takteingängen (MRCC und SRCC) liegen müssen.
+
+Hinweis: `Ball` ist die Bezeichnung des Anschlusspunkts am FPGA. `B34` und `B35` sind die Bänke des FPGA. Beide arbeiten mit 3,3 V.
+
+| FPGA-Port (XDC) | Netz im Schaltplan | Stiftleiste | Ball | Bank-Pin | Anmerkung |
+|---|---|---|---|---|---|
+| `f_sinta` | `F_sINTA` | `J3-3` | `T8` | `B34_L24_N` | sINTA |
+| `f_sout` | `F_sOUT` | `J3-4` | `R8` | `B34_L24_P` | sOUT |
+| `f_d[0]` | `F_D0` | `J3-7` | `V9` | `B34_L21_N` |  |
+| `f_d[1]` | `F_D1` | `J3-8` | `U9` | `B34_L21_P` |  |
+| `f_d[3]` | `F_D3` | `J3-9` | `N6` | `B34_L18_N` |  |
+| `f_d[5]` | `F_D5` | `J3-10` | `M6` | `B34_L18_P` |  |
+| `f_d[6]` | `F_D6` | `J3-11` | `U6` | `B34_L22_N` |  |
+| `f_d[7]` | `F_D7` | `J3-12` | `U7` | `B34_L22_P` |  |
+| `f_a[8]` | `F_A8` | `J3-13` | `V6` | `B34_L20_N` |  |
+| `f_a[9]` | `F_A9` | `J3-14` | `V7` | `B34_L20_P` |  |
+| `f_a[10]` | `F_A10` | `J3-15` | `T6` | `B34_L23_N` |  |
+| `f_a[11]` | `F_A11` | `J3-16` | `R7` | `B34_L23_P` |  |
+| `f_a[12]` | `F_A12` | `J3-17` | `V4` | `B34_L10_N` |  |
+| `f_a[13]` | `F_A13` | `J3-18` | `V5` | `B34_L10_P` |  |
+| `f_a[14]` | `F_A14` | `J3-19` | `R6` | `B34_L19_P` |  |
+| `f_a[15]` | `F_A15` | `J3-20` | `R5` | `B34_L19_N` |  |
+| `f_a[0]` | `F_A0` | `J3-21` | `U4` | `B34_L8_P` |  |
+| `f_a[1]` | `F_A1` | `J3-22` | `U3` | `B34_L8_N` |  |
+| `f_a[2]` | `F_A2` | `J3-23` | `V2` | `B34_L9_N` |  |
+| `f_a[3]` | `F_A3` | `J3-24` | `U2` | `B34_L9_P` |  |
+| `f_a[5]` | `F_A5` | `J3-25` | `V1` | `B34_L7_N` |  |
+| `f_a[6]` | `F_A6` | `J3-26` | `U1` | `B34_L7_P` |  |
+| `f_a[7]` | `F_A7` | `J3-27` | `N5` | `B34_L13_P` | MRCC |
+| `f_psync` | `F_pSYNC` | `J3-28` | `P5` | `B34_L13_N` | pSYNC |
+| `f_phi` | `None` | `J3-29` | `T5` | `B34_L12_P` | MRCC, Phase II clock (PIC-8 timer) |
+| `ls_ctl_tx_oe_n` | `LS_CTL_TX_OE*` | `J3-30` | `T4` | `B34_L12_N,` |  |
+| `f_pdbin` | `F_pDBIN` | `J3-31` | `T3` | `B34_L11_N` | pDBIN |
+| `f_clock` | `None` | `J3-32` | `R3` | `B34_L11_P` | SRCC, CLOCK 2 MHz |
+| `f_pinte` | `None` | `J3-33` | `P4` | `B34_L14_P` | SRCC, PINTE |
+| `f_pwr_n` | `F_pWR*` | `J3-34` | `P3` | `B34_L14_N,` | pWR* |
+| `f_phlda` | `F_pHLDA` | `J3-35` | `N4` | `B34_L16_N` | pHLDA (DMA grant) |
+| `f_pwr_n_o` | `F_pWR_O*` | `J3-36` | `M4` | `B34_L16_P,` |  |
+| `f_mwrt` | `F_MWRT` | `J3-37` | `T1` | `B34_L17_N,` | MWRT, input only (the CP-A creates MWRT) |
+| `f_vi_n[4]` | `F_VI4*` | `J3-38` | `R1` | `B34_L17_P` |  |
+| `f_vi_n[5]` | `F_VI5*` | `J3-39` | `R2` | `B34_L15_N,` |  |
+| `f_vi_n[7]` | `F_VI7*` | `J3-40` | `P2` | `B34_L15_P,` |  |
+| `f_vi_n[3]` | `F_VI3*` | `J3-41` | `N1` | `B34_L3_N,` |  |
+| `f_vi_n[6]` | `F_VI6*` | `J3-42` | `N2` | `B34_L3_P` |  |
+| `f_vi_n[2]` | `F_VI2*` | `J3-43` | `M1` | `B34_L1_N,` |  |
+| `f_phantom_n` | `F_PHANTOM*` | `J3-44` | `L1` | `B34_L1_P,` | PHANTOM* |
+| `f_vi_n[1]` | `F_VI1*` | `J3-47` | `M3` | `B34_L4_P` |  |
+| `f_vi_n[0]` | `F_VI0*` | `J3-48` | `M2` | `B34_L4_N` |  |
+| `exp[2]` | `EXP2` | `J4-3` | `K1` | `B35_L23_N` |  |
+| `exp[0]` | `EXP0` | `J4-4` | `K2` | `B35_L23_P` |  |
+| `exp[5]` | `EXP5` | `J4-7` | `G2` | `B35_L15_N` |  |
+| `exp[1]` | `EXP1` | `J4-8` | `H2` | `B35_L15_P` |  |
+| `exp[6]` | `EXP6` | `J4-9` | `F3` | `B35_L13_N` |  |
+| `exp[3]` | `EXP3` | `J4-10` | `F4` | `B35_L13_P` | MRCC |
+| `exp[7]` | `EXP7` | `J4-11` | `D3` | `B35_L12_N` |  |
+| `exp[4]` | `EXP4` | `J4-12` | `E3` | `B35_L12_P` | MRCC |
+| `exp[8]` | `EXP8` | `J4-13` | `J3` | `B35_L22_P,` |  |
+| `f_rdy` | `F_RDY` | `J4-14` | `J2` | `B35_L22_N,` | RDY |
+| `exp[9]` | `EXP9` | `J4-15` | `G1` | `B35_L17_N,` |  |
+| `f_xrdy` | `F_XRDY` | `J4-16` | `H1` | `B35_L17_P` | XRDY |
+| `exp[10]` | `EXP10` | `J4-17` | `E1` | `B35_L18_N,` |  |
+| `f_int_n` | `F_INT*` | `J4-18` | `F1` | `B35_L18_P,` | INT* |
+| `exp[11]` | `EXP11` | `J4-19` | `D2` | `B35_L14_N` |  |
+| `f_hold_n` | `F_HOLD*` | `J4-20` | `E2` | `B35_L14_P` | SRCC HOLD* |
+| `exp[12]` | `EXP12` | `J4-21` | `C2` | `B35_L16_P` |  |
+| `f_reset_n` | `F_RESET*` | `J4-22` | `C1` | `B35_L16_N` | RESET* |
+| `exp[13]` | `EXP13` | `J4-23` | `A1` | `B35_L9_N` |  |
+| `f_slave_clr_n` | `F_SLAVE_CLR*` | `J4-24` | `B1` | `B35_L9_P` | SLAVE_CLR* |
+| `exp[14]` | `EXP14` | `J4-25` | `B3` | `B35_L10_P` |  |
+| `f_poc_n` | `F_POC*` | `J4-26` | `B2` | `B35_L10_N` | POC* |
+| `exp[15]` | `EXP15` | `J4-27` | `A3` | `B35_L8_N` |  |
+| `f_psync_o` | `F_pSYNC_O` | `J4-28` | `A4` | `B35_L8_P` |  |
+| `f_dsb_drv` | `F_DSB_DRV` | `J4-29` | `D4` | `B35_L11_N` |  |
+| `f_pdbin_o` | `F_pDBIN_O` | `J4-30` | `D5` | `B35_L11_P` | SRCC |
+| `f_cdsb_drv` | `F_CDSB_DRV` | `J4-31` | `A5` | `B35_L3_N` |  |
+| `f_a[4]` | `F_A4` | `J4-32` | `A6` | `B35_L3_P` |  |
+| `ls_bus_rx_oe_n` | `LS_BUS_RX_OE*` | `J4-33` | `B6` | `B35_L2_N` |  |
+| `ls_do_rx_oe_n` | `LS_DO_RX_OE*` | `J4-34` | `B7` | `B35_L2_P` |  |
+| `ls_dma_tx_oe_n` | `LS_DMA_TX_OE*` | `J4-35` | `B4` | `B35_L7_N` |  |
+| `ls_do_tx_oe_n` | `LS_DO_TX_OE*` | `J4-36` | `C4` | `B35_L7_P` |  |
+| `ls_di_rx_oe_n` | `LS_DI_RX_OE*` | `J4-37` | `C5` | `B35_L1_N,` |  |
+| `f_d[4]` | `F_D4` | `J4-38` | `C6` | `B35_L1_P,` |  |
+| `ls_di_tx_oe_n` | `LS_DI_TX_OE*` | `J4-39` | `E5` | `B35_L5_N,` |  |
+| `f_d[2]` | `F_D2` | `J4-40` | `E6` | `B35_L5_P,` |  |
+| `f_swo_n` | `F_sWO*` | `J4-41` | `D7` | `B35_L6_N` | sWO* |
+| `f_smemr` | `F_sMEMR` | `J4-42` | `E7` | `B35_L6_P` | sMEMR |
+| `ui_sck` | `UI_SCK` | `J4-43` | `G6` | `B35_L19_P` |  |
+| `f_sinp` | `F_sINP` | `J4-44` | `F6` | `B35_L19_N` | sINP |
+| `ui_mosi` | `UI_MOSI` | `J4-47` | `C7` | `B35_L4_N` |  |
+| `ui_latch` | `UI_LATCH` | `J4-48` | `D8` | `B35_L4_P` |  |
+
