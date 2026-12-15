@@ -85,7 +85,8 @@
 			(symbol "3.3V_CIRCLE_0_0"
 				(polyline
 					(pts
-						(xy 0 0) (xy 0 -1.27)
+						(xy 0 0)
+						(xy 0 -1.27)
 					)
 					(stroke
 						(width 0.254)
@@ -203,7 +204,8 @@
 			(symbol "GND_BAR_0_0"
 				(polyline
 					(pts
-						(xy -1.27 -2.54) (xy 1.27 -2.54)
+						(xy -1.27 -2.54)
+						(xy 1.27 -2.54)
 					)
 					(stroke
 						(width 0.254)
@@ -215,7 +217,8 @@
 				)
 				(polyline
 					(pts
-						(xy 0 0) (xy 0 -2.54)
+						(xy 0 0)
+						(xy 0 -2.54)
 					)
 					(stroke
 						(width 0.254)
@@ -322,7 +325,8 @@
 			(symbol "VCCIO34_CIRCLE_0_0"
 				(polyline
 					(pts
-						(xy 0 0) (xy 0 -1.27)
+						(xy 0 0)
+						(xy 0 -1.27)
 					)
 					(stroke
 						(width 0.254)
@@ -440,7 +444,8 @@
 			(symbol "VCCIO35_CIRCLE_0_0"
 				(polyline
 					(pts
-						(xy 0 0) (xy 0 -1.27)
+						(xy 0 0)
+						(xy 0 -1.27)
 					)
 					(stroke
 						(width 0.254)
@@ -2521,7 +2526,8 @@
 	)
 	(wire
 		(pts
-			(xy 223.52 91.44) (xy 203.2 91.44)
+			(xy 223.52 91.44)
+			(xy 203.2 91.44)
 		)
 		(stroke
 			(width 0)
@@ -2531,7 +2537,8 @@
 	)
 	(wire
 		(pts
-			(xy 86.36 76.2) (xy 66.04 76.2)
+			(xy 86.36 76.2)
+			(xy 66.04 76.2)
 		)
 		(stroke
 			(width 0)
@@ -2541,7 +2548,8 @@
 	)
 	(wire
 		(pts
-			(xy 121.92 96.52) (xy 101.6 96.52)
+			(xy 121.92 96.52)
+			(xy 101.6 96.52)
 		)
 		(stroke
 			(width 0)
@@ -2551,7 +2559,8 @@
 	)
 	(wire
 		(pts
-			(xy 86.36 81.28) (xy 66.04 81.28)
+			(xy 86.36 81.28)
+			(xy 66.04 81.28)
 		)
 		(stroke
 			(width 0)
@@ -2561,7 +2570,8 @@
 	)
 	(wire
 		(pts
-			(xy 121.92 76.2) (xy 101.6 76.2)
+			(xy 121.92 76.2)
+			(xy 101.6 76.2)
 		)
 		(stroke
 			(width 0)
@@ -2571,7 +2581,8 @@
 	)
 	(wire
 		(pts
-			(xy 187.96 58.42) (xy 167.64 58.42)
+			(xy 187.96 58.42)
+			(xy 167.64 58.42)
 		)
 		(stroke
 			(width 0)
@@ -2581,7 +2592,8 @@
 	)
 	(wire
 		(pts
-			(xy 187.96 83.82) (xy 167.64 83.82)
+			(xy 187.96 83.82)
+			(xy 167.64 83.82)
 		)
 		(stroke
 			(width 0)
@@ -2591,7 +2603,8 @@
 	)
 	(wire
 		(pts
-			(xy 121.92 104.14) (xy 101.6 104.14)
+			(xy 121.92 104.14)
+			(xy 101.6 104.14)
 		)
 		(stroke
 			(width 0)
@@ -2601,7 +2614,8 @@
 	)
 	(wire
 		(pts
-			(xy 121.92 78.74) (xy 101.6 78.74)
+			(xy 121.92 78.74)
+			(xy 101.6 78.74)
 		)
 		(stroke
 			(width 0)
@@ -2611,7 +2625,8 @@
 	)
 	(wire
 		(pts
-			(xy 223.52 68.58) (xy 203.2 68.58)
+			(xy 223.52 68.58)
+			(xy 203.2 68.58)
 		)
 		(stroke
 			(width 0)
@@ -2621,7 +2636,8 @@
 	)
 	(wire
 		(pts
-			(xy 223.52 58.42) (xy 203.2 58.42)
+			(xy 223.52 58.42)
+			(xy 203.2 58.42)
 		)
 		(stroke
 			(width 0)
@@ -2631,7 +2647,8 @@
 	)
 	(wire
 		(pts
-			(xy 86.36 106.68) (xy 66.04 106.68)
+			(xy 86.36 106.68)
+			(xy 66.04 106.68)
 		)
 		(stroke
 			(width 0)
@@ -2641,7 +2658,8 @@
 	)
 	(wire
 		(pts
-			(xy 86.36 96.52) (xy 66.04 96.52)
+			(xy 86.36 96.52)
+			(xy 66.04 96.52)
 		)
 		(stroke
 			(width 0)
@@ -2651,7 +2669,8 @@
 	)
 	(wire
 		(pts
-			(xy 121.92 101.6) (xy 101.6 101.6)
+			(xy 121.92 101.6)
+			(xy 101.6 101.6)
 		)
 		(stroke
 			(width 0)
@@ -2661,7 +2680,8 @@
 	)
 	(wire
 		(pts
-			(xy 187.96 78.74) (xy 167.64 78.74)
+			(xy 187.96 78.74)
+			(xy 167.64 78.74)
 		)
 		(stroke
 			(width 0)
@@ -2671,7 +2691,8 @@
 	)
 	(wire
 		(pts
-			(xy 121.92 91.44) (xy 101.6 91.44)
+			(xy 121.92 91.44)
+			(xy 101.6 91.44)
 		)
 		(stroke
 			(width 0)
@@ -2681,7 +2702,8 @@
 	)
 	(wire
 		(pts
-			(xy 223.52 71.12) (xy 203.2 71.12)
+			(xy 223.52 71.12)
+			(xy 203.2 71.12)
 		)
 		(stroke
 			(width 0)
@@ -2691,7 +2713,8 @@
 	)
 	(wire
 		(pts
-			(xy 223.52 106.68) (xy 203.2 106.68)
+			(xy 223.52 106.68)
+			(xy 203.2 106.68)
 		)
 		(stroke
 			(width 0)
@@ -2701,7 +2724,8 @@
 	)
 	(wire
 		(pts
-			(xy 187.96 106.68) (xy 167.64 106.68)
+			(xy 187.96 106.68)
+			(xy 167.64 106.68)
 		)
 		(stroke
 			(width 0)
@@ -2711,7 +2735,8 @@
 	)
 	(wire
 		(pts
-			(xy 187.96 99.06) (xy 167.64 99.06)
+			(xy 187.96 99.06)
+			(xy 167.64 99.06)
 		)
 		(stroke
 			(width 0)
@@ -2721,7 +2746,8 @@
 	)
 	(wire
 		(pts
-			(xy 187.96 81.28) (xy 167.64 81.28)
+			(xy 187.96 81.28)
+			(xy 167.64 81.28)
 		)
 		(stroke
 			(width 0)
@@ -2731,7 +2757,8 @@
 	)
 	(wire
 		(pts
-			(xy 223.52 101.6) (xy 203.2 101.6)
+			(xy 223.52 101.6)
+			(xy 203.2 101.6)
 		)
 		(stroke
 			(width 0)
@@ -2741,7 +2768,8 @@
 	)
 	(wire
 		(pts
-			(xy 121.92 58.42) (xy 101.6 58.42)
+			(xy 121.92 58.42)
+			(xy 101.6 58.42)
 		)
 		(stroke
 			(width 0)
@@ -2751,7 +2779,8 @@
 	)
 	(wire
 		(pts
-			(xy 86.36 60.96) (xy 66.04 60.96)
+			(xy 86.36 60.96)
+			(xy 66.04 60.96)
 		)
 		(stroke
 			(width 0)
@@ -2761,7 +2790,8 @@
 	)
 	(wire
 		(pts
-			(xy 121.92 68.58) (xy 101.6 68.58)
+			(xy 121.92 68.58)
+			(xy 101.6 68.58)
 		)
 		(stroke
 			(width 0)
@@ -2771,7 +2801,8 @@
 	)
 	(wire
 		(pts
-			(xy 187.96 73.66) (xy 167.64 73.66)
+			(xy 187.96 73.66)
+			(xy 167.64 73.66)
 		)
 		(stroke
 			(width 0)
@@ -2781,7 +2812,8 @@
 	)
 	(wire
 		(pts
-			(xy 121.92 81.28) (xy 101.6 81.28)
+			(xy 121.92 81.28)
+			(xy 101.6 81.28)
 		)
 		(stroke
 			(width 0)
@@ -2791,7 +2823,8 @@
 	)
 	(wire
 		(pts
-			(xy 86.36 111.76) (xy 66.04 111.76)
+			(xy 86.36 111.76)
+			(xy 66.04 111.76)
 		)
 		(stroke
 			(width 0)
@@ -2801,7 +2834,8 @@
 	)
 	(wire
 		(pts
-			(xy 223.52 96.52) (xy 203.2 96.52)
+			(xy 223.52 96.52)
+			(xy 203.2 96.52)
 		)
 		(stroke
 			(width 0)
@@ -2811,7 +2845,8 @@
 	)
 	(wire
 		(pts
-			(xy 187.96 76.2) (xy 167.64 76.2)
+			(xy 187.96 76.2)
+			(xy 167.64 76.2)
 		)
 		(stroke
 			(width 0)
@@ -2821,7 +2856,8 @@
 	)
 	(wire
 		(pts
-			(xy 223.52 88.9) (xy 203.2 88.9)
+			(xy 223.52 88.9)
+			(xy 203.2 88.9)
 		)
 		(stroke
 			(width 0)
@@ -2831,7 +2867,8 @@
 	)
 	(wire
 		(pts
-			(xy 187.96 66.04) (xy 167.64 66.04)
+			(xy 187.96 66.04)
+			(xy 167.64 66.04)
 		)
 		(stroke
 			(width 0)
@@ -2841,7 +2878,8 @@
 	)
 	(wire
 		(pts
-			(xy 121.92 83.82) (xy 101.6 83.82)
+			(xy 121.92 83.82)
+			(xy 101.6 83.82)
 		)
 		(stroke
 			(width 0)
@@ -2851,7 +2889,8 @@
 	)
 	(wire
 		(pts
-			(xy 187.96 68.58) (xy 167.64 68.58)
+			(xy 187.96 68.58)
+			(xy 167.64 68.58)
 		)
 		(stroke
 			(width 0)
@@ -2861,7 +2900,8 @@
 	)
 	(wire
 		(pts
-			(xy 187.96 104.14) (xy 167.64 104.14)
+			(xy 187.96 104.14)
+			(xy 167.64 104.14)
 		)
 		(stroke
 			(width 0)
@@ -2871,7 +2911,8 @@
 	)
 	(wire
 		(pts
-			(xy 101.6 109.22) (xy 135.89 109.22)
+			(xy 101.6 109.22)
+			(xy 135.89 109.22)
 		)
 		(stroke
 			(width 0)
@@ -2881,7 +2922,8 @@
 	)
 	(wire
 		(pts
-			(xy 86.36 71.12) (xy 66.04 71.12)
+			(xy 86.36 71.12)
+			(xy 66.04 71.12)
 		)
 		(stroke
 			(width 0)
@@ -2891,7 +2933,8 @@
 	)
 	(wire
 		(pts
-			(xy 86.36 91.44) (xy 66.04 91.44)
+			(xy 86.36 91.44)
+			(xy 66.04 91.44)
 		)
 		(stroke
 			(width 0)
@@ -2901,7 +2944,8 @@
 	)
 	(wire
 		(pts
-			(xy 121.92 88.9) (xy 101.6 88.9)
+			(xy 121.92 88.9)
+			(xy 101.6 88.9)
 		)
 		(stroke
 			(width 0)
@@ -2911,7 +2955,8 @@
 	)
 	(wire
 		(pts
-			(xy 223.52 86.36) (xy 203.2 86.36)
+			(xy 223.52 86.36)
+			(xy 203.2 86.36)
 		)
 		(stroke
 			(width 0)
@@ -2921,7 +2966,8 @@
 	)
 	(wire
 		(pts
-			(xy 223.52 93.98) (xy 203.2 93.98)
+			(xy 223.52 93.98)
+			(xy 203.2 93.98)
 		)
 		(stroke
 			(width 0)
@@ -2931,7 +2977,8 @@
 	)
 	(wire
 		(pts
-			(xy 187.96 86.36) (xy 167.64 86.36)
+			(xy 187.96 86.36)
+			(xy 167.64 86.36)
 		)
 		(stroke
 			(width 0)
@@ -2941,7 +2988,8 @@
 	)
 	(wire
 		(pts
-			(xy 187.96 96.52) (xy 167.64 96.52)
+			(xy 187.96 96.52)
+			(xy 167.64 96.52)
 		)
 		(stroke
 			(width 0)
@@ -2951,7 +2999,8 @@
 	)
 	(wire
 		(pts
-			(xy 121.92 66.04) (xy 101.6 66.04)
+			(xy 121.92 66.04)
+			(xy 101.6 66.04)
 		)
 		(stroke
 			(width 0)
@@ -2961,7 +3010,8 @@
 	)
 	(wire
 		(pts
-			(xy 187.96 101.6) (xy 167.64 101.6)
+			(xy 187.96 101.6)
+			(xy 167.64 101.6)
 		)
 		(stroke
 			(width 0)
@@ -2971,7 +3021,8 @@
 	)
 	(wire
 		(pts
-			(xy 121.92 63.5) (xy 101.6 63.5)
+			(xy 121.92 63.5)
+			(xy 101.6 63.5)
 		)
 		(stroke
 			(width 0)
@@ -2981,7 +3032,8 @@
 	)
 	(wire
 		(pts
-			(xy 187.96 88.9) (xy 167.64 88.9)
+			(xy 187.96 88.9)
+			(xy 167.64 88.9)
 		)
 		(stroke
 			(width 0)
@@ -2991,7 +3043,8 @@
 	)
 	(wire
 		(pts
-			(xy 187.96 109.22) (xy 167.64 109.22)
+			(xy 187.96 109.22)
+			(xy 167.64 109.22)
 		)
 		(stroke
 			(width 0)
@@ -3001,7 +3054,8 @@
 	)
 	(wire
 		(pts
-			(xy 121.92 93.98) (xy 101.6 93.98)
+			(xy 121.92 93.98)
+			(xy 101.6 93.98)
 		)
 		(stroke
 			(width 0)
@@ -3011,7 +3065,8 @@
 	)
 	(wire
 		(pts
-			(xy 86.36 58.42) (xy 66.04 58.42)
+			(xy 86.36 58.42)
+			(xy 66.04 58.42)
 		)
 		(stroke
 			(width 0)
@@ -3021,7 +3076,8 @@
 	)
 	(wire
 		(pts
-			(xy 86.36 86.36) (xy 66.04 86.36)
+			(xy 86.36 86.36)
+			(xy 66.04 86.36)
 		)
 		(stroke
 			(width 0)
@@ -3031,7 +3087,8 @@
 	)
 	(wire
 		(pts
-			(xy 121.92 86.36) (xy 101.6 86.36)
+			(xy 121.92 86.36)
+			(xy 101.6 86.36)
 		)
 		(stroke
 			(width 0)
@@ -3041,7 +3098,8 @@
 	)
 	(wire
 		(pts
-			(xy 187.96 71.12) (xy 167.64 71.12)
+			(xy 187.96 71.12)
+			(xy 167.64 71.12)
 		)
 		(stroke
 			(width 0)
@@ -3051,7 +3109,8 @@
 	)
 	(wire
 		(pts
-			(xy 86.36 78.74) (xy 66.04 78.74)
+			(xy 86.36 78.74)
+			(xy 66.04 78.74)
 		)
 		(stroke
 			(width 0)
@@ -3061,7 +3120,8 @@
 	)
 	(wire
 		(pts
-			(xy 223.52 111.76) (xy 203.2 111.76)
+			(xy 223.52 111.76)
+			(xy 203.2 111.76)
 		)
 		(stroke
 			(width 0)
@@ -3071,7 +3131,8 @@
 	)
 	(wire
 		(pts
-			(xy 86.36 68.58) (xy 66.04 68.58)
+			(xy 86.36 68.58)
+			(xy 66.04 68.58)
 		)
 		(stroke
 			(width 0)
@@ -3081,7 +3142,8 @@
 	)
 	(wire
 		(pts
-			(xy 223.52 83.82) (xy 203.2 83.82)
+			(xy 223.52 83.82)
+			(xy 203.2 83.82)
 		)
 		(stroke
 			(width 0)
@@ -3091,7 +3153,8 @@
 	)
 	(wire
 		(pts
-			(xy 121.92 73.66) (xy 101.6 73.66)
+			(xy 121.92 73.66)
+			(xy 101.6 73.66)
 		)
 		(stroke
 			(width 0)
@@ -3101,7 +3164,8 @@
 	)
 	(wire
 		(pts
-			(xy 223.52 81.28) (xy 203.2 81.28)
+			(xy 223.52 81.28)
+			(xy 203.2 81.28)
 		)
 		(stroke
 			(width 0)
@@ -3111,7 +3175,8 @@
 	)
 	(wire
 		(pts
-			(xy 86.36 66.04) (xy 66.04 66.04)
+			(xy 86.36 66.04)
+			(xy 66.04 66.04)
 		)
 		(stroke
 			(width 0)
@@ -3121,7 +3186,8 @@
 	)
 	(wire
 		(pts
-			(xy 223.52 99.06) (xy 203.2 99.06)
+			(xy 223.52 99.06)
+			(xy 203.2 99.06)
 		)
 		(stroke
 			(width 0)
@@ -3131,7 +3197,8 @@
 	)
 	(wire
 		(pts
-			(xy 223.52 109.22) (xy 203.2 109.22)
+			(xy 223.52 109.22)
+			(xy 203.2 109.22)
 		)
 		(stroke
 			(width 0)
@@ -3141,7 +3208,8 @@
 	)
 	(wire
 		(pts
-			(xy 187.96 55.88) (xy 167.64 55.88)
+			(xy 187.96 55.88)
+			(xy 167.64 55.88)
 		)
 		(stroke
 			(width 0)
@@ -3151,7 +3219,8 @@
 	)
 	(wire
 		(pts
-			(xy 86.36 55.88) (xy 66.04 55.88)
+			(xy 86.36 55.88)
+			(xy 66.04 55.88)
 		)
 		(stroke
 			(width 0)
@@ -3161,7 +3230,8 @@
 	)
 	(wire
 		(pts
-			(xy 121.92 99.06) (xy 101.6 99.06)
+			(xy 121.92 99.06)
+			(xy 101.6 99.06)
 		)
 		(stroke
 			(width 0)
@@ -3171,7 +3241,8 @@
 	)
 	(wire
 		(pts
-			(xy 223.52 76.2) (xy 203.2 76.2)
+			(xy 223.52 76.2)
+			(xy 203.2 76.2)
 		)
 		(stroke
 			(width 0)
@@ -3181,7 +3252,8 @@
 	)
 	(wire
 		(pts
-			(xy 86.36 73.66) (xy 66.04 73.66)
+			(xy 86.36 73.66)
+			(xy 66.04 73.66)
 		)
 		(stroke
 			(width 0)
@@ -3191,7 +3263,8 @@
 	)
 	(wire
 		(pts
-			(xy 86.36 104.14) (xy 66.04 104.14)
+			(xy 86.36 104.14)
+			(xy 66.04 104.14)
 		)
 		(stroke
 			(width 0)
@@ -3201,7 +3274,8 @@
 	)
 	(wire
 		(pts
-			(xy 121.92 111.76) (xy 101.6 111.76)
+			(xy 121.92 111.76)
+			(xy 101.6 111.76)
 		)
 		(stroke
 			(width 0)
@@ -3211,7 +3285,8 @@
 	)
 	(wire
 		(pts
-			(xy 223.52 66.04) (xy 203.2 66.04)
+			(xy 223.52 66.04)
+			(xy 203.2 66.04)
 		)
 		(stroke
 			(width 0)
@@ -3221,7 +3296,8 @@
 	)
 	(wire
 		(pts
-			(xy 121.92 106.68) (xy 101.6 106.68)
+			(xy 121.92 106.68)
+			(xy 101.6 106.68)
 		)
 		(stroke
 			(width 0)
@@ -3231,7 +3307,8 @@
 	)
 	(wire
 		(pts
-			(xy 86.36 93.98) (xy 66.04 93.98)
+			(xy 86.36 93.98)
+			(xy 66.04 93.98)
 		)
 		(stroke
 			(width 0)
@@ -3241,7 +3318,8 @@
 	)
 	(wire
 		(pts
-			(xy 86.36 88.9) (xy 66.04 88.9)
+			(xy 86.36 88.9)
+			(xy 66.04 88.9)
 		)
 		(stroke
 			(width 0)
@@ -3251,7 +3329,8 @@
 	)
 	(wire
 		(pts
-			(xy 86.36 109.22) (xy 66.04 109.22)
+			(xy 86.36 109.22)
+			(xy 66.04 109.22)
 		)
 		(stroke
 			(width 0)
@@ -3261,7 +3340,8 @@
 	)
 	(wire
 		(pts
-			(xy 187.96 60.96) (xy 167.64 60.96)
+			(xy 187.96 60.96)
+			(xy 167.64 60.96)
 		)
 		(stroke
 			(width 0)
@@ -3271,7 +3351,8 @@
 	)
 	(wire
 		(pts
-			(xy 121.92 55.88) (xy 101.6 55.88)
+			(xy 121.92 55.88)
+			(xy 101.6 55.88)
 		)
 		(stroke
 			(width 0)
@@ -3281,7 +3362,8 @@
 	)
 	(wire
 		(pts
-			(xy 86.36 99.06) (xy 66.04 99.06)
+			(xy 86.36 99.06)
+			(xy 66.04 99.06)
 		)
 		(stroke
 			(width 0)
@@ -3291,7 +3373,8 @@
 	)
 	(wire
 		(pts
-			(xy 187.96 93.98) (xy 167.64 93.98)
+			(xy 187.96 93.98)
+			(xy 167.64 93.98)
 		)
 		(stroke
 			(width 0)
@@ -3301,7 +3384,8 @@
 	)
 	(wire
 		(pts
-			(xy 223.52 78.74) (xy 203.2 78.74)
+			(xy 223.52 78.74)
+			(xy 203.2 78.74)
 		)
 		(stroke
 			(width 0)
@@ -3311,7 +3395,8 @@
 	)
 	(wire
 		(pts
-			(xy 121.92 71.12) (xy 101.6 71.12)
+			(xy 121.92 71.12)
+			(xy 101.6 71.12)
 		)
 		(stroke
 			(width 0)
@@ -3321,7 +3406,8 @@
 	)
 	(wire
 		(pts
-			(xy 187.96 91.44) (xy 167.64 91.44)
+			(xy 187.96 91.44)
+			(xy 167.64 91.44)
 		)
 		(stroke
 			(width 0)
@@ -3331,7 +3417,8 @@
 	)
 	(wire
 		(pts
-			(xy 223.52 73.66) (xy 203.2 73.66)
+			(xy 223.52 73.66)
+			(xy 203.2 73.66)
 		)
 		(stroke
 			(width 0)
@@ -3341,7 +3428,8 @@
 	)
 	(wire
 		(pts
-			(xy 121.92 60.96) (xy 101.6 60.96)
+			(xy 121.92 60.96)
+			(xy 101.6 60.96)
 		)
 		(stroke
 			(width 0)
@@ -3351,7 +3439,8 @@
 	)
 	(wire
 		(pts
-			(xy 187.96 111.76) (xy 167.64 111.76)
+			(xy 187.96 111.76)
+			(xy 167.64 111.76)
 		)
 		(stroke
 			(width 0)
@@ -3361,7 +3450,8 @@
 	)
 	(wire
 		(pts
-			(xy 223.52 63.5) (xy 203.2 63.5)
+			(xy 223.52 63.5)
+			(xy 203.2 63.5)
 		)
 		(stroke
 			(width 0)
@@ -3371,7 +3461,8 @@
 	)
 	(wire
 		(pts
-			(xy 86.36 101.6) (xy 66.04 101.6)
+			(xy 86.36 101.6)
+			(xy 66.04 101.6)
 		)
 		(stroke
 			(width 0)
@@ -3381,7 +3472,8 @@
 	)
 	(wire
 		(pts
-			(xy 223.52 55.88) (xy 203.2 55.88)
+			(xy 223.52 55.88)
+			(xy 203.2 55.88)
 		)
 		(stroke
 			(width 0)
@@ -3391,7 +3483,8 @@
 	)
 	(wire
 		(pts
-			(xy 223.52 104.14) (xy 203.2 104.14)
+			(xy 223.52 104.14)
+			(xy 203.2 104.14)
 		)
 		(stroke
 			(width 0)
@@ -3401,7 +3494,8 @@
 	)
 	(wire
 		(pts
-			(xy 86.36 63.5) (xy 66.04 63.5)
+			(xy 86.36 63.5)
+			(xy 66.04 63.5)
 		)
 		(stroke
 			(width 0)
@@ -3411,7 +3505,8 @@
 	)
 	(wire
 		(pts
-			(xy 223.52 60.96) (xy 203.2 60.96)
+			(xy 223.52 60.96)
+			(xy 203.2 60.96)
 		)
 		(stroke
 			(width 0)
@@ -3421,7 +3516,8 @@
 	)
 	(wire
 		(pts
-			(xy 86.36 83.82) (xy 66.04 83.82)
+			(xy 86.36 83.82)
+			(xy 66.04 83.82)
 		)
 		(stroke
 			(width 0)
@@ -3431,7 +3527,8 @@
 	)
 	(wire
 		(pts
-			(xy 187.96 63.5) (xy 167.64 63.5)
+			(xy 187.96 63.5)
+			(xy 167.64 63.5)
 		)
 		(stroke
 			(width 0)
@@ -3439,7 +3536,7 @@
 		)
 		(uuid "ffb5c30f-9208-4cee-a0b7-b587274fda9f")
 	)
-	(global_label "F_NMI*"
+	(global_label "F_XRDY"
 		(shape bidirectional)
 		(at 223.52 71.12 0)
 		(fields_autoplaced yes)
@@ -3463,7 +3560,7 @@
 			)
 		)
 	)
-	(global_label "F_DODSB*"
+	(global_label "LS_DO_TX_OE*"
 		(shape bidirectional)
 		(at 223.52 96.52 0)
 		(fields_autoplaced yes)
@@ -3511,7 +3608,7 @@
 			)
 		)
 	)
-	(global_label "F_pDBIN"
+	(global_label "F_pWR_O*"
 		(shape bidirectional)
 		(at 121.92 96.52 0)
 		(fields_autoplaced yes)
@@ -3559,7 +3656,7 @@
 			)
 		)
 	)
-	(global_label "F_TMA1*"
+	(global_label "F_pDBIN_O"
 		(shape bidirectional)
 		(at 223.52 88.9 0)
 		(fields_autoplaced yes)
@@ -3583,7 +3680,7 @@
 			)
 		)
 	)
-	(global_label "SPARE0"
+	(global_label "UI_LATCH"
 		(shape bidirectional)
 		(at 223.52 111.76 0)
 		(fields_autoplaced yes)
@@ -3607,7 +3704,7 @@
 			)
 		)
 	)
-	(global_label "F_pWR*"
+	(global_label "F_MWRT"
 		(shape bidirectional)
 		(at 66.04 99.06 180)
 		(fields_autoplaced yes)
@@ -3679,7 +3776,7 @@
 			)
 		)
 	)
-	(global_label "F_A16"
+	(global_label "F_A0"
 		(shape bidirectional)
 		(at 66.04 78.74 180)
 		(fields_autoplaced yes)
@@ -3703,7 +3800,7 @@
 			)
 		)
 	)
-	(global_label "F_D6"
+	(global_label "EXP7"
 		(shape bidirectional)
 		(at 167.64 66.04 180)
 		(fields_autoplaced yes)
@@ -3727,7 +3824,7 @@
 			)
 		)
 	)
-	(global_label "F_A21"
+	(global_label "F_A6"
 		(shape bidirectional)
 		(at 121.92 83.82 0)
 		(fields_autoplaced yes)
@@ -3799,7 +3896,7 @@
 			)
 		)
 	)
-	(global_label "F_A6"
+	(global_label "F_D6"
 		(shape bidirectional)
 		(at 66.04 66.04 180)
 		(fields_autoplaced yes)
@@ -3823,7 +3920,7 @@
 			)
 		)
 	)
-	(global_label "F_sINP"
+	(global_label "F_VI7*"
 		(shape bidirectional)
 		(at 121.92 101.6 0)
 		(fields_autoplaced yes)
@@ -3847,7 +3944,7 @@
 			)
 		)
 	)
-	(global_label "F_pHLDA"
+	(global_label "LS_CTL_TX_OE*"
 		(shape bidirectional)
 		(at 121.92 88.9 0)
 		(fields_autoplaced yes)
@@ -3871,7 +3968,7 @@
 			)
 		)
 	)
-	(global_label "F_CDSB*"
+	(global_label "LS_DO_RX_OE*"
 		(shape bidirectional)
 		(at 223.52 93.98 0)
 		(fields_autoplaced yes)
@@ -3895,7 +3992,7 @@
 			)
 		)
 	)
-	(global_label "F_VI3*"
+	(global_label "F_SLAVE_CLR*"
 		(shape bidirectional)
 		(at 223.52 81.28 0)
 		(fields_autoplaced yes)
@@ -3919,7 +4016,7 @@
 			)
 		)
 	)
-	(global_label "F_sWO*"
+	(global_label "F_PHANTOM*"
 		(shape bidirectional)
 		(at 121.92 106.68 0)
 		(fields_autoplaced yes)
@@ -3943,7 +4040,7 @@
 			)
 		)
 	)
-	(global_label "F_A20"
+	(global_label "F_A5"
 		(shape bidirectional)
 		(at 66.04 83.82 180)
 		(fields_autoplaced yes)
@@ -3967,7 +4064,7 @@
 			)
 		)
 	)
-	(global_label "F_A0"
+	(global_label "F_sINTA"
 		(shape bidirectional)
 		(at 66.04 55.88 180)
 		(fields_autoplaced yes)
@@ -3991,7 +4088,7 @@
 			)
 		)
 	)
-	(global_label "F_VI2*"
+	(global_label "EXP13"
 		(shape bidirectional)
 		(at 167.64 81.28 180)
 		(fields_autoplaced yes)
@@ -4015,7 +4112,7 @@
 			)
 		)
 	)
-	(global_label "F_sINTA"
+	(global_label "F_VI2*"
 		(shape bidirectional)
 		(at 66.04 106.68 180)
 		(fields_autoplaced yes)
@@ -4039,7 +4136,7 @@
 			)
 		)
 	)
-	(global_label "F_HOLD*"
+	(global_label "EXP10"
 		(shape bidirectional)
 		(at 167.64 73.66 180)
 		(fields_autoplaced yes)
@@ -4087,7 +4184,7 @@
 			)
 		)
 	)
-	(global_label "F_D4"
+	(global_label "EXP6"
 		(shape bidirectional)
 		(at 167.64 63.5 180)
 		(fields_autoplaced yes)
@@ -4135,7 +4232,7 @@
 			)
 		)
 	)
-	(global_label "F_ADSB*"
+	(global_label "LS_DMA_TX_OE*"
 		(shape bidirectional)
 		(at 167.64 96.52 180)
 		(fields_autoplaced yes)
@@ -4159,7 +4256,7 @@
 			)
 		)
 	)
-	(global_label "F_D7"
+	(global_label "EXP4"
 		(shape bidirectional)
 		(at 223.52 66.04 0)
 		(fields_autoplaced yes)
@@ -4183,7 +4280,7 @@
 			)
 		)
 	)
-	(global_label "F_TMA2*"
+	(global_label "F_CDSB_DRV"
 		(shape bidirectional)
 		(at 167.64 91.44 180)
 		(fields_autoplaced yes)
@@ -4231,7 +4328,7 @@
 			)
 		)
 	)
-	(global_label "F_PHANTOM*"
+	(global_label "F_D2"
 		(shape bidirectional)
 		(at 223.52 101.6 0)
 		(fields_autoplaced yes)
@@ -4279,7 +4376,7 @@
 			)
 		)
 	)
-	(global_label "F_XRDY"
+	(global_label "F_RDY"
 		(shape bidirectional)
 		(at 223.52 68.58 0)
 		(fields_autoplaced yes)
@@ -4303,7 +4400,7 @@
 			)
 		)
 	)
-	(global_label "F_pSYNC"
+	(global_label "F_pWR*"
 		(shape bidirectional)
 		(at 121.92 93.98 0)
 		(fields_autoplaced yes)
@@ -4351,7 +4448,7 @@
 			)
 		)
 	)
-	(global_label "LS_BUS_DIR"
+	(global_label "F_VI1*"
 		(shape output)
 		(at 66.04 111.76 180)
 		(fields_autoplaced yes)
@@ -4375,7 +4472,7 @@
 			)
 		)
 	)
-	(global_label "F_sM1"
+	(global_label "F_VI4*"
 		(shape bidirectional)
 		(at 121.92 99.06 0)
 		(fields_autoplaced yes)
@@ -4423,7 +4520,7 @@
 			)
 		)
 	)
-	(global_label "F_A1"
+	(global_label "F_sOUT"
 		(shape bidirectional)
 		(at 121.92 55.88 0)
 		(fields_autoplaced yes)
@@ -4447,7 +4544,7 @@
 			)
 		)
 	)
-	(global_label "F_VI5*"
+	(global_label "F_POC*"
 		(shape bidirectional)
 		(at 223.52 83.82 0)
 		(fields_autoplaced yes)
@@ -4471,7 +4568,7 @@
 			)
 		)
 	)
-	(global_label "F_D0"
+	(global_label "EXP2"
 		(shape bidirectional)
 		(at 167.64 55.88 180)
 		(fields_autoplaced yes)
@@ -4495,7 +4592,7 @@
 			)
 		)
 	)
-	(global_label "LS_BUS_OE*"
+	(global_label "F_sINP"
 		(shape output)
 		(at 223.52 106.68 0)
 		(fields_autoplaced yes)
@@ -4543,7 +4640,7 @@
 			)
 		)
 	)
-	(global_label "F_D2"
+	(global_label "EXP5"
 		(shape bidirectional)
 		(at 167.64 60.96 180)
 		(fields_autoplaced yes)
@@ -4567,7 +4664,7 @@
 			)
 		)
 	)
-	(global_label "F_TMA3*"
+	(global_label "F_A4"
 		(shape bidirectional)
 		(at 223.52 91.44 0)
 		(fields_autoplaced yes)
@@ -4591,7 +4688,7 @@
 			)
 		)
 	)
-	(global_label "F_RESET*"
+	(global_label "LS_DI_RX_OE*"
 		(shape bidirectional)
 		(at 167.64 99.06 180)
 		(fields_autoplaced yes)
@@ -4615,7 +4712,7 @@
 			)
 		)
 	)
-	(global_label "F_INT*"
+	(global_label "EXP9"
 		(shape bidirectional)
 		(at 167.64 71.12 180)
 		(fields_autoplaced yes)
@@ -4639,7 +4736,7 @@
 			)
 		)
 	)
-	(global_label "F_A7"
+	(global_label "F_D7"
 		(shape bidirectional)
 		(at 121.92 66.04 0)
 		(fields_autoplaced yes)
@@ -4663,7 +4760,7 @@
 			)
 		)
 	)
-	(global_label "F_SSW_DSB*"
+	(global_label "UI_MOSI"
 		(shape bidirectional)
 		(at 167.64 111.76 180)
 		(fields_autoplaced yes)
@@ -4687,7 +4784,7 @@
 			)
 		)
 	)
-	(global_label "F_A5"
+	(global_label "F_D5"
 		(shape bidirectional)
 		(at 121.92 63.5 0)
 		(fields_autoplaced yes)
@@ -4735,7 +4832,7 @@
 			)
 		)
 	)
-	(global_label "F_VI7*"
+	(global_label "F_pSYNC_O"
 		(shape bidirectional)
 		(at 223.52 86.36 0)
 		(fields_autoplaced yes)
@@ -4759,7 +4856,7 @@
 			)
 		)
 	)
-	(global_label "F_sMEMR"
+	(global_label "F_VI3*"
 		(shape bidirectional)
 		(at 66.04 104.14 180)
 		(fields_autoplaced yes)
@@ -4783,7 +4880,7 @@
 			)
 		)
 	)
-	(global_label "F_A22"
+	(global_label "F_A7"
 		(shape bidirectional)
 		(at 66.04 86.36 180)
 		(fields_autoplaced yes)
@@ -4831,7 +4928,7 @@
 			)
 		)
 	)
-	(global_label "F_TMA0*"
+	(global_label "F_DSB_DRV"
 		(shape bidirectional)
 		(at 167.64 88.9 180)
 		(fields_autoplaced yes)
@@ -4855,7 +4952,7 @@
 			)
 		)
 	)
-	(global_label "F_ERROR*"
+	(global_label "F_HOLD*"
 		(shape bidirectional)
 		(at 223.52 76.2 0)
 		(fields_autoplaced yes)
@@ -4879,7 +4976,7 @@
 			)
 		)
 	)
-	(global_label "SPARE1"
+	(global_label "F_VI0*"
 		(shape bidirectional)
 		(at 121.92 111.76 0)
 		(fields_autoplaced yes)
@@ -4927,7 +5024,7 @@
 			)
 		)
 	)
-	(global_label "F_D5"
+	(global_label "EXP3"
 		(shape bidirectional)
 		(at 223.52 63.5 0)
 		(fields_autoplaced yes)
@@ -5023,7 +5120,7 @@
 			)
 		)
 	)
-	(global_label "F_PWAIT"
+	(global_label "F_pDBIN"
 		(shape bidirectional)
 		(at 66.04 91.44 180)
 		(fields_autoplaced yes)
@@ -5047,7 +5144,7 @@
 			)
 		)
 	)
-	(global_label "F_RDY"
+	(global_label "EXP8"
 		(shape bidirectional)
 		(at 167.64 68.58 180)
 		(fields_autoplaced yes)
@@ -5095,7 +5192,7 @@
 			)
 		)
 	)
-	(global_label "F_SLAVE_CLR*"
+	(global_label "F_D4"
 		(shape bidirectional)
 		(at 223.52 99.06 0)
 		(fields_autoplaced yes)
@@ -5119,7 +5216,7 @@
 			)
 		)
 	)
-	(global_label "F_D1"
+	(global_label "EXP0"
 		(shape bidirectional)
 		(at 223.52 55.88 0)
 		(fields_autoplaced yes)
@@ -5143,7 +5240,7 @@
 			)
 		)
 	)
-	(global_label "F_VI4*"
+	(global_label "EXP14"
 		(shape bidirectional)
 		(at 167.64 83.82 180)
 		(fields_autoplaced yes)
@@ -5167,7 +5264,7 @@
 			)
 		)
 	)
-	(global_label "F_VI6*"
+	(global_label "EXP15"
 		(shape bidirectional)
 		(at 167.64 86.36 180)
 		(fields_autoplaced yes)
@@ -5215,7 +5312,7 @@
 			)
 		)
 	)
-	(global_label "F_A17"
+	(global_label "F_A1"
 		(shape bidirectional)
 		(at 121.92 78.74 0)
 		(fields_autoplaced yes)
@@ -5263,7 +5360,7 @@
 			)
 		)
 	)
-	(global_label "F_sOUT"
+	(global_label "F_VI5*"
 		(shape bidirectional)
 		(at 66.04 101.6 180)
 		(fields_autoplaced yes)
@@ -5287,7 +5384,7 @@
 			)
 		)
 	)
-	(global_label "F_sHLTA"
+	(global_label "F_VI6*"
 		(shape bidirectional)
 		(at 121.92 104.14 0)
 		(fields_autoplaced yes)
@@ -5311,7 +5408,7 @@
 			)
 		)
 	)
-	(global_label "LS_DATA_DIR"
+	(global_label "F_sWO*"
 		(shape output)
 		(at 167.64 104.14 180)
 		(fields_autoplaced yes)
@@ -5335,7 +5432,7 @@
 			)
 		)
 	)
-	(global_label "F_A4"
+	(global_label "F_D3"
 		(shape bidirectional)
 		(at 66.04 63.5 180)
 		(fields_autoplaced yes)
@@ -5359,7 +5456,7 @@
 			)
 		)
 	)
-	(global_label "F_A2"
+	(global_label "F_D0"
 		(shape bidirectional)
 		(at 66.04 60.96 180)
 		(fields_autoplaced yes)
@@ -5383,7 +5480,7 @@
 			)
 		)
 	)
-	(global_label "LS_DI_OE*"
+	(global_label "F_sMEMR"
 		(shape output)
 		(at 223.52 104.14 0)
 		(fields_autoplaced yes)
@@ -5503,7 +5600,7 @@
 			)
 		)
 	)
-	(global_label "F_pSTVAL*"
+	(global_label "F_pHLDA"
 		(shape bidirectional)
 		(at 66.04 96.52 180)
 		(fields_autoplaced yes)
@@ -5527,7 +5624,7 @@
 			)
 		)
 	)
-	(global_label "F_POC*"
+	(global_label "LS_DI_TX_OE*"
 		(shape bidirectional)
 		(at 167.64 101.6 180)
 		(fields_autoplaced yes)
@@ -5575,7 +5672,7 @@
 			)
 		)
 	)
-	(global_label "F_A18"
+	(global_label "F_A2"
 		(shape bidirectional)
 		(at 66.04 81.28 180)
 		(fields_autoplaced yes)
@@ -5623,7 +5720,7 @@
 			)
 		)
 	)
-	(global_label "F_MWRT"
+	(global_label "F_INT*"
 		(shape bidirectional)
 		(at 223.52 73.66 0)
 		(fields_autoplaced yes)
@@ -5671,7 +5768,7 @@
 			)
 		)
 	)
-	(global_label "LS_DO_OE*"
+	(global_label "UI_SCK"
 		(shape output)
 		(at 167.64 106.68 180)
 		(fields_autoplaced yes)
@@ -5695,7 +5792,7 @@
 			)
 		)
 	)
-	(global_label "F_A23"
+	(global_label "F_pSYNC"
 		(shape bidirectional)
 		(at 121.92 86.36 0)
 		(fields_autoplaced yes)
@@ -5719,7 +5816,7 @@
 			)
 		)
 	)
-	(global_label "F_A19"
+	(global_label "F_A3"
 		(shape bidirectional)
 		(at 121.92 81.28 0)
 		(fields_autoplaced yes)
@@ -5743,7 +5840,7 @@
 			)
 		)
 	)
-	(global_label "F_VI0*"
+	(global_label "EXP12"
 		(shape bidirectional)
 		(at 167.64 78.74 180)
 		(fields_autoplaced yes)
@@ -5767,7 +5864,7 @@
 			)
 		)
 	)
-	(global_label "F_SDSB*"
+	(global_label "LS_BUS_RX_OE*"
 		(shape bidirectional)
 		(at 167.64 93.98 180)
 		(fields_autoplaced yes)
@@ -5791,7 +5888,7 @@
 			)
 		)
 	)
-	(global_label "F_A3"
+	(global_label "F_D1"
 		(shape bidirectional)
 		(at 121.92 60.96 0)
 		(fields_autoplaced yes)
@@ -5815,7 +5912,7 @@
 			)
 		)
 	)
-	(global_label "F_VI1*"
+	(global_label "F_RESET*"
 		(shape bidirectional)
 		(at 223.52 78.74 0)
 		(fields_autoplaced yes)
@@ -5839,7 +5936,7 @@
 			)
 		)
 	)
-	(global_label "F_D3"
+	(global_label "EXP1"
 		(shape bidirectional)
 		(at 223.52 60.96 0)
 		(fields_autoplaced yes)
@@ -5863,7 +5960,7 @@
 			)
 		)
 	)
-	(global_label "F_PWRFAIL*"
+	(global_label "EXP11"
 		(shape bidirectional)
 		(at 167.64 76.2 180)
 		(fields_autoplaced yes)
