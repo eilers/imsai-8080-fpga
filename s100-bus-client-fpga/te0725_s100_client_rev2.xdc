@@ -21,14 +21,14 @@ set_property -dict {PACKAGE_PIN M16 IOSTANDARD LVCMOS33} [get_ports led]
 ## ---------------------------------------------------------------------------
 
 ## Address bus A0 to A15 (A16 to A23 are not wired to the bus; see expansion below).
-set_property -dict {PACKAGE_PIN T8  IOSTANDARD LVCMOS33} [get_ports {f_a[0]}]   ;# J3-3  B34_L24_N
-set_property -dict {PACKAGE_PIN R8  IOSTANDARD LVCMOS33} [get_ports {f_a[1]}]   ;# J3-4  B34_L24_P
-set_property -dict {PACKAGE_PIN V9  IOSTANDARD LVCMOS33} [get_ports {f_a[2]}]   ;# J3-7  B34_L21_N
-set_property -dict {PACKAGE_PIN U9  IOSTANDARD LVCMOS33} [get_ports {f_a[3]}]   ;# J3-8  B34_L21_P
-set_property -dict {PACKAGE_PIN N6  IOSTANDARD LVCMOS33} [get_ports {f_a[4]}]   ;# J3-9  B34_L18_N
-set_property -dict {PACKAGE_PIN M6  IOSTANDARD LVCMOS33} [get_ports {f_a[5]}]   ;# J3-10 B34_L18_P
-set_property -dict {PACKAGE_PIN U6  IOSTANDARD LVCMOS33} [get_ports {f_a[6]}]   ;# J3-11 B34_L22_N
-set_property -dict {PACKAGE_PIN U7  IOSTANDARD LVCMOS33} [get_ports {f_a[7]}]   ;# J3-12 B34_L22_P
+set_property -dict {PACKAGE_PIN U4  IOSTANDARD LVCMOS33} [get_ports {f_a[0]}] ;# J3-21  B34_L8_P
+set_property -dict {PACKAGE_PIN U3  IOSTANDARD LVCMOS33} [get_ports {f_a[1]}] ;# J3-22  B34_L8_N
+set_property -dict {PACKAGE_PIN V2  IOSTANDARD LVCMOS33} [get_ports {f_a[2]}] ;# J3-23  B34_L9_N
+set_property -dict {PACKAGE_PIN U2  IOSTANDARD LVCMOS33} [get_ports {f_a[3]}] ;# J3-24  B34_L9_P
+set_property -dict {PACKAGE_PIN A6  IOSTANDARD LVCMOS33} [get_ports {f_a[4]}] ;# J4-32  B35_L3_P
+set_property -dict {PACKAGE_PIN V1  IOSTANDARD LVCMOS33} [get_ports {f_a[5]}] ;# J3-25  B34_L7_N
+set_property -dict {PACKAGE_PIN U1  IOSTANDARD LVCMOS33} [get_ports {f_a[6]}] ;# J3-26  B34_L7_P
+set_property -dict {PACKAGE_PIN N5  IOSTANDARD LVCMOS33} [get_ports {f_a[7]}] ;# J3-27  B34_L13_P MRCC
 set_property -dict {PACKAGE_PIN V6  IOSTANDARD LVCMOS33} [get_ports {f_a[8]}]   ;# J3-13 B34_L20_N
 set_property -dict {PACKAGE_PIN V7  IOSTANDARD LVCMOS33} [get_ports {f_a[9]}]   ;# J3-14 B34_L20_P
 set_property -dict {PACKAGE_PIN T6  IOSTANDARD LVCMOS33} [get_ports {f_a[10]}]  ;# J3-15 B34_L23_N
@@ -44,106 +44,109 @@ set_property -dict {PACKAGE_PIN R5  IOSTANDARD LVCMOS33} [get_ports {f_a[15]}]  
 ## f_pdbin_o and f_pwr_n_o (see header J4), so that the receiver never fights
 ## the FPGA output on the same pin.
 set_property -dict {PACKAGE_PIN T5  IOSTANDARD LVCMOS33} [get_ports f_phi]      ;# J3-29 B34_L12_P MRCC, Phase II clock (PIC-8 timer)
-set_property -dict {PACKAGE_PIN T4  IOSTANDARD LVCMOS33} [get_ports f_phlda]    ;# J3-30 B34_L12_N, pHLDA (DMA grant)
+set_property -dict {PACKAGE_PIN N4  IOSTANDARD LVCMOS33} [get_ports f_phlda] ;# J3-35  B34_L16_N pHLDA (DMA grant)
 set_property -dict {PACKAGE_PIN R3  IOSTANDARD LVCMOS33} [get_ports f_clock]    ;# J3-32 B34_L11_P SRCC, CLOCK 2 MHz
 set_property -dict {PACKAGE_PIN P4  IOSTANDARD LVCMOS33} [get_ports f_pinte]    ;# J3-33 B34_L14_P SRCC, PINTE
-set_property -dict {PACKAGE_PIN P3  IOSTANDARD LVCMOS33} [get_ports f_psync]    ;# J3-34 B34_L14_N, pSYNC
-set_property -dict {PACKAGE_PIN M4  IOSTANDARD LVCMOS33} [get_ports f_pdbin]    ;# J3-36 B34_L16_P, pDBIN
-set_property -dict {PACKAGE_PIN T1  IOSTANDARD LVCMOS33} [get_ports f_pwr_n]    ;# J3-37 B34_L17_N, pWR*
-set_property -dict {PACKAGE_PIN R2  IOSTANDARD LVCMOS33} [get_ports f_sout]     ;# J3-39 B34_L15_N, sOUT
-set_property -dict {PACKAGE_PIN P2  IOSTANDARD LVCMOS33} [get_ports f_sinp]     ;# J3-40 B34_L15_P, sINP
-set_property -dict {PACKAGE_PIN N1  IOSTANDARD LVCMOS33} [get_ports f_smemr]    ;# J3-41 B34_L3_N, sMEMR
-set_property -dict {PACKAGE_PIN M1  IOSTANDARD LVCMOS33} [get_ports f_sinta]    ;# J3-43 B34_L1_N, sINTA
-set_property -dict {PACKAGE_PIN L1  IOSTANDARD LVCMOS33} [get_ports f_swo_n]    ;# J3-44 B34_L1_P, sWO*
+set_property -dict {PACKAGE_PIN P5  IOSTANDARD LVCMOS33} [get_ports f_psync] ;# J3-28  B34_L13_N pSYNC
+set_property -dict {PACKAGE_PIN T3  IOSTANDARD LVCMOS33} [get_ports f_pdbin] ;# J3-31  B34_L11_N pDBIN
+set_property -dict {PACKAGE_PIN P3  IOSTANDARD LVCMOS33} [get_ports f_pwr_n] ;# J3-34  B34_L14_N, pWR*
+set_property -dict {PACKAGE_PIN R8  IOSTANDARD LVCMOS33} [get_ports f_sout] ;# J3-4  B34_L24_P sOUT
+set_property -dict {PACKAGE_PIN F6  IOSTANDARD LVCMOS33} [get_ports f_sinp] ;# J4-44  B35_L19_N sINP
+set_property -dict {PACKAGE_PIN E7  IOSTANDARD LVCMOS33} [get_ports f_smemr] ;# J4-42  B35_L6_P sMEMR
+set_property -dict {PACKAGE_PIN T8  IOSTANDARD LVCMOS33} [get_ports f_sinta] ;# J3-3  B34_L24_N sINTA
+set_property -dict {PACKAGE_PIN D7  IOSTANDARD LVCMOS33} [get_ports f_swo_n] ;# J4-41  B35_L6_N sWO*
 
 ## Level-shifter output enables (active low, pulled up to 3.3 V on the card).
-set_property -dict {PACKAGE_PIN M3  IOSTANDARD LVCMOS33} [get_ports ls_dma_tx_oe_n]  ;# J3-47 B34_L4_P
-set_property -dict {PACKAGE_PIN M2  IOSTANDARD LVCMOS33} [get_ports ls_do_tx_oe_n]   ;# J3-48 B34_L4_N
+set_property -dict {PACKAGE_PIN B4  IOSTANDARD LVCMOS33} [get_ports ls_dma_tx_oe_n] ;# J4-35  B35_L7_N
+set_property -dict {PACKAGE_PIN C4  IOSTANDARD LVCMOS33} [get_ports ls_do_tx_oe_n] ;# J4-36  B35_L7_P
 
 ## User interface shift register for the 8 status LEDs (74HC595).
-set_property -dict {PACKAGE_PIN T3  IOSTANDARD LVCMOS33} [get_ports ui_sck]     ;# J3-31 B34_L11_N
-set_property -dict {PACKAGE_PIN N4  IOSTANDARD LVCMOS33} [get_ports ui_latch]   ;# J3-35 B34_L16_N
-set_property -dict {PACKAGE_PIN R1  IOSTANDARD LVCMOS33} [get_ports ui_mosi]    ;# J3-38 B34_L17_P
+set_property -dict {PACKAGE_PIN G6  IOSTANDARD LVCMOS33} [get_ports ui_sck] ;# J4-43  B35_L19_P
+set_property -dict {PACKAGE_PIN D8  IOSTANDARD LVCMOS33} [get_ports ui_latch] ;# J4-48  B35_L4_P
+set_property -dict {PACKAGE_PIN C7  IOSTANDARD LVCMOS33} [get_ports ui_mosi] ;# J4-47  B35_L4_N
 
 ## ---------------------------------------------------------------------------
 ## Header J4 (bank 35): data bus, open-collector bus lines, DMA control
 ## ---------------------------------------------------------------------------
 
 ## Shared data bus DO0 to DO7 and DI0 to DI7 (through the level shifters).
-set_property -dict {PACKAGE_PIN K1  IOSTANDARD LVCMOS33} [get_ports {f_d[0]}]   ;# J4-3  B35_L23_N
-set_property -dict {PACKAGE_PIN K2  IOSTANDARD LVCMOS33} [get_ports {f_d[1]}]   ;# J4-4  B35_L23_P
-set_property -dict {PACKAGE_PIN G2  IOSTANDARD LVCMOS33} [get_ports {f_d[2]}]   ;# J4-7  B35_L15_N
-set_property -dict {PACKAGE_PIN H2  IOSTANDARD LVCMOS33} [get_ports {f_d[3]}]   ;# J4-8  B35_L15_P
-set_property -dict {PACKAGE_PIN F3  IOSTANDARD LVCMOS33} [get_ports {f_d[4]}]   ;# J4-9  B35_L13_N
-set_property -dict {PACKAGE_PIN F4  IOSTANDARD LVCMOS33} [get_ports {f_d[5]}]   ;# J4-10 B35_L13_P MRCC
-set_property -dict {PACKAGE_PIN D3  IOSTANDARD LVCMOS33} [get_ports {f_d[6]}]   ;# J4-11 B35_L12_N
-set_property -dict {PACKAGE_PIN E3  IOSTANDARD LVCMOS33} [get_ports {f_d[7]}]   ;# J4-12 B35_L12_P MRCC
+set_property -dict {PACKAGE_PIN V9  IOSTANDARD LVCMOS33} [get_ports {f_d[0]}] ;# J3-7  B34_L21_N
+set_property -dict {PACKAGE_PIN U9  IOSTANDARD LVCMOS33} [get_ports {f_d[1]}] ;# J3-8  B34_L21_P
+set_property -dict {PACKAGE_PIN E6  IOSTANDARD LVCMOS33} [get_ports {f_d[2]}] ;# J4-40  B35_L5_P,
+set_property -dict {PACKAGE_PIN N6  IOSTANDARD LVCMOS33} [get_ports {f_d[3]}] ;# J3-9  B34_L18_N
+set_property -dict {PACKAGE_PIN C6  IOSTANDARD LVCMOS33} [get_ports {f_d[4]}] ;# J4-38  B35_L1_P,
+set_property -dict {PACKAGE_PIN M6  IOSTANDARD LVCMOS33} [get_ports {f_d[5]}] ;# J3-10  B34_L18_P
+set_property -dict {PACKAGE_PIN U6  IOSTANDARD LVCMOS33} [get_ports {f_d[6]}] ;# J3-11  B34_L22_N
+set_property -dict {PACKAGE_PIN U7  IOSTANDARD LVCMOS33} [get_ports {f_d[7]}] ;# J3-12  B34_L22_P
 
 ## Open-collector bus lines (TN0702N3-G level translators). PULLUP keeps the
 ## FPGA side high while the FPGA releases the line.
-set_property -dict {PACKAGE_PIN J3  IOSTANDARD LVCMOS33 PULLUP true} [get_ports f_rdy]          ;# J4-13 B35_L22_P, RDY
-set_property -dict {PACKAGE_PIN J2  IOSTANDARD LVCMOS33 PULLUP true} [get_ports f_xrdy]        ;# J4-14 B35_L22_N, XRDY
-set_property -dict {PACKAGE_PIN G1  IOSTANDARD LVCMOS33 PULLUP true} [get_ports f_int_n]       ;# J4-15 B35_L17_N, INT*
-set_property -dict {PACKAGE_PIN E1  IOSTANDARD LVCMOS33 PULLUP true} [get_ports f_hold_n]      ;# J4-17 B35_L18_N, HOLD*
-set_property -dict {PACKAGE_PIN F1  IOSTANDARD LVCMOS33} [get_ports f_mwrt]                    ;# J4-18 B35_L18_P, MWRT, input only (the CP-A creates MWRT)
-set_property -dict {PACKAGE_PIN C5  IOSTANDARD LVCMOS33 PULLUP true} [get_ports f_reset_n]     ;# J4-37 B35_L1_N, RESET*
-set_property -dict {PACKAGE_PIN C6  IOSTANDARD LVCMOS33 PULLUP true} [get_ports f_slave_clr_n] ;# J4-38 B35_L1_P, SLAVE_CLR*
-set_property -dict {PACKAGE_PIN E5  IOSTANDARD LVCMOS33 PULLUP true} [get_ports f_poc_n]       ;# J4-39 B35_L5_N, POC*
-set_property -dict {PACKAGE_PIN E6  IOSTANDARD LVCMOS33 PULLUP true} [get_ports f_phantom_n]   ;# J4-40 B35_L5_P, PHANTOM*
+set_property -dict {PACKAGE_PIN J2  IOSTANDARD LVCMOS33 PULLUP true} [get_ports f_rdy] ;# J4-14  B35_L22_N, RDY
+set_property -dict {PACKAGE_PIN H1  IOSTANDARD LVCMOS33 PULLUP true} [get_ports f_xrdy] ;# J4-16  B35_L17_P XRDY
+set_property -dict {PACKAGE_PIN F1  IOSTANDARD LVCMOS33 PULLUP true} [get_ports f_int_n] ;# J4-18  B35_L18_P, INT*
+set_property -dict {PACKAGE_PIN E2  IOSTANDARD LVCMOS33 PULLUP true} [get_ports f_hold_n] ;# J4-20  B35_L14_P SRCC HOLD*
+set_property -dict {PACKAGE_PIN T1  IOSTANDARD LVCMOS33} [get_ports f_mwrt] ;# J3-37  B34_L17_N, MWRT, input only (the CP-A creates MWRT)
+set_property -dict {PACKAGE_PIN C1  IOSTANDARD LVCMOS33 PULLUP true} [get_ports f_reset_n] ;# J4-22  B35_L16_N RESET*
+set_property -dict {PACKAGE_PIN B1  IOSTANDARD LVCMOS33 PULLUP true} [get_ports f_slave_clr_n] ;# J4-24  B35_L9_P SLAVE_CLR*
+set_property -dict {PACKAGE_PIN B2  IOSTANDARD LVCMOS33 PULLUP true} [get_ports f_poc_n] ;# J4-26  B35_L10_N POC*
+set_property -dict {PACKAGE_PIN L1  IOSTANDARD LVCMOS33 PULLUP true} [get_ports f_phantom_n] ;# J3-44  B34_L1_P, PHANTOM*
 
 ## Vectored interrupt lines VI0* to VI7* (open collector, bidirectional).
-set_property -dict {PACKAGE_PIN C2  IOSTANDARD LVCMOS33 PULLUP true} [get_ports {f_vi_n[0]}]  ;# J4-21 B35_L16_P
-set_property -dict {PACKAGE_PIN C1  IOSTANDARD LVCMOS33 PULLUP true} [get_ports {f_vi_n[1]}]  ;# J4-22 B35_L16_N
-set_property -dict {PACKAGE_PIN A1  IOSTANDARD LVCMOS33 PULLUP true} [get_ports {f_vi_n[2]}]  ;# J4-23 B35_L9_N
-set_property -dict {PACKAGE_PIN B1  IOSTANDARD LVCMOS33 PULLUP true} [get_ports {f_vi_n[3]}]  ;# J4-24 B35_L9_P
-set_property -dict {PACKAGE_PIN B3  IOSTANDARD LVCMOS33 PULLUP true} [get_ports {f_vi_n[4]}]  ;# J4-25 B35_L10_P
-set_property -dict {PACKAGE_PIN B2  IOSTANDARD LVCMOS33 PULLUP true} [get_ports {f_vi_n[5]}]  ;# J4-26 B35_L10_N
-set_property -dict {PACKAGE_PIN A3  IOSTANDARD LVCMOS33 PULLUP true} [get_ports {f_vi_n[6]}]  ;# J4-27 B35_L8_N
-set_property -dict {PACKAGE_PIN A4  IOSTANDARD LVCMOS33 PULLUP true} [get_ports {f_vi_n[7]}]  ;# J4-28 B35_L8_P
+set_property -dict {PACKAGE_PIN M2  IOSTANDARD LVCMOS33 PULLUP true} [get_ports {f_vi_n[0]}] ;# J3-48  B34_L4_N
+set_property -dict {PACKAGE_PIN M3  IOSTANDARD LVCMOS33 PULLUP true} [get_ports {f_vi_n[1]}] ;# J3-47  B34_L4_P
+set_property -dict {PACKAGE_PIN M1  IOSTANDARD LVCMOS33 PULLUP true} [get_ports {f_vi_n[2]}] ;# J3-43  B34_L1_N,
+set_property -dict {PACKAGE_PIN N1  IOSTANDARD LVCMOS33 PULLUP true} [get_ports {f_vi_n[3]}] ;# J3-41  B34_L3_N,
+set_property -dict {PACKAGE_PIN R1  IOSTANDARD LVCMOS33 PULLUP true} [get_ports {f_vi_n[4]}] ;# J3-38  B34_L17_P
+set_property -dict {PACKAGE_PIN R2  IOSTANDARD LVCMOS33 PULLUP true} [get_ports {f_vi_n[5]}] ;# J3-39  B34_L15_N,
+set_property -dict {PACKAGE_PIN N2  IOSTANDARD LVCMOS33 PULLUP true} [get_ports {f_vi_n[6]}] ;# J3-42  B34_L3_P
+set_property -dict {PACKAGE_PIN P2  IOSTANDARD LVCMOS33 PULLUP true} [get_ports {f_vi_n[7]}] ;# J3-40  B34_L15_P,
 
-## Disable lines (open collector, '0' or high impedance). f_dsb_n pulls ADSB*,
-## SDSB* and DODSB* low together (three switches on the card); f_cdsb_n pulls
-## CDSB* low and is released together with HOLD*.
-set_property -dict {PACKAGE_PIN B6  IOSTANDARD LVCMOS33 PULLUP true} [get_ports f_dsb_n]  ;# J4-33 B35_L2_N
-set_property -dict {PACKAGE_PIN B7  IOSTANDARD LVCMOS33 PULLUP true} [get_ports f_cdsb_n] ;# J4-34 B35_L2_P
+## Disable lines. The FPGA drives the gate of a low side switch: '1' pulls the
+## bus line low, '0' releases it. f_dsb_drv pulls ADSB*, SDSB* and DODSB* low
+## together (three switches on the card); f_cdsb_drv pulls CDSB* low and is
+## released together with HOLD*. The signals are active high, the bus control
+## logic (dsb_n, cdsb_n) is active low: the top level inverts them. A pull-down on
+## the card keeps the lines released while the FPGA is not configured.
+set_property -dict {PACKAGE_PIN D4  IOSTANDARD LVCMOS33} [get_ports f_dsb_drv] ;# J4-29  B35_L11_N
+set_property -dict {PACKAGE_PIN A5  IOSTANDARD LVCMOS33} [get_ports f_cdsb_drv] ;# J4-31  B35_L3_N
 
 ## Control line outputs (pSYNC, pDBIN, pWR*) to the control line drivers.
 ## Fast slew rate and 12 mA keep the clock-to-pad delay at the value assumed in
 ## port-plan.md section 8.
-set_property -dict {PACKAGE_PIN B4  IOSTANDARD LVCMOS33 SLEW FAST DRIVE 12} [get_ports f_psync_o]  ;# J4-35 B35_L7_N
-set_property -dict {PACKAGE_PIN C4  IOSTANDARD LVCMOS33 SLEW FAST DRIVE 12} [get_ports f_pdbin_o]  ;# J4-36 B35_L7_P
-set_property -dict {PACKAGE_PIN D8  IOSTANDARD LVCMOS33 SLEW FAST DRIVE 12} [get_ports f_pwr_n_o]  ;# J4-48 B35_L4_P
+set_property -dict {PACKAGE_PIN A4  IOSTANDARD LVCMOS33 SLEW FAST DRIVE 12} [get_ports f_psync_o] ;# J4-28  B35_L8_P
+set_property -dict {PACKAGE_PIN D5  IOSTANDARD LVCMOS33 SLEW FAST DRIVE 12} [get_ports f_pdbin_o] ;# J4-30  B35_L11_P SRCC
+set_property -dict {PACKAGE_PIN M4  IOSTANDARD LVCMOS33 SLEW FAST DRIVE 12} [get_ports f_pwr_n_o] ;# J3-36  B34_L16_P,
 
 ## Level-shifter output enables (active low, pulled up to 3.3 V on the card).
 ## ls_ctl_tx_oe_n enables the control line drivers (pSYNC, pDBIN, pWR*) and is
 ## switched directly from the raw pHLDA input (combinational path, see the
 ## timing section at the end).
-set_property -dict {PACKAGE_PIN F6  IOSTANDARD LVCMOS33} [get_ports ls_bus_rx_oe_n]  ;# J4-44 B35_L19_N
-set_property -dict {PACKAGE_PIN G6  IOSTANDARD LVCMOS33} [get_ports ls_di_rx_oe_n]   ;# J4-43 B35_L19_P
-set_property -dict {PACKAGE_PIN E7  IOSTANDARD LVCMOS33} [get_ports ls_do_rx_oe_n]   ;# J4-42 B35_L6_P
-set_property -dict {PACKAGE_PIN D7  IOSTANDARD LVCMOS33} [get_ports ls_di_tx_oe_n]   ;# J4-41 B35_L6_N
-set_property -dict {PACKAGE_PIN C7  IOSTANDARD LVCMOS33} [get_ports ls_ctl_tx_oe_n]  ;# J4-47 B35_L4_N
+set_property -dict {PACKAGE_PIN B6  IOSTANDARD LVCMOS33} [get_ports ls_bus_rx_oe_n] ;# J4-33  B35_L2_N
+set_property -dict {PACKAGE_PIN C5  IOSTANDARD LVCMOS33} [get_ports ls_di_rx_oe_n] ;# J4-37  B35_L1_N,
+set_property -dict {PACKAGE_PIN B7  IOSTANDARD LVCMOS33} [get_ports ls_do_rx_oe_n] ;# J4-34  B35_L2_P
+set_property -dict {PACKAGE_PIN E5  IOSTANDARD LVCMOS33} [get_ports ls_di_tx_oe_n] ;# J4-39  B35_L5_N,
+set_property -dict {PACKAGE_PIN T4  IOSTANDARD LVCMOS33} [get_ports ls_ctl_tx_oe_n] ;# J3-30  B34_L12_N,
 
 ## ---------------------------------------------------------------------------
 ## Expansion header (3.3 V only, 16 pins), order exp[0] to exp[15]
 ## ---------------------------------------------------------------------------
 
-set_property -dict {PACKAGE_PIN U4  IOSTANDARD LVCMOS33} [get_ports {exp[0]}]   ;# J3-21 B34_L8_P
-set_property -dict {PACKAGE_PIN U3  IOSTANDARD LVCMOS33} [get_ports {exp[1]}]   ;# J3-22 B34_L8_N
-set_property -dict {PACKAGE_PIN V2  IOSTANDARD LVCMOS33} [get_ports {exp[2]}]   ;# J3-23 B34_L9_N
-set_property -dict {PACKAGE_PIN U2  IOSTANDARD LVCMOS33} [get_ports {exp[3]}]   ;# J3-24 B34_L9_P
-set_property -dict {PACKAGE_PIN V1  IOSTANDARD LVCMOS33} [get_ports {exp[4]}]   ;# J3-25 B34_L7_N
-set_property -dict {PACKAGE_PIN U1  IOSTANDARD LVCMOS33} [get_ports {exp[5]}]   ;# J3-26 B34_L7_P
-set_property -dict {PACKAGE_PIN N5  IOSTANDARD LVCMOS33} [get_ports {exp[6]}]   ;# J3-27 B34_L13_P MRCC
-set_property -dict {PACKAGE_PIN P5  IOSTANDARD LVCMOS33} [get_ports {exp[7]}]   ;# J3-28 B34_L13_N
-set_property -dict {PACKAGE_PIN N2  IOSTANDARD LVCMOS33} [get_ports {exp[8]}]   ;# J3-42 B34_L3_P
-set_property -dict {PACKAGE_PIN H1  IOSTANDARD LVCMOS33} [get_ports {exp[9]}]   ;# J4-16 B35_L17_P
-set_property -dict {PACKAGE_PIN D2  IOSTANDARD LVCMOS33} [get_ports {exp[10]}]  ;# J4-19 B35_L14_N
-set_property -dict {PACKAGE_PIN E2  IOSTANDARD LVCMOS33} [get_ports {exp[11]}]  ;# J4-20 B35_L14_P SRCC
-set_property -dict {PACKAGE_PIN D4  IOSTANDARD LVCMOS33} [get_ports {exp[12]}]  ;# J4-29 B35_L11_N
-set_property -dict {PACKAGE_PIN D5  IOSTANDARD LVCMOS33} [get_ports {exp[13]}]  ;# J4-30 B35_L11_P SRCC
-set_property -dict {PACKAGE_PIN A5  IOSTANDARD LVCMOS33} [get_ports {exp[14]}]  ;# J4-31 B35_L3_N
-set_property -dict {PACKAGE_PIN A6  IOSTANDARD LVCMOS33} [get_ports {exp[15]}]  ;# J4-32 B35_L3_P
+set_property -dict {PACKAGE_PIN K2  IOSTANDARD LVCMOS33} [get_ports {exp[0]}] ;# J4-4  B35_L23_P
+set_property -dict {PACKAGE_PIN H2  IOSTANDARD LVCMOS33} [get_ports {exp[1]}] ;# J4-8  B35_L15_P
+set_property -dict {PACKAGE_PIN K1  IOSTANDARD LVCMOS33} [get_ports {exp[2]}] ;# J4-3  B35_L23_N
+set_property -dict {PACKAGE_PIN F4  IOSTANDARD LVCMOS33} [get_ports {exp[3]}] ;# J4-10  B35_L13_P MRCC
+set_property -dict {PACKAGE_PIN E3  IOSTANDARD LVCMOS33} [get_ports {exp[4]}] ;# J4-12  B35_L12_P MRCC
+set_property -dict {PACKAGE_PIN G2  IOSTANDARD LVCMOS33} [get_ports {exp[5]}] ;# J4-7  B35_L15_N
+set_property -dict {PACKAGE_PIN F3  IOSTANDARD LVCMOS33} [get_ports {exp[6]}] ;# J4-9  B35_L13_N
+set_property -dict {PACKAGE_PIN D3  IOSTANDARD LVCMOS33} [get_ports {exp[7]}] ;# J4-11  B35_L12_N
+set_property -dict {PACKAGE_PIN J3  IOSTANDARD LVCMOS33} [get_ports {exp[8]}] ;# J4-13  B35_L22_P,
+set_property -dict {PACKAGE_PIN G1  IOSTANDARD LVCMOS33} [get_ports {exp[9]}] ;# J4-15  B35_L17_N,
+set_property -dict {PACKAGE_PIN E1  IOSTANDARD LVCMOS33} [get_ports {exp[10]}] ;# J4-17  B35_L18_N,
+set_property -dict {PACKAGE_PIN D2  IOSTANDARD LVCMOS33} [get_ports {exp[11]}] ;# J4-19  B35_L14_N
+set_property -dict {PACKAGE_PIN C2  IOSTANDARD LVCMOS33} [get_ports {exp[12]}] ;# J4-21  B35_L16_P
+set_property -dict {PACKAGE_PIN A1  IOSTANDARD LVCMOS33} [get_ports {exp[13]}] ;# J4-23  B35_L9_N
+set_property -dict {PACKAGE_PIN B3  IOSTANDARD LVCMOS33} [get_ports {exp[14]}] ;# J4-25  B35_L10_P
+set_property -dict {PACKAGE_PIN A3  IOSTANDARD LVCMOS33} [get_ports {exp[15]}] ;# J4-27  B35_L8_N
 
 ## ---------------------------------------------------------------------------
 ## Timing: the S-100 bus is asynchronous to the 100 MHz clock. Bus signals are
