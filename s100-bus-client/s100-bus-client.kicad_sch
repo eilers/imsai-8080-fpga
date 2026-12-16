@@ -10,7 +10,7 @@
 		(rev "2")
 	)
 	(lib_symbols
-		(symbol "s100-template-rescue:CONN_1"
+		(symbol "s100-template-rescue:MountingHole_Ejector"
 			(pin_numbers
 				(hide yes)
 			)
@@ -23,7 +23,7 @@
 			(on_board yes)
 			(in_pos_files yes)
 			(duplicate_pin_numbers_are_jumpers no)
-			(property "Reference" "P"
+			(property "Reference" "H"
 				(at 2.032 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -34,7 +34,7 @@
 					(justify left)
 				)
 			)
-			(property "Value" "CONN_1"
+			(property "Value" "MountingHole_Ejector"
 				(at 0 1.905 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -87,20 +87,7 @@
 					)
 				)
 			)
-			(symbol "CONN_1_0_1"
-				(polyline
-					(pts
-						(xy -0.762 0)
-						(xy -1.27 0)
-					)
-					(stroke
-						(width 0)
-						(type solid)
-					)
-					(fill
-						(type none)
-					)
-				)
+			(symbol "MountingHole_Ejector_0_1"
 				(circle
 					(center 0 0)
 					(radius 0.7874)
@@ -110,26 +97,6 @@
 					)
 					(fill
 						(type none)
-					)
-				)
-			)
-			(symbol "CONN_1_1_1"
-				(pin passive line
-					(at -3.81 0 0)
-					(length 2.54)
-					(name "1"
-						(effects
-							(font
-								(size 1.524 1.524)
-							)
-						)
-					)
-					(number "1"
-						(effects
-							(font
-								(size 1.524 1.524)
-							)
-						)
 					)
 				)
 			)
@@ -2034,14 +2001,6 @@
 			(justify left bottom)
 		)
 		(uuid "bdf74e4b-02bb-4a10-8f72-0b8491fbdf7e")
-	)
-	(no_connect
-		(at 360.68 33.02)
-		(uuid "bdf0d744-608a-446e-b4ea-6853987d7f90")
-	)
-	(no_connect
-		(at 360.68 29.21)
-		(uuid "d6589f4a-a468-4e8f-aba9-28b7374d227f")
 	)
 	(wire
 		(pts
@@ -4936,7 +4895,7 @@
 		)
 	)
 	(symbol
-		(lib_id "s100-template-rescue:CONN_1")
+		(lib_id "s100-template-rescue:MountingHole_Ejector")
 		(at 364.49 29.21 0)
 		(unit 1)
 		(body_style 1)
@@ -4999,9 +4958,6 @@
 				)
 			)
 		)
-		(pin "1"
-			(uuid "73f601c8-76e5-4b84-a98c-2115500e67ae")
-		)
 		(instances
 			(project "s100-bus-client"
 				(path "/0bcf097f-e9dd-4041-8820-e1a815acf624"
@@ -5012,7 +4968,7 @@
 		)
 	)
 	(symbol
-		(lib_id "s100-template-rescue:CONN_1")
+		(lib_id "s100-template-rescue:MountingHole_Ejector")
 		(at 364.49 33.02 0)
 		(unit 1)
 		(body_style 1)
@@ -5074,9 +5030,6 @@
 					(size 1.27 1.27)
 				)
 			)
-		)
-		(pin "1"
-			(uuid "3ad537f5-1d2a-41a7-aec7-31abb54f0e8a")
 		)
 		(instances
 			(project "s100-bus-client"

@@ -1477,7 +1477,7 @@
 				(justify left)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://www.microchip.com/en-us/product/tn0702"
 			(at 45.72 40.64 90)
 			(hide yes)
 			(show_name no)
@@ -1489,7 +1489,7 @@
 				(justify left)
 			)
 		)
-		(property "Description" ""
+		(property "Description" "N-channel MOSFET, gate held at 3.3 V, FPGA listens only"
 			(at 45.72 40.64 90)
 			(hide yes)
 			(show_name no)
@@ -1669,7 +1669,7 @@
 				(justify left)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://www.microchip.com/en-us/product/tn0702"
 			(at 45.72 68.58 90)
 			(hide yes)
 			(show_name no)
@@ -1681,7 +1681,7 @@
 				(justify left)
 			)
 		)
-		(property "Description" ""
+		(property "Description" "N-channel MOSFET, gate held at 3.3 V, FPGA listens only"
 			(at 45.72 68.58 90)
 			(hide yes)
 			(show_name no)
