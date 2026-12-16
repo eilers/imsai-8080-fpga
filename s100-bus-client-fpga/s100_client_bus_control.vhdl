@@ -109,7 +109,7 @@ entity s100_client_bus_control is
     -- Status for the other blocks.
     dma_ready      : out std_logic;  -- XS I finished, bus owned
     dma_prof_ok    : out std_logic;  -- owned and the profile matches the request
-    slave_ok       : out std_logic;  -- slave mode and bus not handed over
+    slave_ok       : out std_logic;  -- slave mode (also while HOLD* waits for pHLDA)
 
     -- For test and debugging.
     own_code       : out std_logic_vector(3 downto 0);
@@ -358,8 +358,8 @@ begin
 
   -----------------------------------------------------------------------------
   -- Output decoding. Every output depends only on registers, except
-  -- ls_ctl_tx_oe_n (raw pHLDA) and ls_di_tx_oe_n (raw pDBIN): these two are
-  -- direct paths on purpose.
+  -- ls_ctl_tx_oe_n (raw pHLDA) and ls_di_tx_oe_n (raw pDBIN, raw pHLDA):
+  -- these two are direct paths on purpose.
   -----------------------------------------------------------------------------
   process (prof)
   begin
@@ -401,7 +401,10 @@ begin
     end case;
   end process;
 
-  ls_di_tx_oe_n  <= '0' when (prof = P_SLAVE_RD and pdbin_raw = '1') else '1';
+  -- Raw pHLDA blocks the slave DI driver: during the take over pDBIN floats
+  -- for a moment and reads high, while a read may still be armed (O_REQ).
+  ls_di_tx_oe_n  <= '0' when (prof = P_SLAVE_RD and pdbin_raw = '1' and phlda_raw = '0')
+                    else '1';
   ls_ctl_tx_oe_n <= '0' when (ctl_on_r = '1' or (hold_r = '1' and phlda_raw = '1'))
                     else '1';
 
@@ -411,7 +414,14 @@ begin
 
   dma_ready   <= '1' when own = O_OWNED else '0';
   dma_prof_ok <= '1' when own = O_OWNED and prof = want and brk = 0 else '0';
-  slave_ok    <= '1' when own = O_SLAVE and phlda = '0' else '0';
+  -- Slave mode lasts until the hand-over really starts. In O_REQ (HOLD* low,
+  -- no grant yet) and O_ABORT the permanent master still runs its cycles, so
+  -- reads and writes addressed to this card must still be served. The
+  -- synchronized pHLDA ends it: then the master has finished its last cycle
+  -- (pDBIN is low), and from O_X1_WAIT on the profile is P_OFF or a DMA one,
+  -- so the card never drives DI while it owns or takes over the bus.
+  slave_ok    <= '1' when (own = O_SLAVE or own = O_REQ or own = O_ABORT) and phlda = '0'
+                 else '0';
 
   with own select own_code <=
     "0000" when O_SLAVE,

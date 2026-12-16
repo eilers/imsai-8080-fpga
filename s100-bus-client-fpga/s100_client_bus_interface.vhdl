@@ -62,7 +62,7 @@ entity s100_client_bus_interface is
     -- Personality side.
     slave_rd_req   : in  std_logic;                      -- arm a slave read
     slave_rdata    : in  std_logic_vector(7 downto 0);   -- byte for DI0..7
-    slave_ok       : out std_logic;                      -- slave mode, bus not handed over
+    slave_ok       : out std_logic;                      -- slave mode, until pHLDA (also in O_REQ)
     dma_req        : in  std_logic;                      -- own the bus
     dma_ready      : out std_logic;                      -- bus owned
     cyc_req        : in  std_logic;

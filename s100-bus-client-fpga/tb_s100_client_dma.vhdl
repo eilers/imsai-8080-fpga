@@ -34,7 +34,9 @@
 --   * every MWRT pulse belongs to an announced write with the right address
 --     and data; no other pulse occurs (a glitch on pWR* would write memory)
 --   * slave read: DI valid within 70 ns after pDBIN high and released within
---     70 ns after pDBIN low
+--     70 ns after pDBIN low, also while HOLD* waits for the grant (O_REQ);
+--     there the read request follows slave_ok like in personality_ram4a4
+--   * slave_ok is never '1' while the card drives or takes over the bus
 --   * the gap in which pSYNC floats during the take over is measured
 -------------------------------------------------------------------------------
 library ieee;
@@ -110,6 +112,8 @@ architecture sim of tb_s100_client_dma is
 
   -- Controller
   signal slave_rd_req : std_logic := '0';
+  signal slave_auto   : std_logic := '0';  -- read request gated by slave_ok
+  signal slave_rd_req_dut : std_logic;
   signal dma_req      : std_logic := '0';
   signal c_bus_rx_oe_n, c_dma_tx_oe_n, c_ctl_tx_oe_n, c_do_rx_oe_n,
          c_do_tx_oe_n, c_di_rx_oe_n, c_di_tx_oe_n : std_logic;
@@ -203,12 +207,15 @@ begin
       ls_do_tx_oe_n => c_do_tx_oe_n, ls_di_rx_oe_n => c_di_rx_oe_n,
       ls_di_tx_oe_n => c_di_tx_oe_n,
       hold_n => c_hold_n, dsb_n => c_dsb_n, cdsb_n => c_cdsb_n,
-      slave_rd_req => slave_rd_req, slave_rdata => SLAVE_RDATA,
+      slave_rd_req => slave_rd_req_dut, slave_rdata => SLAVE_RDATA,
       slave_ok => slave_ok,
       dma_req => dma_req, dma_ready => dma_ready,
       cyc_req => cyc_req, cyc_wr => cyc_wr, cyc_addr => cyc_addr,
       cyc_wdata => cyc_wdata, cyc_ack => cyc_ack, cyc_rdata => cyc_rdata,
       own_code => own_code, prof_code => prof_code);
+
+  -- Like personality_ram4a4: a selected read is only armed while slave_ok.
+  slave_rd_req_dut <= slave_rd_req or (slave_auto and slave_ok);
 
   -- Always-enabled input buffers (6 ns)
   f_phlda <= transport lvc(b_phlda) after 6 ns;
@@ -621,6 +628,29 @@ begin
     end if;
   end process;
 
+  -- slave_ok (which enables slave reads and writes in the personality) only
+  -- while the card neither drives nor takes over the bus.
+  slave_ok_chk : process (clk)
+  begin
+    if rising_edge(clk) and now > 200 ns and slave_ok = '1' then
+      assert c_a_drive = '0' and c_dma_tx_oe_n = '1' and c_do_tx_oe_n = '1' and
+             c_di_rx_oe_n = '1' and c_dsb_n = '1' and c_cdsb_n = '1' and dma_ready = '0'
+        report "slave_ok = '1' while the card drives or takes over the bus (own=" &
+               to_string(own_code) & ")" severity failure;
+    end if;
+  end process;
+
+  -- The slave DI driver must never switch on once pHLDA is high: pDBIN
+  -- floats (reads high) for a moment during the take over, and a DMA slave
+  -- may answer then.
+  di_tx_hlda_chk : process (p_di_tx_oe_n)
+  begin
+    if now > 200 ns and p_di_tx_oe_n'event and p_di_tx_oe_n = '0' then
+      assert lvc(b_phlda) = '0'
+        report "slave DI driver switched on while pHLDA is high" severity failure;
+    end if;
+  end process;
+
   -- Wait state: XRDY low from 100 ns after pSYNC fell, for 1.3 us.
   rdy_proc : process
   begin
@@ -744,6 +774,33 @@ begin
     wait for 300 ns;
     mem_rd_en <= true;
     assert slave_hits >= 3 report "too few slave reads checked" severity failure;
+    master_runs;
+
+    -- 3b. Slave read while HOLD* waits for the grant (O_REQ). The permanent
+    -- master still runs its cycles, so the card must answer them until
+    -- pHLDA; the take over afterwards must run without contention.
+    report "slave read while HOLD* is pending";
+    mem_rd_en  <= false;
+    slave_auto <= '1';
+    mask_hold  <= true;
+    wait for 300 ns;
+    m0 := slave_hits;
+    dma_req <= '1';
+    wait for 300 ns;
+    assert own_code = "0001" report "card not in O_REQ after dma_req" severity failure;
+    slave_test <= '1';
+    wait for 6 us;
+    slave_test <= '0';
+    assert own_code = "0001" and slave_ok = '1'
+      report "slave_ok not '1' while HOLD* waits for pHLDA" severity failure;
+    assert slave_hits >= m0 + 3 report "too few slave reads checked in O_REQ" severity failure;
+    mask_hold <= false;
+    wait until dma_ready = '1' for 60 us;
+    assert dma_ready = '1' report "XS I did not finish after slave reads in O_REQ" severity failure;
+    slave_auto <= '0';
+    mem_rd_en  <= true;
+    dma_read(x"0123", x"5A");
+    close_bus;
     master_runs;
 
     -- 4. Reset in the middle of a cycle.
