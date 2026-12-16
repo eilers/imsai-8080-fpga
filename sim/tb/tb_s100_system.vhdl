@@ -1,0 +1,1087 @@
+-------------------------------------------------------------------------------
+-- tb_s100_system.vhdl - Full IMSAI S-100 co-simulation testbench connecting:
+--   * CPU Master Board (main.vhdl + unmodified s100_master.vhdl + test_master_8080)
+--   * Client Rev 2 Board (s100_client_main.vhdl + personality_ram4a4 + rev2 DMA)
+--   * S-100 Backplane (270 Ohm weak pull-up active termination)
+--   * CP-A Front Panel MWRT logic
+--   * External I/O Port F0h, DMA SRAM, Interrupt responder, PHANTOM* ROM overlay
+--
+-- Supports:
+--   SIM_STAGE = "BEHAV"  : Stage a (behavioural bus wrappers, 0 ns)
+--   SIM_STAGE = "STRUCT" : Stage b (KiCad netlist structural boards, 0 ns)
+--   SIM_STAGE = "TIMING" : Stage c (structural + unverified datasheet delays)
+-------------------------------------------------------------------------------
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+use std.env.all;
+use work.s100_pkg.all;
+use work.cosim_ctrl_pkg.all;
+
+entity tb_s100_system is
+  generic (
+    SIM_STAGE : string := "BEHAV"
+  );
+end entity tb_s100_system;
+
+architecture sim of tb_s100_system is
+
+  function sel_time(stage : string; dly : time) return time is
+  begin
+    if stage = "TIMING" then
+      return dly;
+    else
+      return 0 ns;
+    end if;
+  end function;
+
+  constant CLK_PERIOD : time := 10 ns;   -- 100 MHz FPGA clock
+  constant POC_CLKS_C : positive := 250; -- 2.5 us POC* pulse for fast simulation
+  constant T_MWRT_DLY : time := sel_time(SIM_STAGE, 40 ns);
+  constant T_DEV_DLY  : time := sel_time(SIM_STAGE, 25 ns);
+  -- Address and data must stay valid this long after MWRT falls (memory
+  -- boards that latch on the trailing edge of MWRT).
+  constant T_MEM_HOLD : time := 10 ns;
+  -- Dead time required on the master's FPGA data port between the DI
+  -- transceiver enable going off and the FPGA driving f_d (and vice versa):
+  -- U16 74HCT32 about 30 ns worst case + U13 74LVC245A disable 7.5 ns +
+  -- FPGA skew. Estimate from data sheets, not measured.
+  constant T_TURN_MIN : time := 40 ns;
+  -- HOLD* to pHLDA: at most one bus cycle (3 T states at 2 MHz) plus the
+  -- synchronizer and the board delays.
+  constant T_HOLD_ACK_MAX : time := 1600 ns;
+
+  signal clk_100mhz   : std_logic := '0';
+  signal sim_done     : boolean   := false;
+
+  -- S-100 backplane bus wires
+  signal a            : std_logic_vector(23 downto 0);
+  signal do_bus       : std_logic_vector(7 downto 0);
+  signal di_bus       : std_logic_vector(7 downto 0);
+  signal psync        : std_logic;
+  signal pstval_n     : std_logic;
+  signal pdbin        : std_logic;
+  signal pwr_n        : std_logic;
+  signal mwrt         : std_logic;
+  signal sm1          : std_logic;
+  signal sout         : std_logic;
+  signal sinp         : std_logic;
+  signal smemr        : std_logic;
+  signal shlta        : std_logic;
+  signal sinta        : std_logic;
+  signal swo_n        : std_logic;
+  signal sstack       : std_logic;
+  signal phi          : std_logic;
+  signal clock        : std_logic;
+  signal phlda        : std_logic;
+  signal pwait        : std_logic;
+  signal pinte        : std_logic;
+  signal rdy          : std_logic;
+  signal xrdy         : std_logic;
+  signal int_n        : std_logic;
+  signal nmi_n        : std_logic;
+  signal hold_n       : std_logic;
+  signal pwrfail_n    : std_logic;
+  signal vi_n         : std_logic_vector(7 downto 0);
+  signal tma_n        : std_logic_vector(3 downto 0);
+  signal adsb_n       : std_logic;
+  signal sdsb_n       : std_logic;
+  signal dodsb_n      : std_logic;
+  signal cdsb_n       : std_logic;
+  signal reset_n      : std_logic;
+  signal slave_clr_n  : std_logic;
+  signal poc_n        : std_logic;
+  signal phantom_n    : std_logic;
+  signal ssw_dsb_n    : std_logic;
+
+  signal m_led        : std_logic;
+  signal c_led        : std_logic;
+  signal c_ui_leds    : std_logic_vector(7 downto 0);
+  signal cpa_cd       : std_logic_vector(7 downto 0);
+
+  -- External test stimuli
+  signal tb_reset_pull     : std_logic := '0';
+  signal tb_slave_clr_pull : std_logic := '0';
+  signal tb_rdy_pull       : std_logic := '0';
+  signal tb_xrdy_pull      : std_logic := '0';
+  signal tb_deposit        : std_logic := '0';
+  signal ext_irq_arm       : std_logic := '0';
+  signal ext_phantom_en    : std_logic := '0';
+  signal ext_dma_mem_en    : std_logic := '1';
+
+  -- Protocol and 2 MHz timing monitor state
+  signal poc_released      : boolean := false;
+  signal b2b_probe_active  : boolean := false;
+
+  -- Master FPGA data port (main.vhdl): FPGA drives f_d / DI transceiver on
+  signal m_d_oe            : std_logic := '0';
+  signal m_di_en           : std_logic := '0';
+
+  -- Observed T1 status/address captures (at falling edge of pSYNC)
+  signal last_t1_status    : std_logic_vector(7 downto 0) := (others => '0');
+  signal last_t1_addr      : std_logic_vector(15 downto 0) := (others => '0');
+  signal last_t1_sstack    : std_logic := '0';
+  signal last_t1_mwrt      : std_logic := '0';
+
+  -- Timing telemetry
+  signal max_di_valid_ns   : time := 0 ns;
+  signal max_di_rel_ns     : time := 0 ns;
+  signal min_addr_setup_ns : time := 9999 ns;
+  signal max_mwrt_hold_ns  : time := 0 ns;
+  signal min_dma_ad_margin : time := 9999 ns;
+  signal b2b_ad_margin_ns  : time := 9999 ns;
+  signal b2b_probe_seen    : boolean := false;
+  signal do_timing_x_cnt   : natural := 0;
+  signal min_turn_ns       : time := 9999 ns;
+
+  -- Scenario & monitor pass/fail counters (one error counter per process)
+  signal fail_cnt          : natural := 0;
+  signal pass_cnt          : natural := 0;
+  signal cont_err_cnt      : natural := 0;
+  signal t1_err_cnt        : natural := 0;
+  signal di_err_cnt        : natural := 0;
+  signal mwrt_err_cnt      : natural := 0;
+  signal turn_err_cnt      : natural := 0;
+
+  function all_01(v : std_logic_vector) return boolean is
+  begin
+    for i in v'range loop
+      if v(i) /= '0' and v(i) /= '1' then
+        return false;
+      end if;
+    end loop;
+    return true;
+  end function;
+
+  function is_weak_high(v : std_logic_vector) return boolean is
+  begin
+    for i in v'range loop
+      if v(i) /= 'H' and v(i) /= 'Z' then
+        return false;
+      end if;
+    end loop;
+    return true;
+  end function;
+
+  function has_x_or_u(v : std_logic_vector) return boolean is
+  begin
+    for i in v'range loop
+      if v(i) = 'X' or v(i) = 'U' or v(i) = 'W' or v(i) = '-' then
+        return true;
+      end if;
+    end loop;
+    return false;
+  end function;
+
+begin
+
+  clk_100mhz <= not clk_100mhz after CLK_PERIOD / 2 when not sim_done else '0';
+
+  watchdog : process
+  begin
+    wait for 500 us;
+    if not sim_done then
+      assert false report "WATCHDOG TIMEOUT at 500 us" severity failure;
+    end if;
+    wait;
+  end process;
+
+  -----------------------------------------------------------------------------
+  -- Stage a: behavioural board wrappers
+  -----------------------------------------------------------------------------
+  gen_behav : if SIM_STAGE = "BEHAV" generate
+    u_master : entity work.master_board_behav
+      generic map (POC_CLKS => POC_CLKS_C, JP1_CLOSED => false)
+      port map (
+        clk_100mhz => clk_100mhz, led => m_led,
+        a => a, do_bus => do_bus, di_bus => di_bus,
+        psync => psync, pstval_n => pstval_n, pdbin => pdbin, pwr_n => pwr_n, mwrt => mwrt,
+        sm1 => sm1, sout => sout, sinp => sinp, smemr => smemr,
+        shlta => shlta, sinta => sinta, swo_n => swo_n, sstack => sstack,
+        phi => phi, clock => clock, phlda => phlda, pwait => pwait, pinte => pinte,
+        rdy => rdy, xrdy => xrdy, int_n => int_n, nmi_n => nmi_n, hold_n => hold_n,
+        pwrfail_n => pwrfail_n, vi_n => vi_n, tma_n => tma_n,
+        adsb_n => adsb_n, sdsb_n => sdsb_n, dodsb_n => dodsb_n, cdsb_n => cdsb_n,
+        reset_n => reset_n, slave_clr_n => slave_clr_n, poc_n => poc_n,
+        phantom_n => phantom_n, ssw_dsb_n => ssw_dsb_n, cpa_cd => cpa_cd
+      );
+
+    u_client : entity work.client_board_behav
+      generic map (DMA_CTRL_EN => true, ENABLE_PORT_FE => true, ENABLE_WP_INT => true)
+      port map (
+        clk_100mhz => clk_100mhz, led => c_led, ui_leds => c_ui_leds,
+        a => a(15 downto 0), do_bus => do_bus, di_bus => di_bus,
+        psync => psync, pdbin => pdbin, pwr_n => pwr_n, mwrt => mwrt,
+        sm1 => sm1, sout => sout, sinp => sinp, smemr => smemr,
+        shlta => shlta, sinta => sinta, swo_n => swo_n, sstack => sstack,
+        phi => phi, clock => clock, phlda => phlda, pinte => pinte,
+        rdy => rdy, xrdy => xrdy, int_n => int_n, hold_n => hold_n, vi_n => vi_n,
+        adsb_n => adsb_n, sdsb_n => sdsb_n, dodsb_n => dodsb_n, cdsb_n => cdsb_n,
+        reset_n => reset_n, slave_clr_n => slave_clr_n, poc_n => poc_n, phantom_n => phantom_n
+      );
+
+    m_d_oe  <= <<signal .tb_s100_system.gen_behav.u_master.u_fpga.d_oe  : std_logic>>;
+    m_di_en <= <<signal .tb_s100_system.gen_behav.u_master.u_fpga.di_en : std_logic>>;
+  end generate;
+
+  -----------------------------------------------------------------------------
+  -- Stage b / Stage c: structural netlist-generated board wrappers
+  -----------------------------------------------------------------------------
+  gen_struct : if SIM_STAGE = "STRUCT" or SIM_STAGE = "TIMING" generate
+    u_master : entity work.master_board_struct
+      generic map (
+        POC_CLKS   => POC_CLKS_C,
+        JP1_CLOSED => false,
+        TIMING_EN  => (SIM_STAGE = "TIMING")
+      )
+      port map (
+        clk_100mhz => clk_100mhz, led => m_led,
+        a => a, do_bus => do_bus, di_bus => di_bus,
+        psync => psync, pstval_n => pstval_n, pdbin => pdbin, pwr_n => pwr_n, mwrt => mwrt,
+        sm1 => sm1, sout => sout, sinp => sinp, smemr => smemr,
+        shlta => shlta, sinta => sinta, swo_n => swo_n, sstack => sstack,
+        phi => phi, clock => clock, phlda => phlda, pwait => pwait, pinte => pinte,
+        rdy => rdy, xrdy => xrdy, int_n => int_n, nmi_n => nmi_n, hold_n => hold_n,
+        pwrfail_n => pwrfail_n, vi_n => vi_n, tma_n => tma_n,
+        adsb_n => adsb_n, sdsb_n => sdsb_n, dodsb_n => dodsb_n, cdsb_n => cdsb_n,
+        reset_n => reset_n, slave_clr_n => slave_clr_n, poc_n => poc_n,
+        phantom_n => phantom_n, ssw_dsb_n => ssw_dsb_n, cpa_cd => cpa_cd
+      );
+
+    u_client : entity work.client_board_struct
+      generic map (
+        DMA_CTRL_EN    => true,
+        ENABLE_PORT_FE => true,
+        ENABLE_WP_INT  => true,
+        TIMING_EN      => (SIM_STAGE = "TIMING")
+      )
+      port map (
+        clk_100mhz => clk_100mhz, led => c_led, ui_leds => c_ui_leds,
+        a => a(15 downto 0), do_bus => do_bus, di_bus => di_bus,
+        psync => psync, pdbin => pdbin, pwr_n => pwr_n, mwrt => mwrt,
+        sm1 => sm1, sout => sout, sinp => sinp, smemr => smemr,
+        shlta => shlta, sinta => sinta, swo_n => swo_n, sstack => sstack,
+        phi => phi, clock => clock, phlda => phlda, pinte => pinte,
+        rdy => rdy, xrdy => xrdy, int_n => int_n, hold_n => hold_n, vi_n => vi_n,
+        adsb_n => adsb_n, sdsb_n => sdsb_n, dodsb_n => dodsb_n, cdsb_n => cdsb_n,
+        reset_n => reset_n, slave_clr_n => slave_clr_n, poc_n => poc_n, phantom_n => phantom_n
+      );
+
+    m_d_oe  <= <<signal .tb_s100_system.gen_struct.u_master.u_fpga.d_oe  : std_logic>>;
+    m_di_en <= <<signal .tb_s100_system.gen_struct.u_master.u_fpga.di_en : std_logic>>;
+  end generate;
+
+  -----------------------------------------------------------------------------
+  -- Shared S-100 backplane, CP-A MWRT gate, and external S-100 devices
+  -----------------------------------------------------------------------------
+  u_backplane : entity work.s100_backplane
+    port map (
+      a => a, do_bus => do_bus, di_bus => di_bus,
+      psync => psync, pstval_n => pstval_n, pdbin => pdbin, pwr_n => pwr_n, mwrt => mwrt,
+      sm1 => sm1, sout => sout, sinp => sinp, smemr => smemr,
+      shlta => shlta, sinta => sinta, swo_n => swo_n, sstack => sstack,
+      phi => phi, clock => clock, phlda => phlda, pwait => pwait, pinte => pinte,
+      rdy => rdy, xrdy => xrdy, int_n => int_n, nmi_n => nmi_n, hold_n => hold_n,
+      pwrfail_n => pwrfail_n, vi_n => vi_n, tma_n => tma_n,
+      adsb_n => adsb_n, sdsb_n => sdsb_n, dodsb_n => dodsb_n, cdsb_n => cdsb_n,
+      reset_n => reset_n, slave_clr_n => slave_clr_n, poc_n => poc_n,
+      phantom_n => phantom_n, ssw_dsb_n => ssw_dsb_n
+    );
+
+  u_cpa : entity work.cpa_mwrt
+    generic map (T_MWRT => T_MWRT_DLY)
+    port map (
+      pwr_n   => pwr_n,
+      sout    => sout,
+      deposit => tb_deposit,
+      mwrt    => mwrt
+    );
+
+  u_ext : entity work.s100_ext_devices
+    generic map (T_DI_RESP => T_DEV_DLY)
+    port map (
+      a           => a(15 downto 0),
+      do_bus      => do_bus,
+      di_bus      => di_bus,
+      pdbin       => pdbin,
+      pwr_n       => pwr_n,
+      mwrt        => mwrt,
+      sout        => sout,
+      sinp        => sinp,
+      smemr       => smemr,
+      sinta       => sinta,
+      phlda       => phlda,
+      poc_n       => poc_n,
+      int_n       => int_n,
+      phantom_n   => phantom_n,
+      irq_arm     => ext_irq_arm,
+      irq_vector  => x"FF",
+      phantom_en  => ext_phantom_en,
+      phantom_adr => x"2000",
+      phantom_dat => x"C3",
+      dma_mem_en  => ext_dma_mem_en
+    );
+
+  -- Open-collector testbench drivers
+  reset_n     <= '0' when tb_reset_pull     = '1' else 'Z';
+  slave_clr_n <= '0' when tb_slave_clr_pull = '1' else 'Z';
+  rdy         <= '0' when tb_rdy_pull       = '1' else 'Z';
+  xrdy        <= '0' when tb_xrdy_pull      = '1' else 'Z';
+
+  -----------------------------------------------------------------------------
+  -- Continuous bus monitors: 2 MHz timing & zero-contention checks
+  -----------------------------------------------------------------------------
+  -- 1. Zero 'X'/'U' contention check on S-100 wires after POC* release
+  contention_mon : process (clk_100mhz)
+  begin
+    if rising_edge(clk_100mhz) then
+      if poc_released then
+        if has_x_or_u(a(15 downto 0)) then
+          cont_err_cnt <= cont_err_cnt + 1;
+          assert false report "Contention/X detected on A[15:0]" severity error;
+        end if;
+        if has_x_or_u(do_bus) then
+          cont_err_cnt <= cont_err_cnt + 1;
+          if SIM_STAGE = "TIMING" and to_x01(mwrt) = '0' and to_x01(phlda) = '0' then
+            -- typical signature of a too short dead time on F_D in main.vhdl
+            -- data_sequencer (U16 74HCT32 12 ns + U13 74LVC245A tDIS 7.5 ns)
+            do_timing_x_cnt <= do_timing_x_cnt + 1;
+            assert false report "Contention/X detected on DO[7:0] (F_D turn-around in " &
+                                "main.vhdl data_sequencer shorter than DI disable delay?)"
+              severity error;
+          else
+            assert false report "Contention/X detected on DO[7:0]" severity error;
+          end if;
+        end if;
+        if has_x_or_u(di_bus) then
+          cont_err_cnt <= cont_err_cnt + 1;
+          assert false report "Contention/X detected on DI[7:0]" severity error;
+        end if;
+        if psync = 'X' or pdbin = 'X' or pwr_n = 'X' then
+          cont_err_cnt <= cont_err_cnt + 1;
+          assert false report "Contention/X detected on control strobes (pSYNC/pDBIN/pWR*)" severity error;
+        end if;
+        if sout = 'X' or sinp = 'X' or smemr = 'X' or swo_n = 'X' then
+          cont_err_cnt <= cont_err_cnt + 1;
+          assert false report "Contention/X detected on status lines" severity error;
+        end if;
+      end if;
+    end if;
+  end process;
+
+  -- 2. Address setup & T1 status capture while pSYNC = '1' (before T2 data replaces status)
+  t1_mon : process (clk_100mhz, psync)
+    variable t_aset : time;
+  begin
+    if rising_edge(clk_100mhz) then
+      if poc_released and psync = '1' then
+        last_t1_status <= to_x01(do_bus);
+        last_t1_addr   <= to_x01(a(15 downto 0));
+        last_t1_sstack <= to_x01(sstack);
+        last_t1_mwrt   <= to_x01(mwrt);
+      end if;
+    end if;
+
+    if rising_edge(psync) and psync = '1' then
+      if poc_released and to_x01(phlda) = '1' then
+        if not all_01(a(15 downto 0)) then
+          t1_err_cnt <= t1_err_cnt + 1;
+          assert false report "DMA T1: address not 0/1 before pSYNC rising" severity error;
+        end if;
+        if not a(15 downto 0)'stable(80 ns) then
+          t1_err_cnt <= t1_err_cnt + 1;
+          assert false report "DMA T1: address setup before pSYNC rising < 80 ns" severity error;
+        end if;
+      end if;
+    elsif falling_edge(psync) and psync'last_value = '1' then
+      if poc_released then
+        if not all_01(a(15 downto 0)) then
+          t1_err_cnt <= t1_err_cnt + 1;
+          assert false report "T1 pSYNC fall: address contains X/Z/U" severity error;
+        end if;
+        if not a(15 downto 0)'stable(200 ns) then
+          t1_err_cnt <= t1_err_cnt + 1;
+          assert false report "2 MHz timing violation: address setup before pSYNC fall < 200 ns" severity error;
+        end if;
+        t_aset := a(15 downto 0)'last_event;
+        if t_aset < min_addr_setup_ns then
+          min_addr_setup_ns <= t_aset;
+        end if;
+      end if;
+    end if;
+  end process;
+
+  -- 3. 2 MHz DI valid <= 70 ns after pDBIN rising and DI release <= 70 ns after pDBIN falling,
+  --    plus break-before-make check on DI bus transitions.
+  di_timing_mon : process
+    variable t_start : time;
+    variable elapsed : time;
+  begin
+    wait until poc_released;
+    loop
+      wait until rising_edge(pdbin) and pdbin = '1';
+      if to_x01(smemr) = '1' or to_x01(sinp) = '1' or to_x01(sinta) = '1' then
+        t_start := now;
+        -- Check break-before-make: di_bus must start from weak 'H'/'Z' before slave drives
+        if not is_weak_high(di_bus) then
+          di_err_cnt <= di_err_cnt + 1;
+          assert false report "Break-before-make violation: DI bus already driven at pDBIN rising" severity error;
+        end if;
+        while not all_01(di_bus) loop
+          elapsed := now - t_start;
+          if elapsed >= 70 ns then
+            exit;
+          end if;
+          wait on di_bus for (70 ns - elapsed);
+        end loop;
+        elapsed := now - t_start;
+        if not (all_01(di_bus) and elapsed <= 70 ns) then
+          di_err_cnt <= di_err_cnt + 1;
+          assert false
+            report "2 MHz timing violation: DI not valid within 70 ns after pDBIN rising (elapsed=" &
+                   time'image(elapsed) & ")" severity error;
+        end if;
+        if elapsed > max_di_valid_ns then
+          max_di_valid_ns <= elapsed;
+        end if;
+      end if;
+
+      wait until falling_edge(pdbin) and pdbin'last_value = '1';
+      t_start := now;
+      while not is_weak_high(di_bus) loop
+        elapsed := now - t_start;
+        if elapsed >= 70 ns then
+          exit;
+        end if;
+        wait on di_bus for (70 ns - elapsed);
+      end loop;
+      elapsed := now - t_start;
+      if not (is_weak_high(di_bus) and elapsed <= 70 ns) then
+        di_err_cnt <= di_err_cnt + 1;
+        assert false
+          report "2 MHz timing violation: DI not released within 70 ns after pDBIN falling (elapsed=" &
+                 time'image(elapsed) & ")" severity error;
+      end if;
+      if elapsed > max_di_rel_ns then
+        max_di_rel_ns <= elapsed;
+      end if;
+    end loop;
+  end process;
+
+  -- 4. MWRT hold after pWR* rising & Address/DO hold until MWRT falls
+  mwrt_timing_mon : process
+    variable t_pwr_rise : time;
+    variable t_mwrt_end : time;
+    variable a_snap     : std_logic_vector(15 downto 0);
+    variable d_snap     : std_logic_vector(7 downto 0);
+    variable ad_margin  : time;
+    variable is_dma     : std_logic;
+  begin
+    wait until poc_released;
+    loop
+      wait until rising_edge(pwr_n);
+      if to_x01(sout) = '0' then
+        t_pwr_rise := now;
+        a_snap     := to_x01(a(15 downto 0));
+        d_snap     := to_x01(do_bus);
+        is_dma     := to_x01(phlda);
+
+        if to_x01(mwrt) = '1' then
+          wait until to_x01(mwrt) = '0' for 100 ns;
+        end if;
+        t_mwrt_end := now;
+        if to_x01(mwrt) /= '0' then
+          mwrt_err_cnt <= mwrt_err_cnt + 1;
+          assert false report "MWRT failed to fall within 100 ns after pWR* rising" severity error;
+        end if;
+
+        if (t_mwrt_end - t_pwr_rise) > max_mwrt_hold_ns then
+          max_mwrt_hold_ns <= t_mwrt_end - t_pwr_rise;
+        end if;
+
+        -- Verify Address and DO remained intact at the moment MWRT fell
+        if is_dma = '1' then
+          if to_x01(a(15 downto 0)) /= a_snap or to_x01(do_bus) /= d_snap then
+            mwrt_err_cnt <= mwrt_err_cnt + 1;
+            assert false report "DMA write timing violation: A/DO changed before MWRT fell!" severity error;
+          end if;
+          -- Measure remaining hold margin until A or DO changes
+          wait on a(15 downto 0), do_bus for 200 ns;
+          ad_margin := now - t_mwrt_end;
+          if ad_margin < min_dma_ad_margin then
+            min_dma_ad_margin <= ad_margin;
+          end if;
+          if ad_margin < T_MEM_HOLD then
+            mwrt_err_cnt <= mwrt_err_cnt + 1;
+            assert false report "DMA write timing violation: A/DO hold after MWRT fell only " &
+                                time'image(ad_margin) severity error;
+          end if;
+        elsif b2b_probe_active then
+          b2b_probe_seen <= true;
+          if to_x01(a(15 downto 0)) /= a_snap or to_x01(do_bus) /= d_snap then
+            -- Calculate how early A/DO changed before MWRT fell
+            ad_margin := -(a(15 downto 0)'last_event);
+            if do_bus'last_event < a(15 downto 0)'last_event then
+              ad_margin := -(do_bus'last_event);
+            end if;
+          else
+            wait on a(15 downto 0), do_bus for 200 ns;
+            ad_margin := now - t_mwrt_end;
+          end if;
+          b2b_ad_margin_ns <= ad_margin;
+          if ad_margin < T_MEM_HOLD then
+            -- pWR* trailing edge too close to the end of T3 (s100_master.vhdl HOLD_CLKS)
+            mwrt_err_cnt <= mwrt_err_cnt + 1;
+            assert false report "Back-to-back write (ST_T3->ST_T1) timing violation: A/DO hold " &
+                                "after MWRT fell = " & time'image(ad_margin) &
+                                " (pWR*->MWRT=" & time'image(t_mwrt_end - t_pwr_rise) & ")"
+              severity error;
+          end if;
+        else
+          if to_x01(a(15 downto 0)) /= a_snap or to_x01(do_bus) /= d_snap then
+            mwrt_err_cnt <= mwrt_err_cnt + 1;
+            assert false report "Single write timing violation: A/DO changed before MWRT fell!" severity error;
+          end if;
+        end if;
+      end if;
+    end loop;
+  end process;
+
+  -- 5. Dead time on the master's FPGA data port (main.vhdl data_sequencer),
+  --    checked on the FPGA enables so it holds in every stage: the FPGA may
+  --    drive f_d only T_TURN_MIN after the DI transceiver enable went off,
+  --    and the DI transceiver may be enabled only T_TURN_MIN after the FPGA
+  --    stopped driving f_d.
+  turn_mon : process
+    variable t_di_off  : time := 0 ns;
+    variable t_doe_off : time := 0 ns;
+    variable gap       : time;
+  begin
+    wait on m_d_oe, m_di_en;
+    if m_di_en'event and m_di_en = '0' then
+      t_di_off := now;
+    end if;
+    if m_d_oe'event and m_d_oe = '0' then
+      t_doe_off := now;
+    end if;
+    if poc_released then
+      gap := 9999 ns;
+      if m_d_oe'event and m_d_oe = '1' then
+        gap := now - t_di_off;
+      elsif m_di_en'event and m_di_en = '1' then
+        gap := now - t_doe_off;
+      end if;
+      if gap < min_turn_ns then
+        min_turn_ns <= gap;
+      end if;
+      if gap < T_TURN_MIN then
+        turn_err_cnt <= turn_err_cnt + 1;
+        assert false report "Master F_D turn-around dead time " & time'image(gap) &
+                            " < " & time'image(T_TURN_MIN) & " (main.vhdl data_sequencer)"
+          severity error;
+      end if;
+    end if;
+  end process;
+
+  -----------------------------------------------------------------------------
+  -- Main 7-scenario self-checking test sequence
+  -----------------------------------------------------------------------------
+  test_runner : process
+
+    procedure check(cond : boolean; msg : string) is
+    begin
+      if cond then
+        pass_cnt <= pass_cnt + 1;
+      else
+        fail_cnt <= fail_cnt + 1;
+        assert false report msg severity error;
+      end if;
+      wait for 0 ns;
+    end procedure;
+
+    procedure end_scenario(label_s : string; fail_at_start : natural) is
+      variable mon_now : natural;
+    begin
+      mon_now := cont_err_cnt + t1_err_cnt + di_err_cnt + mwrt_err_cnt + turn_err_cnt;
+      if fail_cnt = fail_at_start then
+        report "[PASS] " & label_s & " (mon_errs=" & integer'image(mon_now) & ")" severity note;
+      else
+        report "[FAIL] " & label_s & " (" & integer'image(fail_cnt - fail_at_start) &
+               " scenario assertion(s) failed, mon_errs=" & integer'image(mon_now) & ")" severity note;
+      end if;
+    end procedure;
+
+    procedure run_bus_cycle(
+      kind   : s100_cycle_t;
+      m1     : std_logic;
+      stack  : std_logic;
+      addr   : std_logic_vector(15 downto 0);
+      wdata  : std_logic_vector(7 downto 0);
+      rdata  : out std_logic_vector(7 downto 0)
+    ) is
+    begin
+      cosim_cmd.kind       <= kind;
+      cosim_cmd.m1         <= m1;
+      cosim_cmd.stack      <= stack;
+      cosim_cmd.addr       <= x"00" & addr;
+      cosim_cmd.wdata      <= wdata;
+      cosim_cmd.b2b_second <= '0';
+      cosim_cmd.b2b_loop   <= '0';
+      cosim_cmd.req        <= '1';
+      wait until cosim_rsp.ack = '1';
+      rdata := cosim_rsp.rdata;
+      cosim_cmd.req <= '0';
+      wait until cosim_rsp.ack = '0';
+      wait for 300 ns; -- ensure ST_IDLE and client settle cleanly
+    end procedure;
+
+    procedure run_dma_via_io(
+      is_write : boolean;
+      addr     : std_logic_vector(15 downto 0);
+      wdata    : std_logic_vector(7 downto 0);
+      rdata    : out std_logic_vector(7 downto 0);
+      wait_rdy : boolean := false;
+      b2b_starve_test : boolean := false
+    ) is
+      variable dummy        : std_logic_vector(7 downto 0);
+      variable status       : std_logic_vector(7 downto 0);
+      variable ctrl         : std_logic_vector(7 downto 0);
+      variable t_psync_fall : time;
+    begin
+      run_bus_cycle(CYC_IO_WRITE, '0', '0', x"00F8", addr(7 downto 0), dummy);
+      run_bus_cycle(CYC_IO_WRITE, '0', '0', x"00F9", addr(15 downto 8), dummy);
+      run_bus_cycle(CYC_IO_WRITE, '0', '0', x"00FA", wdata, dummy);
+
+      if is_write then
+        ctrl := x"03"; -- bit1=go, bit0=wr
+      else
+        ctrl := x"02"; -- bit1=go, bit0=rd
+      end if;
+
+      if b2b_starve_test then
+        -- Launch OUT FBh then immediately keep master busy in back-to-back fetches
+        cosim_cmd.kind       <= CYC_IO_WRITE;
+        cosim_cmd.m1         <= '0';
+        cosim_cmd.stack      <= '0';
+        cosim_cmd.addr       <= x"0000FB";
+        cosim_cmd.wdata      <= ctrl;
+        cosim_cmd.b2b_second <= '0';
+        cosim_cmd.req        <= '1';
+        wait until cosim_rsp.ack = '1';
+        cosim_cmd.b2b_loop <= '1';
+        cosim_cmd.req      <= '0';
+        wait until cosim_rsp.ack = '0';
+        rdata := x"00";
+        return;
+      end if;
+
+      -- Trigger OUT FBh without an extra 300 ns idle wait so HOLD*/XS I are observed live
+      cosim_cmd.kind       <= CYC_IO_WRITE;
+      cosim_cmd.m1         <= '0';
+      cosim_cmd.stack      <= '0';
+      cosim_cmd.addr       <= x"0000FB";
+      cosim_cmd.wdata      <= ctrl;
+      cosim_cmd.b2b_second <= '0';
+      cosim_cmd.b2b_loop   <= '0';
+      cosim_cmd.req        <= '1';
+      wait until cosim_rsp.ack = '1';
+      cosim_cmd.req        <= '0';
+      wait until cosim_rsp.ack = '0';
+
+      -- Observe HOLD* -> pHLDA handshake (check current level first!)
+      if to_x01(hold_n) /= '0' then
+        wait until to_x01(hold_n) = '0' for 5 us;
+      end if;
+      check(to_x01(hold_n) = '0', "DMA: HOLD* not asserted by client after OUT FBh");
+
+      if to_x01(phlda) /= '1' then
+        wait until to_x01(phlda) = '1' for 5 us;
+      end if;
+      check(to_x01(phlda) = '1', "DMA: pHLDA not granted by master");
+
+      -- Verify XS I disables & U10 status pulls once DMA T1 (pSYNC='1') begins
+      if not (to_x01(adsb_n) = '0' and to_x01(cdsb_n) = '0') then
+        wait until to_x01(adsb_n) = '0' and to_x01(cdsb_n) = '0' for 5 us;
+      end if;
+      if to_x01(psync) /= '1' then
+        wait until rising_edge(psync) for 5 us;
+      end if;
+      check(to_x01(psync) = '1', "DMA T1: pSYNC did not rise");
+      check(to_x01(adsb_n) = '0' and to_x01(sdsb_n) = '0' and
+            to_x01(dodsb_n) = '0' and to_x01(cdsb_n) = '0',
+            "DMA XS I: disable lines ADSB*/SDSB*/DODSB*/CDSB* not all low");
+      check(to_x01(sm1) = '0' and to_x01(shlta) = '0' and
+            to_x01(sinta) = '0' and to_x01(sstack) = '0',
+            "DMA U10: sM1/sHLTA/sINTA/sSTACK not pulled low during DMA");
+
+      if wait_rdy then
+        wait until falling_edge(psync) for 5 us;
+        t_psync_fall := now;
+        tb_rdy_pull <= '1';
+        wait for 1100 ns; -- ~2 PHI cycles of RDY=0 during DMA T2/TW
+        tb_rdy_pull <= '0';
+        wait until to_x01(pwr_n) = '0' for 5 us;
+        check(to_x01(pwr_n) = '0' and (now - t_psync_fall) >= 1400 ns,
+              "DMA RDY-wait: pWR* did not delay for TW wait states (elapsed=" &
+              time'image(now - t_psync_fall) & ")");
+      end if;
+
+      -- Wait for XS II completion (pHLDA back low & ADSB* released)
+      if not (to_x01(phlda) = '0' and to_x01(adsb_n) = '1') then
+        wait until to_x01(phlda) = '0' and to_x01(adsb_n) = '1' for 30 us;
+      end if;
+      check(to_x01(phlda) = '0' and to_x01(adsb_n) = '1',
+            "DMA XS II: bus handover back to master timed out");
+
+      wait for 600 ns;
+      run_bus_cycle(CYC_IO_READ, '0', '0', x"00FB", x"00", status);
+      check(status(1) = '1' and status(0) = '0',
+            "DMA status port FBh unexpected: " & to_hstring(status));
+
+      run_bus_cycle(CYC_IO_READ, '0', '0', x"00FA", x"00", rdata);
+    end procedure;
+
+    variable rd    : std_logic_vector(7 downto 0);
+    variable rd2   : std_logic_vector(7 downto 0);
+    variable t_s   : time;
+    variable t_left : time;
+    variable cyc_at_grant : natural;
+    variable hold_granted_in_b2b : boolean;
+    variable sc_fail : natural;
+    variable mon_total : natural;
+
+  begin
+    report "=== Starting IMSAI S-100 Co-Simulation [SIM_STAGE=" & SIM_STAGE & "] ===" severity note;
+
+    ---------------------------------------------------------------------------
+    -- SCENARIO 1: Power-On Clear (POC*), RESET*, and SLAVE_CLR*
+    ---------------------------------------------------------------------------
+    sc_fail := fail_cnt;
+    wait for 100 ns;
+    check(to_x01(poc_n) = '0', "S1: POC* must be asserted low after startup");
+    check(cosim_rsp.reset = '1', "S1: master reset must be active during POC*");
+    check(to_x01(psync) = '0' and to_x01(pdbin) = '0' and to_x01(pwr_n) = '1',
+          "S1: control strobes not idle during POC*");
+
+    wait until to_x01(poc_n) = '1' and cosim_rsp.reset = '0' for 20 us;
+    check(to_x01(poc_n) = '1' and cosim_rsp.reset = '0',
+          "S1: POC* did not release after POC_CLKS");
+    wait for 200 ns;
+    poc_released <= true;
+
+    -- Write 5Ah to 0410h, enable block-1 protection, verify protection blocks write & asserts INT*
+    run_bus_cycle(CYC_MEM_WRITE, '0', '0', x"0410", x"5A", rd);
+    run_bus_cycle(CYC_IO_WRITE,  '0', '0', x"00FE", x"06", rd); -- blk 1 (0400h..07FFh) protect (cmd=10)
+    run_bus_cycle(CYC_MEM_WRITE, '0', '0', x"0410", x"33", rd);
+    check(to_x01(int_n) = '0', "S1: write-protect violation did not assert INT*");
+    run_bus_cycle(CYC_MEM_READ,  '0', '0', x"0410", x"00", rd);
+    check(rd = x"5A", "S1: protected block was overwritten before reset! got=" & to_hstring(rd));
+
+    -- Assert RESET* low: clears protection & INT* while preserving RAM contents
+    tb_reset_pull <= '1';
+    wait for 1 us;
+    check(cosim_rsp.reset = '1' and to_x01(poc_n) = '0', "S1: RESET* did not assert master reset / POC*");
+    tb_reset_pull <= '0';
+    wait until cosim_rsp.reset = '0' and to_x01(poc_n) = '1' for 20 us;
+    wait for 200 ns;
+    check(to_x01(int_n) = '1', "S1: INT* not cleared by RESET*");
+    run_bus_cycle(CYC_MEM_READ, '0', '0', x"0410", x"00", rd);
+    check(rd = x"5A", "S1: RAM content 0410h not preserved across RESET*! got=" & to_hstring(rd));
+
+    -- Protect again then test SLAVE_CLR* pulse
+    run_bus_cycle(CYC_IO_WRITE,  '0', '0', x"00FE", x"06", rd);
+    run_bus_cycle(CYC_MEM_WRITE, '0', '0', x"0410", x"44", rd);
+    check(to_x01(int_n) = '0', "S1: write-protect violation 2 did not assert INT*");
+    tb_slave_clr_pull <= '1';
+    wait for 200 ns;
+    tb_slave_clr_pull <= '0';
+    wait for 200 ns;
+    check(to_x01(int_n) = '1', "S1: INT* not cleared by SLAVE_CLR*");
+    run_bus_cycle(CYC_MEM_READ, '0', '0', x"0410", x"00", rd);
+    check(rd = x"5A", "S1: RAM content 0410h not preserved across SLAVE_CLR*");
+    end_scenario("Scenario 1: POC*, RESET*, SLAVE_CLR*, RAM retention & protection reset", sc_fail);
+
+    ---------------------------------------------------------------------------
+    -- SCENARIO 2: Memory Write/Read, Status Words (A2/82/00/Stack), Port FEh
+    ---------------------------------------------------------------------------
+    sc_fail := fail_cnt;
+    run_bus_cycle(CYC_MEM_WRITE, '0', '0', x"0010", x"3C", rd);
+    check(last_t1_status = x"00" and last_t1_sstack = '0',
+          "S2: MEM_WRITE T1 status expected 00h, got " & to_hstring(last_t1_status));
+
+    run_bus_cycle(CYC_MEM_WRITE, '0', '1', x"FFFE", x"E7", rd);
+    check(last_t1_status = x"04" and last_t1_sstack = '1',
+          "S2: STACK_WRITE T1 status expected 04h + sSTACK=1, got " & to_hstring(last_t1_status));
+
+    run_bus_cycle(CYC_MEM_READ, '1', '0', x"0010", x"00", rd);
+    check(last_t1_status = x"A2" and rd = x"3C",
+          "S2: M1 FETCH expected status A2h & data 3Ch, got status=" &
+          to_hstring(last_t1_status) & " data=" & to_hstring(rd));
+
+    run_bus_cycle(CYC_MEM_READ, '0', '0', x"0010", x"00", rd);
+    check(last_t1_status = x"82" and rd = x"3C",
+          "S2: MEM_READ expected status 82h & data 3Ch, got status=" &
+          to_hstring(last_t1_status) & " data=" & to_hstring(rd));
+
+    run_bus_cycle(CYC_MEM_READ, '0', '1', x"FFFE", x"00", rd);
+    check(last_t1_status = x"86" and last_t1_sstack = '1' and rd = x"E7",
+          "S2: STACK_READ expected status 86h & data E7h, got status=" &
+          to_hstring(last_t1_status) & " data=" & to_hstring(rd));
+
+    -- Also test 64 KiB boundary (0000h, 7FFFh, 8000h, FFFFh)
+    run_bus_cycle(CYC_MEM_WRITE, '0', '0', x"FFFF", x"91", rd);
+    run_bus_cycle(CYC_MEM_WRITE, '0', '0', x"8000", x"2B", rd);
+    run_bus_cycle(CYC_MEM_READ,  '0', '0', x"FFFF", x"00", rd);
+    check(rd = x"91", "S2: 64 KiB top address FFFFh readback failed");
+    run_bus_cycle(CYC_MEM_READ,  '0', '0', x"8000", x"00", rd);
+    check(rd = x"2B", "S2: 32 KiB boundary 8000h readback failed");
+
+    -- Port FEh bank select + INP FEh status readback + unprotect
+    run_bus_cycle(CYC_IO_WRITE, '0', '0', x"00FE", x"03", rd); -- select bank 0 (blocks 0..3)
+    run_bus_cycle(CYC_IO_READ,  '0', '0', x"00FE", x"00", rd);
+    check(rd = x"0F", "S2: INP FEh expected 0Fh (all 4 unprotected), got " & to_hstring(rd));
+    run_bus_cycle(CYC_IO_WRITE, '0', '0', x"00FE", x"06", rd); -- protect blk 1
+    run_bus_cycle(CYC_IO_WRITE, '0', '0', x"00FE", x"03", rd); -- select bank 0
+    run_bus_cycle(CYC_IO_READ,  '0', '0', x"00FE", x"00", rd);
+    check(rd = x"0D", "S2: INP FEh expected 0Dh (blk 1 protected), got " & to_hstring(rd));
+    run_bus_cycle(CYC_IO_WRITE, '0', '0', x"00FE", x"05", rd); -- unprotect blk 1 (0001_01)
+    run_bus_cycle(CYC_IO_WRITE, '0', '0', x"00FE", x"00", rd); -- clear wp_int
+
+    -- Back-to-back write-then-read probe for Stage c MWRT hold inspection
+    b2b_probe_active <= true;
+    cosim_cmd.kind       <= CYC_MEM_WRITE;
+    cosim_cmd.m1         <= '0';
+    cosim_cmd.stack      <= '0';
+    cosim_cmd.addr       <= x"000012";
+    cosim_cmd.wdata      <= x"66";
+    cosim_cmd.b2b_second <= '1';
+    cosim_cmd.kind2      <= CYC_MEM_READ;
+    cosim_cmd.m1_2       <= '0';
+    cosim_cmd.stack2     <= '0';
+    cosim_cmd.addr2      <= x"000010";
+    cosim_cmd.wdata2     <= x"00";
+    cosim_cmd.req        <= '1';
+    wait until cosim_rsp.ack = '1';
+    rd2 := cosim_rsp.rdata2;
+    cosim_cmd.req        <= '0';
+    cosim_cmd.b2b_second <= '0';
+    wait until cosim_rsp.ack = '0';
+    wait for 300 ns;
+    b2b_probe_active <= false;
+    check(b2b_probe_seen, "S2: back-to-back write probe was not seen by mwrt_timing_mon");
+    check(rd2 = x"3C", "S2: back-to-back write->read readback 0010h failed");
+    run_bus_cycle(CYC_MEM_READ, '0', '0', x"0012", x"00", rd);
+    check(rd = x"66", "S2: back-to-back write at 0012h failed");
+    end_scenario("Scenario 2: Memory R/W, status words A2h/82h/00h/04h/86h, Port FEh", sc_fail);
+
+    ---------------------------------------------------------------------------
+    -- SCENARIO 3: I/O Read/Write (10h / 42h) and MWRT-only write immunity
+    ---------------------------------------------------------------------------
+    sc_fail := fail_cnt;
+    run_bus_cycle(CYC_MEM_WRITE, '0', '0', x"00F0", x"A5", rd);
+    run_bus_cycle(CYC_IO_WRITE,  '0', '0', x"00F0", x"5A", rd);
+    check(last_t1_status = x"10",
+          "S3: OUT F0h status expected 10h, got " & to_hstring(last_t1_status));
+    check(to_x01(mwrt) = '0', "S3: MWRT must stay 0 after OUT cycle");
+
+    run_bus_cycle(CYC_IO_READ, '0', '0', x"00F0", x"00", rd);
+    check(last_t1_status = x"42" and rd = x"5A",
+          "S3: INP F0h expected status 42h & data 5Ah, got status=" &
+          to_hstring(last_t1_status) & " data=" & to_hstring(rd));
+
+    -- Critical rev 2 check: RAM at 00F0h MUST NOT have been overwritten by OUT F0h!
+    run_bus_cycle(CYC_MEM_READ, '0', '0', x"00F0", x"00", rd);
+    check(rd = x"A5",
+          "S3: RAM at 00F0h corrupted by OUT F0h! Rev 2 must write on MWRT, not pWR*");
+    end_scenario("Scenario 3: I/O R/W (10h/42h) & MWRT-only RAM write immunity", sc_fail);
+
+    ---------------------------------------------------------------------------
+    -- SCENARIO 4: Wait States with RDY and XRDY
+    ---------------------------------------------------------------------------
+    sc_fail := fail_cnt;
+    -- 4a: RDY low during MEM_WRITE for 3 PHI cycles
+    cosim_cmd.kind <= CYC_MEM_WRITE; cosim_cmd.m1 <= '0'; cosim_cmd.stack <= '0';
+    cosim_cmd.addr <= x"000120"; cosim_cmd.wdata <= x"99"; cosim_cmd.req <= '1';
+    wait until rising_edge(psync);
+    wait until falling_edge(psync);
+    tb_rdy_pull <= '1';
+    wait until to_x01(pwait) = '1' for 2 us;
+    check(to_x01(pwait) = '1', "S4: PWAIT did not assert when RDY=0 during write");
+    check(to_x01(pwr_n) = '1', "S4: pWR* must stay high during TW wait states");
+    wait for 1200 ns;
+    tb_rdy_pull <= '0';
+    wait until cosim_rsp.ack = '1';
+    cosim_cmd.req <= '0';
+    wait until cosim_rsp.ack = '0';
+    wait for 300 ns;
+
+    -- 4b: RDY low during MEM_READ for 3 PHI cycles
+    cosim_cmd.kind <= CYC_MEM_READ; cosim_cmd.m1 <= '0'; cosim_cmd.stack <= '0';
+    cosim_cmd.addr <= x"000120"; cosim_cmd.req <= '1';
+    wait until rising_edge(psync);
+    wait until falling_edge(psync);
+    tb_rdy_pull <= '1';
+    wait until to_x01(pwait) = '1' for 2 us;
+    check(to_x01(pwait) = '1' and to_x01(pdbin) = '1',
+          "S4: PWAIT/pDBIN expected high during read TW wait states");
+    wait for 1200 ns;
+    tb_rdy_pull <= '0';
+    wait until cosim_rsp.ack = '1';
+    rd := cosim_rsp.rdata;
+    cosim_cmd.req <= '0';
+    wait until cosim_rsp.ack = '0';
+    wait for 300 ns;
+    check(rd = x"99", "S4: wait-state readback expected 99h, got " & to_hstring(rd));
+
+    -- 4c: XRDY low during M1 fetch for 2 PHI cycles
+    cosim_cmd.kind <= CYC_MEM_READ; cosim_cmd.m1 <= '1'; cosim_cmd.stack <= '0';
+    cosim_cmd.addr <= x"000120"; cosim_cmd.req <= '1';
+    wait until rising_edge(psync);
+    wait until falling_edge(psync);
+    tb_xrdy_pull <= '1';
+    wait until to_x01(pwait) = '1' for 2 us;
+    check(to_x01(pwait) = '1', "S4: PWAIT did not assert when XRDY=0");
+    wait for 800 ns;
+    tb_xrdy_pull <= '0';
+    wait until cosim_rsp.ack = '1';
+    rd := cosim_rsp.rdata;
+    cosim_cmd.req <= '0';
+    wait until cosim_rsp.ack = '0';
+    wait for 300 ns;
+    check(rd = x"99", "S4: XRDY wait-state M1 fetch expected 99h, got " & to_hstring(rd));
+    end_scenario("Scenario 4: RDY & XRDY wait states (TW / PWAIT)", sc_fail);
+
+    ---------------------------------------------------------------------------
+    -- SCENARIO 5: Interrupt Acknowledge (sINTA, 23h)
+    ---------------------------------------------------------------------------
+    sc_fail := fail_cnt;
+    run_bus_cycle(CYC_MEM_WRITE, '0', '0', x"0038", x"11", rd);
+    ext_irq_arm <= '1';
+    wait until cosim_rsp.int_req = '1' and to_x01(int_n) = '0' for 2 us;
+    check(cosim_rsp.int_req = '1' and to_x01(int_n) = '0', "S5: INT* not observed by master");
+    ext_irq_arm <= '0';
+
+    run_bus_cycle(CYC_INT_ACK, '1', '0', x"0038", x"00", rd);
+    check(last_t1_status = x"23" and rd = x"FF",
+          "S5: INTA expected status 23h & vector FFh (not RAM 11h), got status=" &
+          to_hstring(last_t1_status) & " data=" & to_hstring(rd));
+    check(to_x01(int_n) = '1', "S5: INT* did not clear after sINTA");
+    run_bus_cycle(CYC_MEM_READ, '0', '0', x"0038", x"00", rd);
+    check(rd = x"11", "S5: RAM at 0038h altered during sINTA");
+    end_scenario("Scenario 5: Interrupt acknowledge (23h / sINTA, RAM tri-stated)", sc_fail);
+
+    ---------------------------------------------------------------------------
+    -- SCENARIO 6a: HOLD* during back-to-back cycles (ST_T3 -> ST_T1)
+    --   Regression for s100_master.vhdl: the master used to start the next
+    --   T1 straight from T3 without looking at HOLD*, so a busy core starved
+    --   DMA forever. pHLDA must now rise at the end of the running cycle, at
+    --   the latest T_HOLD_ACK_MAX after HOLD* fell, while the core keeps a
+    --   request pending all the time.
+    ---------------------------------------------------------------------------
+    sc_fail := fail_cnt;
+    run_dma_via_io(true, x"1234", x"D7", rd, false, true);
+    if to_x01(hold_n) /= '0' then
+      wait until to_x01(hold_n) = '0' for 5 us;
+    end if;
+    check(to_x01(hold_n) = '0', "S6a: client did not assert HOLD*");
+    t_s := now - hold_n'last_event;   -- time at which HOLD* fell
+    t_left := t_s + T_HOLD_ACK_MAX - now;
+    if to_x01(phlda) /= '1' and t_left > 0 ns then
+      wait until to_x01(phlda) = '1' for t_left;
+    end if;
+    hold_granted_in_b2b := to_x01(phlda) = '1';
+    cyc_at_grant := cosim_rsp.cyc_count;
+    check(hold_granted_in_b2b,
+          "S6a: pHLDA not granted within " & time'image(T_HOLD_ACK_MAX) & " after HOLD* " &
+          "while the core requests back-to-back cycles (s100_master.vhdl ST_T3 ignores HOLD*?)");
+
+    -- Without the fix the grant only comes once the core stops requesting
+    if to_x01(phlda) /= '1' then
+      cosim_cmd.b2b_loop <= '0';
+      wait until to_x01(phlda) = '1' for 5 us;
+    end if;
+    check(to_x01(phlda) = '1', "S6a recovery: pHLDA still not granted");
+    if not (to_x01(phlda) = '0' and to_x01(adsb_n) = '1') then
+      wait until to_x01(phlda) = '0' and to_x01(adsb_n) = '1' for 30 us;
+    end if;
+    check(to_x01(phlda) = '0' and to_x01(adsb_n) = '1', "S6a recovery: DMA did not complete");
+    -- the pending back-to-back request must resume after XS II
+    wait for 3 us;
+    check(not hold_granted_in_b2b or cosim_rsp.cyc_count > cyc_at_grant,
+          "S6a: back-to-back cycles did not resume after the DMA hand-back");
+    cosim_cmd.b2b_loop <= '0';
+    wait for 2 us;
+    wait for 600 ns;
+    run_bus_cycle(CYC_IO_READ, '0', '0', x"00FB", x"00", rd);
+    check(rd(1) = '1' and rd(0) = '0', "S6a recovery: DMA status port FBh unexpected: " & to_hstring(rd));
+    end_scenario("Scenario 6a: HOLD* handover during back-to-back cycles (ST_T3->ST_T1)", sc_fail);
+
+    ---------------------------------------------------------------------------
+    -- SCENARIO 6b: Idle-Gap DMA Handover (XS I -> DMA R/W + Wait -> XS II)
+    ---------------------------------------------------------------------------
+    sc_fail := fail_cnt;
+    -- Read back the DMA-written byte D7h at 1234h via DMA read
+    run_dma_via_io(false, x"1234", x"00", rd, false, false);
+    check(rd = x"D7", "S6b: DMA readback of 1234h expected D7h, got " & to_hstring(rd));
+
+    -- DMA write with RDY=0 wait states, then DMA readback
+    run_dma_via_io(true,  x"1235", x"6E", rd, true,  false);
+    run_dma_via_io(false, x"1235", x"00", rd, false, false);
+    check(rd = x"6E", "S6b: DMA RDY-wait write/readback of 1235h expected 6Eh, got " & to_hstring(rd));
+
+    -- Verify master still cleanly reads client RAM after DMA handover
+    run_bus_cycle(CYC_MEM_READ, '0', '0', x"0010", x"00", rd);
+    check(rd = x"3C", "S6b: client RAM read after DMA XS II handover failed");
+    end_scenario("Scenario 6b: Idle-gap DMA handover (XS I -> DMA R/W + RDY wait -> XS II)", sc_fail);
+
+    ---------------------------------------------------------------------------
+    -- SCENARIO 7: PHANTOM* Memory Overlay (pin 67)
+    ---------------------------------------------------------------------------
+    sc_fail := fail_cnt;
+    run_bus_cycle(CYC_MEM_WRITE, '0', '0', x"2000", x"77", rd);
+    ext_phantom_en <= '1';
+    wait for 50 ns;
+    run_bus_cycle(CYC_MEM_READ, '0', '0', x"2000", x"00", rd);
+    check(rd = x"C3", "S7: PHANTOM* overlay read expected C3h, got " & to_hstring(rd));
+
+    -- Attempt write while PHANTOM* active: client RAM must ignore write
+    run_bus_cycle(CYC_MEM_WRITE, '0', '0', x"2000", x"88", rd);
+    ext_phantom_en <= '0';
+    wait for 50 ns;
+    run_bus_cycle(CYC_MEM_READ, '0', '0', x"2000", x"00", rd);
+    check(rd = x"77", "S7: Client RAM was overwritten while PHANTOM* was active! got=" & to_hstring(rd));
+    end_scenario("Scenario 7: PHANTOM* overlay read & write suppression", sc_fail);
+
+    ---------------------------------------------------------------------------
+    -- Final Summary Report
+    ---------------------------------------------------------------------------
+    mon_total := cont_err_cnt + t1_err_cnt + di_err_cnt + mwrt_err_cnt + turn_err_cnt;
+    report "=== Co-Simulation Summary [" & SIM_STAGE & "] ===" severity note;
+    report "  Assertions passed: " & integer'image(pass_cnt) &
+           ", failed: " & integer'image(fail_cnt) &
+           ", monitor errors: " & integer'image(mon_total) &
+           " (cont=" & integer'image(cont_err_cnt) &
+           ", t1=" & integer'image(t1_err_cnt) &
+           ", di=" & integer'image(di_err_cnt) &
+           ", mwrt=" & integer'image(mwrt_err_cnt) &
+           ", turn=" & integer'image(turn_err_cnt) & ")" severity note;
+    report "  Timing telemetry: max_di_valid=" & time'image(max_di_valid_ns) &
+           ", max_di_rel=" & time'image(max_di_rel_ns) &
+           ", min_addr_setup_before_psync_fall=" & time'image(min_addr_setup_ns) &
+           ", max_mwrt_hold=" & time'image(max_mwrt_hold_ns) &
+           ", min_dma_ad_margin=" & time'image(min_dma_ad_margin) &
+           ", b2b_ad_margin=" & time'image(b2b_ad_margin_ns) &
+           ", min_fd_turnaround=" & time'image(min_turn_ns) &
+           ", do_timing_x_clks=" & integer'image(do_timing_x_cnt) severity note;
+    if fail_cnt = 0 and mon_total = 0 then
+      report "COSIM RESULT [" & SIM_STAGE & "]: PASS" severity note;
+    else
+      report "COSIM RESULT [" & SIM_STAGE & "]: FAIL" severity error;
+    end if;
+
+    sim_done <= true;
+    wait for 20 ns;
+    finish;
+  end process;
+
+end architecture sim;

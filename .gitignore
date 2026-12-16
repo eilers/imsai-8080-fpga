@@ -1,2 +1,22 @@
 .history
 rescue-backup
+
+# KiCad lock files (created while a project is open)
+~*.lck
+
+# Tool working directories (FastEDA, ProtoFlow)
+.fasteda/
+.protoflow/
+*.kicad_pcb.protoflow.json
+
+# Zip archives created by tools next to KiCad files
+*.kicad_pcb.zip
+*.kicad_pro.zip
+*.kicad_sch.zip
+
+# Generated reports (the other files in output/ are tracked)
+s100-bus-client/output/drc_report.json
+s100-bus-client/output/pcb_quality_gate.json
+
+# Gerber zip files generated for the PCB manufacturer
+**/pcbway_production/**/*.zip

@@ -73,7 +73,7 @@ set_property -dict {PACKAGE_PIN H1 IOSTANDARD LVCMOS33 PULLUP true} [get_ports {
 set_property -dict {PACKAGE_PIN E1 IOSTANDARD LVCMOS33 PULLUP true} [get_ports {f_hold_n}]  ;# F_HOLD* = J4-17 B35_L18_N
 set_property -dict {PACKAGE_PIN F1 IOSTANDARD LVCMOS33 PULLUP true} [get_ports {f_mwrt}]  ;# F_MWRT = J4-18 B35_L18_P
 set_property -dict {PACKAGE_PIN D2 IOSTANDARD LVCMOS33 PULLUP true} [get_ports {f_pwrfail_n}]  ;# F_PWRFAIL* = J4-19 B35_L14_N
-set_property -dict {PACKAGE_PIN E2 IOSTANDARD LVCMOS33 PULLUP true} [get_ports {f_error_n}]  ;# F_ERROR* = J4-20 B35_L14_P SRCC
+set_property -dict {PACKAGE_PIN E2 IOSTANDARD LVCMOS33} [get_ports {f_sstack}]  ;# F_sSTACK = J4-20 B35_L14_P SRCC
 set_property -dict {PACKAGE_PIN C2 IOSTANDARD LVCMOS33 PULLUP true} [get_ports {f_vi_n[0]}]  ;# F_VI0* = J4-21 B35_L16_P
 set_property -dict {PACKAGE_PIN C1 IOSTANDARD LVCMOS33 PULLUP true} [get_ports {f_vi_n[1]}]  ;# F_VI1* = J4-22 B35_L16_N
 set_property -dict {PACKAGE_PIN A1 IOSTANDARD LVCMOS33 PULLUP true} [get_ports {f_vi_n[2]}]  ;# F_VI2* = J4-23 B35_L9_N

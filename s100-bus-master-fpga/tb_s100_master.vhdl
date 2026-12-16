@@ -1,0 +1,209 @@
+-------------------------------------------------------------------------------
+-- Testbench for s100_master: the 8080 status word and the status wires,
+-- sSTACK (pin 98) in particular.
+--
+-- For every kind of bus cycle the bench starts a request, waits for pSYNC and
+-- compares the status word that the core puts on the data-out wires with the
+-- value of the 8080 status byte. It also compares each single status wire
+-- (sM1, sOUT, sINP, sMEMR, sHLTA, sINTA, sWO*, sSTACK) with its bit of that
+-- byte, from the rising edge of pSYNC until the acknowledge of the cycle.
+-- A stack request on a cycle that cannot be a stack cycle (I/O, interrupt
+-- acknowledge) must not set sSTACK.
+--
+-- HOLD* test: the core requests cycles without a pause (back-to-back, T3
+-- straight into T1) while HOLD* is pulled low at many points of the cycle.
+-- pHLDA must rise at the end of the running cycle (with a rising PHI edge,
+-- at most one bus cycle after HOLD*), the bus must stay free while HOLD* is
+-- low, and the cycles must resume after HOLD* is released.
+-- Write hold: after every rising edge of pWR*, address, status and data
+-- must stay unchanged (and the bus must not be handed over) for at least
+-- 50 ns, because the CP-A front panel ends MWRT about 40 ns after pWR*.
+--
+-- Run with simulate.sh. The bench ends with "ALL OK" or stops with a failure.
+-------------------------------------------------------------------------------
+library ieee;
+use ieee.std_logic_1164.all;
+use work.s100_pkg.all;
+
+entity tb_s100_master is
+end entity tb_s100_master;
+
+architecture sim of tb_s100_master is
+  signal clk      : std_logic := '0';
+  signal bus_in   : s100_in_t;
+  signal bus_out  : s100_out_t;
+  signal reset    : std_logic;
+  signal req      : std_logic := '0';
+  signal ack      : std_logic;
+  signal kind     : s100_cycle_t := CYC_MEM_READ;
+  signal m1       : std_logic := '0';
+  signal stack    : std_logic := '0';
+  signal rdata    : std_logic_vector(7 downto 0);
+  signal done     : boolean := false;
+  signal hold_n   : std_logic := '1';
+  signal pwr_hold_checks : natural := 0;
+
+  constant T_PWR_HOLD     : time := 50 ns;    -- MWRT delay of the CP-A (40 ns) + 10 ns
+  constant T_HOLD_ACK_MAX : time := 1550 ns;  -- one bus cycle (3 x 500 ns) + synchronizer
+
+  -- what the checker process expects while a cycle is running
+  signal in_cycle : boolean := false;
+  signal expected : std_logic_vector(7 downto 0) := (others => '0');
+begin
+  clk <= not clk after 5 ns when not done;
+
+  -- idle bus: nothing pulls any open-collector line, memory is not present
+  bus_in <= (
+    a => (others => '0'), d => x"00", d_valid => '1',
+    sm1 => '0', sout => '0', sinp => '0', smemr => '0', shlta => '0', sinta => '0',
+    swo_n => '1', sstack => '0',
+    psync => '0', pstval_n => '1', pdbin => '0', pwr_n => '1',
+    phlda => '0', phi => '0', clock => '0', pwait => '0', pinte => '0',
+    mwrt => '0', rdy => '1', xrdy => '1', int_n => '1', nmi_n => '1',
+    hold_n => hold_n, pwrfail_n => '1',
+    vi_n => (others => '1'), tma_n => (others => '1'),
+    sdsb_n => '1', cdsb_n => '1', adsb_n => '1', dodsb_n => '1',
+    reset_n => '1', slave_clr_n => '1', poc_n => '1', phantom_n => '1',
+    ssw_dsb_n => '1');
+
+  dut : entity work.s100_master
+    generic map (POC_CLKS => 100)
+    port map (
+      clk => clk, bus_in => bus_in, bus_out => bus_out,
+      reset => reset, phi_tick => open,
+      cyc_req => req, cyc_kind => kind, cyc_m1 => m1, cyc_stack => stack,
+      cyc_addr => x"001234", cyc_wdata => x"A5",
+      cyc_rdata => rdata, cyc_ack => ack,
+      halt => '0', inte => '0',
+      int_req => open, nmi_req => open, in_hold => open);
+
+  -- Every status wire must follow its bit of the expected status byte for
+  -- the whole cycle: bit 0 sINTA, 1 sWO*, 2 sSTACK, 3 sHLTA, 4 sOUT,
+  -- 5 sM1, 6 sINP, 7 sMEMR.
+  checker : process (clk)
+  begin
+    if rising_edge(clk) and in_cycle then
+      assert bus_out.sinta  = expected(0) report "sINTA differs from status bit 0"  severity failure;
+      assert bus_out.swo_n  = expected(1) report "sWO* differs from status bit 1"   severity failure;
+      assert bus_out.sstack = expected(2) report "sSTACK differs from status bit 2" severity failure;
+      assert bus_out.shlta  = expected(3) report "sHLTA differs from status bit 3"  severity failure;
+      assert bus_out.sout   = expected(4) report "sOUT differs from status bit 4"   severity failure;
+      assert bus_out.sm1    = expected(5) report "sM1 differs from status bit 5"    severity failure;
+      assert bus_out.sinp   = expected(6) report "sINP differs from status bit 6"   severity failure;
+      assert bus_out.smemr  = expected(7) report "sMEMR differs from status bit 7"  severity failure;
+    end if;
+  end process;
+
+  -- After pWR* rises, nothing that a memory latches on the trailing edge of
+  -- MWRT may change for T_PWR_HOLD.
+  pwr_hold_chk : process
+    variable t_rise : time;
+  begin
+    wait until rising_edge(bus_out.pwr_n);
+    t_rise := now;
+    wait on bus_out.a, bus_out.d, bus_out.psync, bus_out.phlda,
+            bus_out.bus_enable, bus_out.do_enable for T_PWR_HOLD;
+    assert now - t_rise >= T_PWR_HOLD
+      report "address/data/bus changed only " & time'image(now - t_rise) &
+             " after pWR* rose (CP-A MWRT ends about 40 ns after pWR*)" severity failure;
+    pwr_hold_checks <= pwr_hold_checks + 1;
+  end process;
+
+  stim : process
+    variable t_hold : time;
+    procedure cycle(k : s100_cycle_t; m1_in, stack_in : std_logic;
+                    status : std_logic_vector(7 downto 0)) is
+    begin
+      wait until rising_edge(clk);
+      kind <= k; m1 <= m1_in; stack <= stack_in; req <= '1';
+      wait until bus_out.psync = '1' for 2 us;
+      assert bus_out.psync = '1' report "no pSYNC for " & s100_cycle_t'image(k) severity failure;
+      expected <= status;
+      wait for 1 ns;
+      assert bus_out.d_drive = '1' report "status word not driven during pSYNC" severity failure;
+      assert bus_out.d = status
+        report s100_cycle_t'image(k) & ": wrong status word on DO" severity failure;
+      in_cycle <= true;
+      wait until rising_edge(clk) and ack = '1' for 2 us;
+      assert ack = '1' report "no acknowledge for " & s100_cycle_t'image(k) severity failure;
+      in_cycle <= false;
+      req <= '0';
+      report s100_cycle_t'image(k) & " m1=" & std_logic'image(m1_in) &
+             " stack=" & std_logic'image(stack_in) &
+             " -> sSTACK=" & std_logic'image(bus_out.sstack) & " ok";
+      wait for 1 us;
+    end procedure;
+  begin
+    wait until reset = '0';
+    assert bus_out.sstack = '0' report "sSTACK is not low after reset" severity failure;
+
+    -- memory reads: with and without M1 and STACK
+    cycle(CYC_MEM_READ,  '1', '0', x"A2");
+    cycle(CYC_MEM_READ,  '0', '0', x"82");
+    cycle(CYC_MEM_READ,  '0', '1', x"86");   -- stack pop
+    cycle(CYC_MEM_READ,  '0', '0', x"82");   -- sSTACK must fall again
+    cycle(CYC_MEM_READ,  '1', '1', x"A6");
+    -- memory writes
+    cycle(CYC_MEM_WRITE, '0', '1', x"04");   -- stack push
+    cycle(CYC_MEM_WRITE, '0', '0', x"00");
+    -- cycles that can never be stack cycles ignore the request
+    cycle(CYC_IO_READ,   '0', '1', x"42");
+    cycle(CYC_IO_WRITE,  '0', '1', x"10");
+    cycle(CYC_INT_ACK,   '1', '1', x"23");
+
+    -- HOLD* during back-to-back cycles, at offsets that sweep T1, T2, T3
+    -- and the T3 -> T1 edge; reads and writes alternate
+    for k in 0 to 31 loop
+      if k mod 2 = 0 then
+        kind <= CYC_MEM_READ;
+      else
+        kind <= CYC_MEM_WRITE;
+      end if;
+      m1 <= '0'; stack <= '0';
+      req <= '1';                       -- request stays high: back-to-back cycles
+      wait until rising_edge(bus_out.psync) for 3 us;
+      wait until rising_edge(bus_out.psync) for 2 us;
+      assert bus_out.psync = '1' report "HOLD test: no back-to-back cycle" severity failure;
+      wait for k * 50 ns;
+      hold_n <= '0';
+      t_hold := now;
+      wait until bus_out.phlda = '1' for T_HOLD_ACK_MAX;
+      t_hold := now - t_hold;
+      assert bus_out.phlda = '1'
+        report "HOLD test: no pHLDA within one bus cycle after HOLD* (offset " &
+               integer'image(k * 50) & " ns after pSYNC)" severity failure;
+      assert bus_out.phi = '1' and bus_out.phi'last_event <= 10 ns
+        report "HOLD test: pHLDA not at the rising PHI edge that ends the cycle" severity failure;
+      assert bus_out.psync = '0' and bus_out.pdbin = '0' and bus_out.pwr_n = '1'
+        report "HOLD test: a strobe is still active at pHLDA" severity failure;
+      assert bus_out.bus_enable = '0' and bus_out.do_enable = '0' and bus_out.di_enable = '0'
+        report "HOLD test: bus drivers not released with pHLDA" severity failure;
+      -- no cycle while HOLD* is low, although the request is pending
+      wait until bus_out.psync = '1' or bus_out.phlda = '0' for 2 us;
+      assert bus_out.psync = '0' and bus_out.phlda = '1'
+        report "HOLD test: cycle started or pHLDA dropped while HOLD* is low" severity failure;
+      hold_n <= '1';
+      wait until bus_out.phlda = '0' for 1 us;
+      assert bus_out.phlda = '0' report "HOLD test: pHLDA stuck after HOLD* release" severity failure;
+      wait until bus_out.psync = '1' for 1 us;
+      assert bus_out.psync = '1'
+        report "HOLD test: pending request did not resume after HOLD*" severity failure;
+      report "HOLD* at +" & integer'image(k * 50) & " ns: pHLDA after " &
+             time'image(t_hold) & " ok";
+      req <= '0';
+      wait for 2 us;
+    end loop;
+    assert pwr_hold_checks >= 16 report "too few pWR* hold checks" severity failure;
+
+    report "ALL OK";
+    done <= true;
+    wait;
+  end process;
+
+  watchdog : process
+  begin
+    wait for 5 ms;
+    assert done report "timeout" severity failure;
+    wait;
+  end process;
+end architecture sim;

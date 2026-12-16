@@ -10,6 +10,11 @@
 -- exerciser writes the last fetched byte to output port F0h (sOUT) and
 -- reads it back (sINP) so that I/O cycles can be checked too.
 --
+-- With the generic STACK_DEMO set to true, the fetches are marked as stack
+-- accesses while address bit 4 is high. Pin 98 (sSTACK) then follows address
+-- bit 4, which makes the stack line of the board and of the front panel
+-- visible. This is a test aid only; it is off by default.
+--
 -- The processor core should drive cyc_* exactly like this demo does and
 -- use cyc_rdata after cyc_ack.
 -------------------------------------------------------------------------------
@@ -20,7 +25,8 @@ use work.s100_pkg.all;
 
 entity s100_application is
   generic (
-    POC_CLKS : positive := 2_000_000
+    POC_CLKS   : positive := 2_000_000;
+    STACK_DEMO : boolean  := false  -- true: mark fetches with address bit 4 high as stack cycles
   );
   port (
     clk     : in  std_logic;
@@ -35,6 +41,7 @@ architecture demo of s100_application is
   signal cyc_req   : std_logic := '0';
   signal cyc_kind  : s100_cycle_t := CYC_MEM_READ;
   signal cyc_m1    : std_logic := '1';
+  signal cyc_stack : std_logic;         -- stays low unless STACK_DEMO is set
   signal cyc_addr  : std_logic_vector(23 downto 0) := (others => '0');
   signal cyc_wdata : std_logic_vector(7 downto 0) := (others => '0');
   signal cyc_rdata : std_logic_vector(7 downto 0);
@@ -46,6 +53,8 @@ architecture demo of s100_application is
   signal step     : step_t := FETCH;
 
 begin
+
+  cyc_stack <= std_logic(pc(4)) when STACK_DEMO else '0';
 
   master : entity work.s100_master
     generic map (
@@ -60,6 +69,7 @@ begin
       cyc_req   => cyc_req,
       cyc_kind  => cyc_kind,
       cyc_m1    => cyc_m1,
+      cyc_stack => cyc_stack,
       cyc_addr  => cyc_addr,
       cyc_wdata => cyc_wdata,
       cyc_rdata => cyc_rdata,
