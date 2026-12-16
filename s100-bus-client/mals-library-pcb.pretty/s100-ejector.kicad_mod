@@ -59,7 +59,7 @@
 	(duplicate_pad_numbers_are_jumpers no)
 	(fp_circle
 		(center 0 0)
-		(end 0 -2.286)
+		(end 2.286 0)
 		(stroke
 			(width 0.3048)
 			(type solid)
@@ -69,13 +69,12 @@
 	)
 	(pad
 		"1"
-		thru_hole
+		np_thru_hole
 		circle
 		(at 0 0)
 		(size 3.048 3.048)
 		(drill 3.048)
-		(layers "*.Cu" "*.Mask")
-		(remove_unused_layers no)
+		(layers "*.Mask")
 	)
 	(embedded_fonts no)
 )
