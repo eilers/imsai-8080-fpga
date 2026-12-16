@@ -16,8 +16,9 @@
 --       falling PHI edge. If either is low the cycle continues with TW.
 --   TW  wait state, PWAIT high, RDY/XRDY sampled again every TW
 --   T3  write: pWR* low, write data on DO (already valid since T2); pWR*
---       ends 30 ns before the end of T3 so address, status and data are
---       held after its trailing edge (MWRT follows pWR*);
+--       ends 60 ns before the end of T3 so address, status and data are
+--       still valid when the MWRT pulse that the CP-A forms from pWR*
+--       (about 40 ns later) ends;
 --       read: data sampled at the falling PHI edge, pDBIN high until the
 --       end of T3. cyc_ack is pulsed at the falling PHI edge of T3.
 --
@@ -35,6 +36,11 @@
 -- clk cycles at 2 MHz PHI) to drop cyc_req or to present the next request;
 -- a request that is still pending at the end of T3 starts the next T1
 -- immediately (back-to-back cycles).
+--
+-- HOLD* is checked at the end of every bus cycle, also between back-to-back
+-- cycles (like the 8080, which acknowledges a hold after T3): if it is low
+-- at the rising PHI edge that ends T3 (or in idle), pHLDA goes high with
+-- that edge and the next cycle waits until HOLD* is released.
 -------------------------------------------------------------------------------
 library ieee;
 use ieee.std_logic_1164.all;
@@ -77,9 +83,12 @@ end entity s100_master;
 architecture rtl of s100_master is
 
   constant PHI_DIV   : positive := CLK_HZ / PHI_HZ;
-  -- pWR* is released this many clk cycles before the end of T3 so that
-  -- address, status and data stay valid after its trailing edge
-  constant HOLD_CLKS : positive := 3;
+  -- pWR* is released HOLD_NS before the end of T3. The CP-A front panel
+  -- ends MWRT about 40 ns after pWR* (U15, U25, U24; estimate, not
+  -- measured), and memory needs address and data a little after MWRT.
+  -- Rounded up to whole clk cycles (6 at 100 MHz).
+  constant HOLD_NS   : positive := 60;
+  constant HOLD_CLKS : positive := (HOLD_NS * (CLK_HZ / 1_000_000) + 999) / 1000;
   constant CLOCK_DIV : positive := CLK_HZ / CLOCK_HZ;
 
   -- PHI generator. The T state starts with the rising PHI edge (count 0).
@@ -254,8 +263,8 @@ begin
         d_drive_r <= '1';
         status_r  <= (others => '0');
       else
-        start_cycle := phi_rise = '1' and cyc_req = '1' and
-                       ((state = ST_IDLE and hold_s(1) = '1') or state = ST_T3);
+        start_cycle := phi_rise = '1' and cyc_req = '1' and hold_s(1) = '1' and
+                       (state = ST_IDLE or state = ST_T3);
         start_halt  := phi_rise = '1' and cyc_req = '0' and halt = '1' and
                        state = ST_IDLE and hold_s(1) = '1';
 
@@ -318,7 +327,13 @@ begin
               pdbin_r   <= '0';
               di_en_r   <= '0';
               d_drive_r <= '1';
-              state     <= ST_IDLE;   -- overridden below for back-to-back cycles
+              if hold_s(1) = '0' then
+                -- end of the cycle: hand the bus over before the next T1
+                state   <= ST_HOLD;
+                phlda_r <= '1';
+              else
+                state   <= ST_IDLE;   -- overridden below for back-to-back cycles
+              end if;
             end if;
 
           -- HLT: one status cycle, then wait with PWAIT high until an

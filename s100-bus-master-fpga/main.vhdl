@@ -37,8 +37,8 @@
 -- sequenced over clk_100mhz cycles (10 ns each):
 --   to bus : shifter direction to bus, then FPGA outputs on
 --   to FPGA: FPGA outputs off, then shifter direction to FPGA
--- On the shared data port the current driver is switched off one cycle
--- before the next one is switched on.
+-- On the shared data port the current driver is switched off D_GAP_CLKS
+-- cycles before the next one is switched on (see data_sequencer).
 -------------------------------------------------------------------------------
 library ieee;
 use ieee.std_logic_1164.all;
@@ -154,6 +154,13 @@ architecture rtl of main is
   signal di_en       : std_logic := '0';
   signal tgt_do, tgt_di : std_logic;
   signal d_r         : std_logic_vector(7 downto 0) := (others => '0');
+  -- Dead time on f_d between one driver going off and the next going on.
+  -- ls_di_oe_n reaches the DI transceiver U13 (74LVC245A, disable up to
+  -- 7.5 ns) through U16 (74HCT32, 12 ns typical, about 30 ns worst case over
+  -- temperature), so the DI driver can stay on for up to ~38 ns; 5 cycles
+  -- (50 ns) leave room for that and for FPGA output skew.
+  constant D_GAP_CLKS : positive := 5;
+  signal d_gap       : integer range 0 to D_GAP_CLKS - 1 := 0;
   -- synchronized SSW_DSB* (active low). Index 0 is the newest sample.
   -- '1' means the panel has released the cable.
   signal ssw_sync    : std_logic_vector(1 downto 0) := (others => '0');
@@ -267,6 +274,9 @@ begin
     variable src_now, src_tgt : std_logic_vector(2 downto 0);  -- (fpga, di, do) drivers
   begin
     if rising_edge(clk) then
+      if d_gap /= 0 then
+        d_gap <= d_gap - 1;
+      end if;
       if data_master /= bus_out.data_master then
         -- orientation change: everything off, then update ls_data_dir.
         -- This board straps the transceiver direction in hardware, so that
@@ -275,6 +285,7 @@ begin
           do_en <= '0';
           di_en <= '0';
           d_oe  <= '0';
+          d_gap <= D_GAP_CLKS - 1;
         else
           data_master <= bus_out.data_master;
         end if;
@@ -286,6 +297,13 @@ begin
           d_oe  <= '0';
           di_en <= di_en and not data_master;
           do_en <= do_en and data_master;
+          d_gap <= D_GAP_CLKS - 1;
+        elsif src_now = "000" and d_gap /= 0 then
+          -- dead time: nothing that drives f_d goes on yet; a transceiver
+          -- pointing away from f_d may follow its target
+          d_oe  <= '0';
+          di_en <= tgt_di and not data_master;
+          do_en <= tgt_do and data_master;
         else
           d_oe  <= fpga_drive;
           di_en <= tgt_di;

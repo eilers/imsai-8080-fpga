@@ -10,6 +10,15 @@
 -- A stack request on a cycle that cannot be a stack cycle (I/O, interrupt
 -- acknowledge) must not set sSTACK.
 --
+-- HOLD* test: the core requests cycles without a pause (back-to-back, T3
+-- straight into T1) while HOLD* is pulled low at many points of the cycle.
+-- pHLDA must rise at the end of the running cycle (with a rising PHI edge,
+-- at most one bus cycle after HOLD*), the bus must stay free while HOLD* is
+-- low, and the cycles must resume after HOLD* is released.
+-- Write hold: after every rising edge of pWR*, address, status and data
+-- must stay unchanged (and the bus must not be handed over) for at least
+-- 50 ns, because the CP-A front panel ends MWRT about 40 ns after pWR*.
+--
 -- Run with simulate.sh. The bench ends with "ALL OK" or stops with a failure.
 -------------------------------------------------------------------------------
 library ieee;
@@ -31,6 +40,11 @@ architecture sim of tb_s100_master is
   signal stack    : std_logic := '0';
   signal rdata    : std_logic_vector(7 downto 0);
   signal done     : boolean := false;
+  signal hold_n   : std_logic := '1';
+  signal pwr_hold_checks : natural := 0;
+
+  constant T_PWR_HOLD     : time := 50 ns;    -- MWRT delay of the CP-A (40 ns) + 10 ns
+  constant T_HOLD_ACK_MAX : time := 1550 ns;  -- one bus cycle (3 x 500 ns) + synchronizer
 
   -- what the checker process expects while a cycle is running
   signal in_cycle : boolean := false;
@@ -46,7 +60,7 @@ begin
     psync => '0', pstval_n => '1', pdbin => '0', pwr_n => '1',
     phlda => '0', phi => '0', clock => '0', pwait => '0', pinte => '0',
     mwrt => '0', rdy => '1', xrdy => '1', int_n => '1', nmi_n => '1',
-    hold_n => '1', pwrfail_n => '1',
+    hold_n => hold_n, pwrfail_n => '1',
     vi_n => (others => '1'), tma_n => (others => '1'),
     sdsb_n => '1', cdsb_n => '1', adsb_n => '1', dodsb_n => '1',
     reset_n => '1', slave_clr_n => '1', poc_n => '1', phantom_n => '1',
@@ -80,7 +94,23 @@ begin
     end if;
   end process;
 
+  -- After pWR* rises, nothing that a memory latches on the trailing edge of
+  -- MWRT may change for T_PWR_HOLD.
+  pwr_hold_chk : process
+    variable t_rise : time;
+  begin
+    wait until rising_edge(bus_out.pwr_n);
+    t_rise := now;
+    wait on bus_out.a, bus_out.d, bus_out.psync, bus_out.phlda,
+            bus_out.bus_enable, bus_out.do_enable for T_PWR_HOLD;
+    assert now - t_rise >= T_PWR_HOLD
+      report "address/data/bus changed only " & time'image(now - t_rise) &
+             " after pWR* rose (CP-A MWRT ends about 40 ns after pWR*)" severity failure;
+    pwr_hold_checks <= pwr_hold_checks + 1;
+  end process;
+
   stim : process
+    variable t_hold : time;
     procedure cycle(k : s100_cycle_t; m1_in, stack_in : std_logic;
                     status : std_logic_vector(7 downto 0)) is
     begin
@@ -120,6 +150,50 @@ begin
     cycle(CYC_IO_READ,   '0', '1', x"42");
     cycle(CYC_IO_WRITE,  '0', '1', x"10");
     cycle(CYC_INT_ACK,   '1', '1', x"23");
+
+    -- HOLD* during back-to-back cycles, at offsets that sweep T1, T2, T3
+    -- and the T3 -> T1 edge; reads and writes alternate
+    for k in 0 to 31 loop
+      if k mod 2 = 0 then
+        kind <= CYC_MEM_READ;
+      else
+        kind <= CYC_MEM_WRITE;
+      end if;
+      m1 <= '0'; stack <= '0';
+      req <= '1';                       -- request stays high: back-to-back cycles
+      wait until rising_edge(bus_out.psync) for 3 us;
+      wait until rising_edge(bus_out.psync) for 2 us;
+      assert bus_out.psync = '1' report "HOLD test: no back-to-back cycle" severity failure;
+      wait for k * 50 ns;
+      hold_n <= '0';
+      t_hold := now;
+      wait until bus_out.phlda = '1' for T_HOLD_ACK_MAX;
+      t_hold := now - t_hold;
+      assert bus_out.phlda = '1'
+        report "HOLD test: no pHLDA within one bus cycle after HOLD* (offset " &
+               integer'image(k * 50) & " ns after pSYNC)" severity failure;
+      assert bus_out.phi = '1' and bus_out.phi'last_event <= 10 ns
+        report "HOLD test: pHLDA not at the rising PHI edge that ends the cycle" severity failure;
+      assert bus_out.psync = '0' and bus_out.pdbin = '0' and bus_out.pwr_n = '1'
+        report "HOLD test: a strobe is still active at pHLDA" severity failure;
+      assert bus_out.bus_enable = '0' and bus_out.do_enable = '0' and bus_out.di_enable = '0'
+        report "HOLD test: bus drivers not released with pHLDA" severity failure;
+      -- no cycle while HOLD* is low, although the request is pending
+      wait until bus_out.psync = '1' or bus_out.phlda = '0' for 2 us;
+      assert bus_out.psync = '0' and bus_out.phlda = '1'
+        report "HOLD test: cycle started or pHLDA dropped while HOLD* is low" severity failure;
+      hold_n <= '1';
+      wait until bus_out.phlda = '0' for 1 us;
+      assert bus_out.phlda = '0' report "HOLD test: pHLDA stuck after HOLD* release" severity failure;
+      wait until bus_out.psync = '1' for 1 us;
+      assert bus_out.psync = '1'
+        report "HOLD test: pending request did not resume after HOLD*" severity failure;
+      report "HOLD* at +" & integer'image(k * 50) & " ns: pHLDA after " &
+             time'image(t_hold) & " ok";
+      req <= '0';
+      wait for 2 us;
+    end loop;
+    assert pwr_hold_checks >= 16 report "too few pWR* hold checks" severity failure;
 
     report "ALL OK";
     done <= true;
