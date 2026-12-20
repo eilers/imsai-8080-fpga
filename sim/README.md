@@ -44,14 +44,18 @@ exits 0 after an error-severity assert unless `--exit-severity=error` is given (
 | Delay corner (`CORNER`) | `TYP`, `MIN`, `MAX`, `SETUP_WC` (gating); `HOLD_WC` (finding) |
 | Client clock phase (`CLIENT_PHASE_PS`) | 0 to 9 ns in 1 ns steps against the master clock |
 | Client clock offset (`CLIENT_PPM`) | -100, +100 (assumed oscillator tolerance), -2000, +2000 |
-| CP-A delay (`CPA_MODE`) | `ASSUMED` = 40 ns (gating); `CORNER` = 15 / 40 / 60 ns (finding runs) |
+| CP-A delay (`CPA_MODE`) | `ASSUMED` = 40 ns (gating); `CORNER` = 12 / 34 / 65 ns (finding runs, 3x7400+8T97) |
 
-Delay data (`sim/models/s100_timing_pkg.vhdl`): 74LVC245A from TI SCAS218Y and 74ACT245
-from the onsemi data sheet (min/typ/max, as printed); 74HCT04/32/02 typ and max from TI,
-**min is a placeholder of 1 ns**; TN0702N3-G and the CP-A chain are **assumptions**
-(its data sheet was not available); FPGA pad delays in
-`sim/models/fpga_pad_delays_pkg.vhdl` are **placeholders** until Vivado reports
-are parsed (`vivado/README.md`). `SETUP_WC` and `HOLD_WC` mix min and max per path role
+Delay data (`sim/models/s100_timing_pkg.vhdl`, full source table and derivations in
+`sim/docs/timing-sources.md`): 74LVC245A from TI SCAS218X and 74ACT245 from TI
+SCAS452H / onsemi 74ACT245/D (min/typ/max); 74HCT04/32/02 typ and max from TI
+(**min is a placeholder of 1 ns**); TN0702N3-G max `td(OFF)` = 30 ns from Microchip
+DS20005941A (**min/typ are placeholders**); CP-A `CPA_MWRT` typ/max calculated from
+TI SN7400 + Signetics N8T97 (**min partially placeholder**; `CPA_ASSUMED` = 40 ns
+stays the default until measured); FPGA pad delays in
+`sim/models/fpga_pad_delays_pkg.vhdl` use DS181 v1.27.1 Table 17 (`XC7A15T-1`) max
+values with **min/typ placeholders** (no routing) until Vivado reports are parsed
+(`vivado/README.md`). `SETUP_WC` and `HOLD_WC` mix min and max per path role
 (data and enables vs. strobes, disable and CP-A) to maximise the skew between them.
 
 Every monitor must make a minimum number of measurements (`COV_MIN_*` in
@@ -62,6 +66,6 @@ that never triggers can therefore no longer pass silently.
 
 `HOLD_WC` and the CP-A min/max runs fail in the cases listed at the end of the
 `run_cosim.sh` output. They show real design margins (status changes before pSYNC
-falls; back-to-back MWRT hold margin; PHANTOM* vs. client RAM write at CP-A 15 ns), not
+falls; back-to-back MWRT hold margin; PHANTOM* vs. client RAM write at CP-A 12 ns), not
 simulator errors, and they stay non-gating until the design or the assumptions are
-decided. `--strict` makes them gating.
+decided. `--strict` makes them gating (together with IEEE 696 `tWRASD` 100 ns after `pWR*`).
