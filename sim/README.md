@@ -145,8 +145,9 @@ them gating. They show real design margins, not simulator errors:
 
 `run_cosim.sh` first checks that `s100-bus-client-fpga/bootrom_image_pkg.vhdl` matches
 `bootrom/hexloader.asm` (`build_bootrom.py --check`) and generates the 8080 test program
-package (`tb/sio2_testprog_pkg.vhdl`, git-ignored), then runs the SIO-2 testbench with four
-configurations (`FAST`, `LOADER`, `REAL_BAUD`, `SIO_ONLY`) in BEHAV, STRUCT and TIMING.
+package (`tb/sio2_testprog_pkg.vhdl`, git-ignored), then runs the SIO-2 testbench with five
+configurations (`FAST`, `LOADER`, `REAL_BAUD`, `SIO_ONLY`, `PHANTOM`; the last one drives
+PHANTOM* and has a second memory card model, `models/s100_mem_card_model.vhdl`) in BEHAV, STRUCT and TIMING.
 Each run has its own watchdog and a coverage minimum; the verdict line is
 `SIO2 RESULT [CFG/STAGE]: PASS`. Models: `models/uart_terminal_model.vhdl` (terminal on
 the J5 pins), `models/cpu8080_model.vhdl` (testbench-only 8080 subset that executes the

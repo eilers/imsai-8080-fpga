@@ -16,6 +16,10 @@
 --             the hex loader and a loaded test program, terminal honours RTS
 --   REAL_BAUD SIO-2 only, BAUD_DIV 651 (9600 baud at 100 MHz), ADP_OE_N forced
 --   SIO_ONLY  SIO-2 only without RAM and boot ROM, BAUD_DIV 8
+--   PHANTOM   boot ROM with PHANTOM* drive (client RAM off) plus a second 64 KiB memory
+--             card (s100_mem_card_model) that honours PHANTOM*: only the ROM may answer
+--             0000h..00FFh while the overlay is active, the other card after OUT FDh, no
+--             contention, PHANTOM* released in reset / overlay off, IEEE 696 tPOV monitors
 -- Pass criterion: no failed check, no monitor error, all coverage minimums reached,
 -- "SIO2 RESULT [cfg/stage]: PASS".
 -------------------------------------------------------------------------------
@@ -30,6 +34,7 @@ use work.uart_model_pkg.all;
 use work.uart_term_pkg.all;
 use work.bootrom_image_pkg.all;
 use work.sio2_testprog_pkg.all;
+use work.s100_mem_card_pkg.all;
 
 entity tb_s100_sio2 is
   generic (
@@ -42,9 +47,11 @@ end entity tb_s100_sio2;
 
 architecture sim of tb_s100_sio2 is
 
-  function cfg_ram return boolean is begin return CFG /= "SIO_ONLY"; end function;
-  function cfg_rom return boolean is begin return CFG = "FAST" or CFG = "LOADER"; end function;
-  function cfg_drive return boolean is begin return CFG = "LOADER"; end function;
+  function cfg_ram return boolean is begin return CFG /= "SIO_ONLY" and CFG /= "PHANTOM"; end function;
+  function cfg_rom return boolean is begin return CFG = "FAST" or CFG = "LOADER" or CFG = "PHANTOM"; end function;
+  function cfg_drive return boolean is begin return CFG = "LOADER" or CFG = "PHANTOM"; end function;
+  function cfg_other return boolean is begin return CFG = "PHANTOM"; end function;
+  function cfg_serial return boolean is begin return CFG /= "LOADER" and CFG /= "PHANTOM"; end function;
   function cfg_cts return boolean is begin return CFG = "FAST" or CFG = "SIO_ONLY"; end function;
   function cfg_int return boolean is begin return CFG = "FAST"; end function;
   function cfg_force_adp return boolean is begin return CFG = "REAL_BAUD"; end function;
@@ -86,6 +93,20 @@ architecture sim of tb_s100_sio2 is
   begin
     if cfg_full then return 2; else return 1; end if;
   end function;
+
+  -- IEEE 696-1983 Table 8 / Fig. 15: PHANTOM* overlaps pDBIN and pWR* by at least tPOV.
+  constant T_IEEE_TPOV      : time := 30 ns;
+  -- Derived (not in the standard): shortest address-valid-to-strobe time with pSTVAL*
+  -- is tAST (70 ns) + tSTDB (20 ns) = 90 ns; minus tPOV leaves this budget for the
+  -- delay from a valid window address to PHANTOM* low at the bus.
+  constant T_PH_ASSERT_BUDGET : time := 90 ns - T_IEEE_TPOV;
+  -- ASSUMPTION: release (PHANTOM* high before a strobe outside the window) needs the same
+  -- 30 ns as the assertion; the standard gives no number for it.
+  constant T_PH_RELEASE_SETUP : time := T_IEEE_TPOV;
+  -- ASSUMPTION: after the end of reset or of the overlay the FPGA needs no more than this
+  -- (synchronizers, register, FET) before PHANTOM* must be released.
+  constant T_PH_SETTLE        : time := 300 ns;
+
   constant MODE_8N1  : std_logic_vector(7 downto 0) := x"4E";  -- x16, 8 bits, no parity, 1 stop
   constant CMD_RUN   : std_logic_vector(7 downto 0) := x"37";  -- TxEN DTR RxE ER RTS
   constant CMD_RUN_NER : std_logic_vector(7 downto 0) := x"27";  -- same without error reset
@@ -111,6 +132,8 @@ architecture sim of tb_s100_sio2 is
   signal tb_slave_clr_pull : std_logic := '0';
   signal tb_phantom_pull   : std_logic := '0';
   signal tb_deposit        : std_logic := '0';
+  signal ovl_exp           : boolean := true;
+  signal ovl_off_t         : time := 0 ns;
   signal poc_released      : boolean := false;
 
   -- J5 and the host side of the serial adapter
@@ -150,6 +173,38 @@ architecture sim of tb_s100_sio2 is
   signal max_di_valid_ns : time := 0 ns;
   signal max_di_rel_ns   : time := 0 ns;
 
+  signal oc_rd_ans, oc_rd_blk, oc_wr_ok, oc_wr_blk : natural := 0;
+  signal oc_bd_we        : std_logic := '0';
+  signal oc_bd_addr      : std_logic_vector(15 downto 0) := (others => '0');
+  signal oc_bd_data      : std_logic_vector(7 downto 0) := (others => '0');
+
+  signal ph_err_edge, ph_err_lvl, ph_err_stb, ph_err_hld : natural := 0;
+  signal ph_err_cnt      : natural;
+  signal di_x_err_cnt    : natural := 0;
+  signal rst_active      : boolean := false;
+  signal rst_t0          : time := 0 ns;
+  signal rst_end_t       : time := 0 ns;
+  signal max_ph_after_rst : time := 0 ns;
+  signal ph_fall_cnt     : natural := 0;
+  signal ph_fall_t       : time := 0 ns;
+  signal ph_rise_t       : time := 0 ns;
+  signal a_evt_t         : time := 0 ns;
+  signal cov_ph_stb_on   : natural := 0;
+  signal cov_ph_stb_off  : natural := 0;
+  signal cov_ph_stb_nw   : natural := 0;
+  signal cov_ph_rst_win  : natural := 0;
+  signal cov_ph_off_win  : natural := 0;
+  signal cov_ph_hold     : natural := 0;
+  signal min_ph_setup    : time := time'high;
+  signal min_ph_rel_setup : time := time'high;
+  signal max_ph_assert   : time := 0 ns;
+  signal max_ph_release  : time := 0 ns;
+  signal min_ph_hold     : time := time'high;
+  signal min_ph_edge_after : time := time'high;
+  signal pwr_fall_t      : time := 0 ns;
+  signal pwr_rise_t      : time := 0 ns;
+  signal max_ph_off_dly  : time := 0 ns;
+
   signal cov_sweep_early : natural := 0;
   signal cov_sweep_late  : natural := 0;
 
@@ -176,6 +231,20 @@ architecture sim of tb_s100_sio2 is
     end loop;
     return false;
   end function;
+
+  -- Content of the second memory card: default pattern, complement of the ROM image
+  -- under the ROM window (loaded through its back door), so that a second driver on DI
+  -- always disagrees with the ROM in every bit.
+  function oc_exp(addr : std_logic_vector(15 downto 0)) return std_logic_vector is
+  begin
+    if addr(15 downto 8) = x"00" then
+      return not BOOTROM_IMAGE(to_integer(unsigned(addr(7 downto 0))));
+    end if;
+    return mem_card_default(addr);
+  end function;
+
+  function t_min(x, y : time) return time is begin if x < y then return x; else return y; end if; end function;
+  function t_max(x, y : time) return time is begin if x > y then return x; else return y; end if; end function;
 
   function hex_nibble(c : character) return natural is
   begin
@@ -332,6 +401,17 @@ begin
     generic map (T_MWRT => T_MWRT_DLY)
     port map (pwr_n => pwr_n, sout => sout, deposit => tb_deposit, mwrt => mwrt);
 
+  gen_other : if cfg_other generate
+    u_other : entity work.s100_mem_card_model
+      port map (
+        a => a(15 downto 0), do_bus => do_bus, di_bus => di_bus,
+        pdbin => pdbin, mwrt => mwrt, smemr => smemr, phantom_n => phantom_n,
+        bd_we => oc_bd_we, bd_addr => oc_bd_addr, bd_data => oc_bd_data,
+        rd_answered => oc_rd_ans, rd_blocked => oc_rd_blk,
+        wr_stored => oc_wr_ok, wr_blocked => oc_wr_blk
+      );
+  end generate;
+
   reset_n     <= '0' when tb_reset_pull     = '1' else 'Z';
   slave_clr_n <= '0' when tb_slave_clr_pull = '1' else 'Z';
   phantom_n   <= '0' when tb_phantom_pull   = '1' else 'Z';
@@ -441,7 +521,7 @@ begin
         a8 := to_x01(a(7 downto 0));
         is_sio := to_x01(sinp) = '1' and a8(7 downto 1) = P_DATA(7 downto 1);
         is_rom := to_x01(smemr) = '1' and to_x01(a(15 downto 8)) = x"00";
-        is_mem := cfg_ram and to_x01(smemr) = '1' and
+        is_mem := (cfg_ram or cfg_other) and to_x01(smemr) = '1' and
                   not (tb_phantom_pull = '1' and not (cfg_rom and is_rom));
         if not is_weak_high(di_bus) then
           di_err_cnt <= di_err_cnt + 1;
@@ -514,6 +594,213 @@ begin
   end process;
 
   -----------------------------------------------------------------------------
+  -- PHANTOM* monitors (configurations with PHANTOM* drive). They watch the bus only:
+  -- the expected overlay state is rebuilt from RESET*/POC* and OUT FDh on the bus.
+  -----------------------------------------------------------------------------
+  ovl_track : process (reset_n, poc_n, pwr_n)
+  begin
+    if to_x01(reset_n) = '0' or to_x01(poc_n) = '0' then
+      ovl_exp <= true;
+    elsif rising_edge(pwr_n) and to_x01(sout) = '1' and to_x01(a(7 downto 0)) = P_ROM_OFF then
+      ovl_exp   <= false;
+      ovl_off_t <= now;
+    end if;
+  end process;
+
+  rst_track : process (reset_n, poc_n)
+  begin
+    if to_x01(reset_n) = '0' or to_x01(poc_n) = '0' then
+      if not rst_active then rst_t0 <= now; end if;
+      rst_active <= true;
+    else
+      if rst_active then rst_end_t <= now; end if;
+      rst_active <= false;
+    end if;
+  end process;
+
+  pwr_edge_mon : process (pwr_n)
+  begin
+    if falling_edge(pwr_n) then pwr_fall_t <= now; end if;
+    if rising_edge(pwr_n)  then pwr_rise_t <= now; end if;
+  end process;
+
+  ph_err_cnt <= ph_err_edge + ph_err_lvl + ph_err_stb + ph_err_hld;
+
+  -- Edge times of PHANTOM* and of the address bus, and edges that must not happen.
+  ph_edge_mon : process (phantom_n, a(15 downto 8))
+  begin
+    if a(15 downto 8)'event then
+      a_evt_t <= now;
+    end if;
+    if cfg_drive and falling_edge(phantom_n) then
+      ph_fall_t   <= now;
+      ph_fall_cnt <= ph_fall_cnt + 1;
+      if rst_active and now - rst_t0 > T_PH_SETTLE and now > 50 ns then
+        ph_err_edge <= ph_err_edge + 1;
+        assert false report "PHANTOM* asserted during RESET*/POC* (" & time'image(now - rst_t0) &
+                            " after reset start)" severity error;
+      elsif not ovl_exp then
+        ph_err_edge <= ph_err_edge + 1;
+        assert false report "PHANTOM* asserted while the boot overlay is disabled" severity error;
+      end if;
+    elsif cfg_drive and rising_edge(phantom_n) then
+      ph_rise_t <= now;
+    end if;
+  end process;
+
+  -- PHANTOM* must be high (released) in reset and while the overlay is disabled, also
+  -- when the address bus holds a window address.
+  ph_level_mon : process (clk_100mhz)
+  begin
+    if rising_edge(clk_100mhz) and not cfg_drive and now > 50 ns and tb_phantom_pull = '0' then
+      if to_x01(phantom_n) = '0' then
+        ph_err_lvl <= ph_err_lvl + 1;
+        assert false report "PHANTOM* is low although the PHANTOM* drive is off (ENABLE_BOOTROM=false or " &
+                            "BOOTROM_DRIVE_PHANTOM=false): the FPGA must leave the line released" severity error;
+      end if;
+    elsif rising_edge(clk_100mhz) and cfg_drive and now > 50 ns then
+      if rst_active and now - rst_t0 > T_PH_SETTLE then
+        if to_x01(phantom_n) = '0' then
+          ph_err_lvl <= ph_err_lvl + 1;
+          assert false report "PHANTOM* still low " & time'image(now - rst_t0) &
+                              " after RESET*/POC* went active" severity error;
+        elsif to_x01(a(15 downto 8)) = x"00" then
+          cov_ph_rst_win <= cov_ph_rst_win + 1;
+        end if;
+      elsif poc_released and not rst_active and not ovl_exp and now - ovl_off_t > T_PH_SETTLE then
+        if to_x01(phantom_n) = '0' then
+          ph_err_lvl <= ph_err_lvl + 1;
+          assert false report "PHANTOM* low " & time'image(now - ovl_off_t) &
+                              " after OUT FDh (overlay disabled)" severity error;
+        elsif to_x01(a(15 downto 8)) = x"00" then
+          cov_ph_off_win <= cov_ph_off_win + 1;
+        end if;
+      end if;
+    end if;
+  end process;
+
+  -- At every memory strobe (pDBIN rising with sMEMR, pWR* falling in a memory write cycle)
+  -- PHANTOM* must be in the state the overlay requires, and must have been stable for
+  -- tPOV (IEEE 696 Table 8 / Fig. 15: 30 ns before the strobe). Also the delay from the last
+  -- address change to the PHANTOM* edge is checked against the derived budget.
+  ph_strobe_mon : process
+    variable win     : boolean;
+    variable exp_low : boolean;
+    variable d       : time;
+  begin
+    wait until poc_released;
+    loop
+      wait until (rising_edge(pdbin) and to_x01(smemr) = '1') or
+                 (falling_edge(pwr_n) and to_x01(sout) = '0' and to_x01(sinp) = '0' and
+                  to_x01(smemr) = '0' and to_x01(sinta) = '0');
+      if cfg_drive and to_x01(phlda) = '0' then
+        win     := to_x01(a(15 downto 8)) = x"00";
+        exp_low := ovl_exp and win;
+        if (to_x01(phantom_n) = '0') /= exp_low then
+          ph_err_stb <= ph_err_stb + 1;
+          assert false report "PHANTOM* is " & std_logic'image(phantom_n) & " at a memory strobe, address " &
+                              to_hstring(a(15 downto 0)) & ", overlay " & boolean'image(ovl_exp) severity error;
+        elsif exp_low then
+          cov_ph_stb_on <= cov_ph_stb_on + 1;
+          d := now - ph_fall_t;
+          min_ph_setup <= t_min(min_ph_setup, d);
+          if d < T_IEEE_TPOV then
+            ph_err_stb <= ph_err_stb + 1;
+            assert false report "IEEE 696 tPOV: PHANTOM* low only " & time'image(d) &
+                                " before the strobe (minimum " & time'image(T_IEEE_TPOV) & ")" severity error;
+          end if;
+          if ph_fall_t >= rst_end_t and ph_fall_t - rst_end_t < 1 us and a_evt_t < rst_end_t then
+            max_ph_after_rst <= t_max(max_ph_after_rst, ph_fall_t - rst_end_t);
+          elsif ph_fall_t >= a_evt_t then
+            d := ph_fall_t - a_evt_t;
+            max_ph_assert <= t_max(max_ph_assert, d);
+            if d > T_PH_ASSERT_BUDGET then
+              ph_err_stb <= ph_err_stb + 1;
+              assert false report "PHANTOM* assertion " & time'image(d) & " after the address, budget " &
+                                  time'image(T_PH_ASSERT_BUDGET) severity error;
+            end if;
+          end if;
+        else
+          if win then cov_ph_stb_off <= cov_ph_stb_off + 1; else cov_ph_stb_nw <= cov_ph_stb_nw + 1; end if;
+          d := now - ph_rise_t;
+          min_ph_rel_setup <= t_min(min_ph_rel_setup, d);
+          if d < T_PH_RELEASE_SETUP then
+            ph_err_stb <= ph_err_stb + 1;
+            assert false report "PHANTOM* released only " & time'image(d) &
+                                " before the strobe (assumed minimum " & time'image(T_PH_RELEASE_SETUP) & ")"
+                                severity error;
+          end if;
+          if ovl_exp and ph_rise_t >= a_evt_t and ph_rise_t > 0 ns then
+            d := ph_rise_t - a_evt_t;
+            max_ph_release <= t_max(max_ph_release, d);
+            if d > T_PH_ASSERT_BUDGET then
+              ph_err_stb <= ph_err_stb + 1;
+              assert false report "PHANTOM* release " & time'image(d) & " after the address, budget " &
+                                  time'image(T_PH_ASSERT_BUDGET) severity error;
+            end if;
+          end if;
+        end if;
+      end if;
+    end loop;
+  end process;
+
+  -- IEEE 696 Fig. 15: an active PHANTOM* must also overlap the strobe by tPOV after its end,
+  -- so it must not be released within tPOV after the strobe ended. A new assertion for the
+  -- following cycle is not an overlap violation; its distance to the strobe end is only
+  -- recorded (min_ph_edge_after), because it follows the address hold of the master.
+  ph_hold_mon : process
+    variable d       : time;
+    variable t_end   : time;
+    variable was_low : boolean;
+  begin
+    wait until poc_released;
+    loop
+      wait until (falling_edge(pdbin) and to_x01(smemr) = '1') or
+                 (rising_edge(pwr_n) and to_x01(sout) = '0' and to_x01(sinp) = '0' and
+                  to_x01(smemr) = '0' and to_x01(sinta) = '0');
+      if cfg_drive and to_x01(phlda) = '0' then
+        t_end   := now;
+        was_low := to_x01(phantom_n) = '0';
+        wait for T_IEEE_TPOV;
+        cov_ph_hold <= cov_ph_hold + 1;
+        d := phantom_n'last_event;
+        if d < T_IEEE_TPOV then
+          min_ph_edge_after <= t_min(min_ph_edge_after, T_IEEE_TPOV - d);
+        end if;
+        if was_low and ph_rise_t > t_end and ph_rise_t < t_end + T_IEEE_TPOV then
+          min_ph_hold <= t_min(min_ph_hold, ph_rise_t - t_end);
+          ph_err_hld <= ph_err_hld + 1;
+          assert false report "IEEE 696 tPOV: PHANTOM* released " & time'image(ph_rise_t - t_end) &
+                              " after the strobe ended (minimum overlap " & time'image(T_IEEE_TPOV) & ")"
+                              severity error;
+        elsif was_low and ph_rise_t > t_end then
+          min_ph_hold <= t_min(min_ph_hold, ph_rise_t - t_end);
+        end if;
+      end if;
+    end loop;
+  end process;
+
+  -- Event-driven contention check on DI (the clocked check above can miss a few ns).
+  -- A 1 ps filter ignores delta cycles in which two drivers hand over in the same instant.
+  di_x_mon : process
+  begin
+    wait until poc_released;
+    loop
+      wait on di_bus;
+      if cfg_drive and has_x_or_u(di_bus) then
+        wait for 1 ps;
+        if has_x_or_u(di_bus) then
+          di_x_err_cnt <= di_x_err_cnt + 1;
+          assert false report "DI bus contention (two drivers): DI=" & to_string(di_bus) &
+                              " A=" & to_hstring(a(15 downto 0)) & " PHANTOM*=" & std_logic'image(phantom_n)
+                              severity error;
+        end if;
+      end if;
+    end loop;
+  end process;
+
+
+  -----------------------------------------------------------------------------
   -- Test sequence
   -----------------------------------------------------------------------------
   test_runner : process
@@ -528,6 +815,9 @@ begin
     variable ph_in_low0  : natural;
     variable sum         : natural;
     variable chv         : std_logic_vector(7 downto 0);
+    variable n_ans, n_blk, n_wo, n_wb, n_fall : natural;
+    variable lcg         : natural;
+    variable ad          : std_logic_vector(15 downto 0);
 
     procedure check(cond : boolean; msg : string) is
     begin
@@ -789,6 +1079,18 @@ begin
     report "=== Starting SIO-2 / boot ROM co-simulation [SIM_STAGE=" & SIM_STAGE & ", CFG=" & CFG & "] ===" severity note;
     term_cfg(8, PAR_NONE, 1);
 
+    if cfg_other then
+      for i in 0 to 255 loop
+        oc_bd_addr <= x"00" & std_logic_vector(to_unsigned(i, 8));
+        oc_bd_data <= oc_exp(x"00" & std_logic_vector(to_unsigned(i, 8)));
+        wait for 1 ns;
+        oc_bd_we <= '1';
+        wait for 1 ns;
+        oc_bd_we <= '0';
+        wait for 1 ns;
+      end loop;
+    end if;
+
     wait until to_x01(poc_n) = '1' and cosim_rsp.reset = '0' for 20 us;
     wait for 200 ns;
     poc_released <= true;
@@ -821,7 +1123,7 @@ begin
     ---------------------------------------------------------------------------
     -- Boot ROM and RAM regression
     ---------------------------------------------------------------------------
-    if cfg_rom and CFG /= "LOADER" then
+    if CFG = "FAST" then
       sc_fail := fail_cnt;
       ok := true;
       sum := 0;
@@ -893,9 +1195,188 @@ begin
     end if;
 
     ---------------------------------------------------------------------------
+    -- PHANTOM*: the boot ROM drives the bus line, a second memory card listens
+    ---------------------------------------------------------------------------
+    if cfg_other then
+      sc_fail := fail_cnt;
+
+      -- (a) overlay active after reset: only the ROM answers 0000h..00FFh
+      n_ans := oc_rd_ans; n_blk := oc_rd_blk;
+      ok := true;
+      for i in 0 to 255 loop
+        mem_rd(std_logic_vector(to_unsigned(i, 16)), rd);
+        if rd /= BOOTROM_IMAGE(i) and ok then
+          ok := false;
+          check(false, "P(a): window byte " & integer'image(i) & " is " & to_hstring(rd) &
+                ", expected ROM " & to_hstring(BOOTROM_IMAGE(i)));
+        end if;
+      end loop;
+      check(ok, "P(a): window read mismatch");
+      check(oc_rd_ans = n_ans, "P(a): the other card answered " & integer'image(oc_rd_ans - n_ans) &
+            " window read(s) while PHANTOM* should block it");
+      check(oc_rd_blk - n_blk = 256, "P(a): PHANTOM* must have blocked all 256 window reads of the other card, got " &
+            integer'image(oc_rd_blk - n_blk));
+      check(to_x01(phantom_n) = '0', "P(a): PHANTOM* must be low while the address is in the window");
+      io_in(x"00", rd);
+      check(rd = x"FF", "P(a): I/O read of port 00h (window address, PHANTOM* low) must not be answered, got " &
+            to_hstring(rd));
+
+      -- outside the window only the other card answers, PHANTOM* is released
+      n_ans := oc_rd_ans;
+      for i in 0 to 4 loop
+        case i is
+          when 0 => ad := x"0100";
+          when 1 => ad := x"0101";
+          when 2 => ad := x"0FFF";
+          when 3 => ad := x"8000";
+          when others => ad := x"FFFF";
+        end case;
+        mem_rd(ad, rd);
+        check(rd = oc_exp(ad), "P(a): other card at " & to_hstring(ad) & " gave " & to_hstring(rd) &
+              ", expected " & to_hstring(oc_exp(ad)));
+        check(to_x01(phantom_n) = '1', "P(a): PHANTOM* must be released for address " & to_hstring(ad));
+      end loop;
+      check(oc_rd_ans - n_ans = 5, "P(a): the other card must answer the 5 reads outside the window");
+
+      -- writes: the window write is blocked in the other card, the outside write is stored
+      n_wo := oc_wr_ok; n_wb := oc_wr_blk;
+      mem_wr(x"0020", x"99");
+      check(oc_wr_blk - n_wb = 1 and oc_wr_ok = n_wo,
+            "P(a): the other card must refuse the write at 0020h (PHANTOM*), blocked/stored " &
+            integer'image(oc_wr_blk - n_wb) & "/" & integer'image(oc_wr_ok - n_wo));
+      mem_wr(x"0100", x"3C");
+      mem_rd(x"0100", rd);
+      check(oc_wr_ok - n_wo = 1 and rd = x"3C", "P(a): the write outside the window must reach the other card, got " &
+            to_hstring(rd));
+
+      -- window edge and alternating window/non-window cycles, back to back and with gaps
+      bus_pair(CYC_MEM_READ, x"00FF", x"00", CYC_MEM_READ, x"0101", x"00", rd, rd2);
+      check(rd = BOOTROM_IMAGE(255) and rd2 = oc_exp(x"0101"),
+            "P(a) B2B 00FFh->0101h: got " & to_hstring(rd) & "/" & to_hstring(rd2));
+      bus_pair(CYC_MEM_READ, x"0101", x"00", CYC_MEM_READ, x"0000", x"00", rd, rd2);
+      check(rd = oc_exp(x"0101") and rd2 = BOOTROM_IMAGE(0),
+            "P(a) B2B 0101h->0000h: got " & to_hstring(rd) & "/" & to_hstring(rd2));
+      bus_pair(CYC_MEM_READ, x"0001", x"00", CYC_MEM_READ, x"0002", x"00", rd, rd2);
+      check(rd = BOOTROM_IMAGE(1) and rd2 = BOOTROM_IMAGE(2),
+            "P(a) B2B 0001h->0002h: got " & to_hstring(rd) & "/" & to_hstring(rd2));
+      lcg := 12345;
+      ok := true;
+      for i in 0 to 199 loop
+        lcg := (lcg * 25173 + 13849) mod 65536;
+        ad := std_logic_vector(to_unsigned(lcg, 16));
+        if i mod 2 = 0 then ad(15 downto 8) := x"00"; end if;
+        if ad = x"0100" then ad := x"0101"; end if;
+        mem_rd(ad, rd);
+        if ad(15 downto 8) = x"00" then
+          if rd /= BOOTROM_IMAGE(to_integer(unsigned(ad(7 downto 0)))) and ok then
+            ok := false;
+            check(false, "P(a) mixed reads: ROM expected at " & to_hstring(ad) & ", got " & to_hstring(rd));
+          end if;
+        elsif rd /= oc_exp(ad) and ok then
+          ok := false;
+          check(false, "P(a) mixed reads: other card expected at " & to_hstring(ad) & ", got " & to_hstring(rd));
+        end if;
+      end loop;
+      check(ok, "P(a) mixed reads");
+      check(oc_rd_ans - n_ans >= 100, "P(a) mixed reads: the other card must have answered the outside reads");
+
+      -- SLAVE_CLR* must not touch the overlay or the line
+      mem_rd(x"0030", rd);
+      pulse_slave_clr;
+      mem_rd(x"0030", rd2);
+      check(rd = BOOTROM_IMAGE(16#30#) and rd2 = BOOTROM_IMAGE(16#30#) and to_x01(phantom_n) = '0',
+            "P(a): SLAVE_CLR* must leave the overlay and PHANTOM* unchanged");
+
+      -- (b) OUT FDh with a window-aliased address (00FDh): PHANTOM* must be released
+      -- while the address stays in the window, during the pWR* pulse of that cycle
+      mem_rd(x"0000", rd);
+      check(to_x01(phantom_n) = '0', "P(b): prepare: PHANTOM* low before OUT FDh");
+      n_fall := ph_fall_cnt;
+      bus_cycle(CYC_IO_WRITE, x"00FD", x"00", rd);
+      check(to_x01(phantom_n) = '1', "P(b): PHANTOM* must be released after OUT FDh");
+      check(to_x01(a(15 downto 8)) = x"00", "P(b): prepare: address bus still holds a window address");
+      check(ph_rise_t >= pwr_fall_t and ph_rise_t <= pwr_rise_t,
+            "P(b): PHANTOM* must rise inside the pWR* pulse of OUT FDh (pWR* " & time'image(pwr_fall_t) &
+            ".." & time'image(pwr_rise_t) & ", rise " & time'image(ph_rise_t) & ")");
+      if ph_rise_t >= pwr_fall_t then
+        max_ph_off_dly <= t_max(max_ph_off_dly, ph_rise_t - pwr_fall_t);
+        check(ph_rise_t - pwr_fall_t <= T_PH_SETTLE,
+              "P(b): PHANTOM* release " & time'image(ph_rise_t - pwr_fall_t) & " after pWR* falling, limit " &
+              time'image(T_PH_SETTLE));
+      end if;
+      wait for 3 us;
+      check(ph_fall_cnt = n_fall and to_x01(phantom_n) = '1',
+            "P(d): PHANTOM* must stay released with a window address on the bus while the overlay is off");
+
+      -- after the overlay: the other card answers 0000h..00FFh, ROM silent, writes land
+      n_ans := oc_rd_ans; n_blk := oc_rd_blk;
+      ok := true;
+      for i in 0 to 255 loop
+        mem_rd(std_logic_vector(to_unsigned(i, 16)), rd);
+        if rd /= oc_exp(std_logic_vector(to_unsigned(i, 16))) and ok then
+          ok := false;
+          check(false, "P(b): after OUT FDh window byte " & integer'image(i) & " is " & to_hstring(rd) &
+                ", expected other card " & to_hstring(oc_exp(std_logic_vector(to_unsigned(i, 16)))));
+        end if;
+      end loop;
+      check(ok, "P(b): window read mismatch after OUT FDh");
+      check(oc_rd_ans - n_ans = 256 and oc_rd_blk = n_blk,
+            "P(b): the other card must answer all 256 window reads, answered " & integer'image(oc_rd_ans - n_ans));
+      check(ph_fall_cnt = n_fall, "P(b)/(d): PHANTOM* asserted again while the overlay is off");
+      n_wo := oc_wr_ok;
+      mem_wr(x"0020", x"99");
+      mem_rd(x"0020", rd);
+      check(oc_wr_ok - n_wo = 1 and rd = x"99", "P(b): write at 0020h must reach the other card now, got " &
+            to_hstring(rd));
+      bus_pair(CYC_MEM_READ, x"00FF", x"00", CYC_MEM_READ, x"0101", x"00", rd, rd2);
+      check(rd = oc_exp(x"00FF") and rd2 = oc_exp(x"0101"),
+            "P(b) B2B 00FFh->0101h: got " & to_hstring(rd) & "/" & to_hstring(rd2));
+
+      -- SLAVE_CLR* does not switch the overlay on again
+      pulse_slave_clr;
+      mem_rd(x"0030", rd);
+      check(rd = oc_exp(x"0030") and to_x01(phantom_n) = '1',
+            "P(b): SLAVE_CLR* must not switch the overlay on, got " & to_hstring(rd));
+
+      -- (d) RESET*: the overlay is on again, PHANTOM* is low for a window address and must
+      -- be released for the whole reset even though the address bus still holds 0000h..
+      pulse_reset;
+      n_ans := oc_rd_ans;
+      mem_rd(x"0000", rd);
+      check(rd = BOOTROM_IMAGE(0) and to_x01(phantom_n) = '0',
+            "P(d): RESET* must switch the overlay on again, got " & to_hstring(rd));
+      check(oc_rd_ans = n_ans, "P(d): the other card answered a window read after the reset");
+      n_fall := ph_fall_cnt;
+      tb_reset_pull <= '1';
+      wait for 1 us;
+      check(to_x01(a(15 downto 8)) = x"00", "P(d): prepare: window address during RESET*");
+      check(to_x01(phantom_n) = '1', "P(d): PHANTOM* must be released during RESET*");
+      wait for 1 us;
+      check(to_x01(phantom_n) = '1', "P(d): PHANTOM* must stay released while RESET* is held");
+      tb_reset_pull <= '0';
+      wait until cosim_rsp.reset = '0' and to_x01(poc_n) = '1' for 20 us;
+      wait for 500 ns;
+      mem_rd(x"0020", rd);
+      check(rd = BOOTROM_IMAGE(16#20#) and to_x01(phantom_n) = '0',
+            "P(d): the overlay must work again after RESET*, got " & to_hstring(rd));
+
+      -- an ordinary OUT FDh (A = FDFDh) ends the overlay as well
+      io_out(P_ROM_OFF, x"00");
+      mem_rd(x"0020", rd);
+      check(rd = x"99" and to_x01(phantom_n) = '1',
+            "P(b): OUT FDh (A=FDFDh) must end the overlay, other card holds 99h at 0020h, got " & to_hstring(rd));
+
+      -- (c) no contention anywhere in this scenario (monitors count, see summary)
+      check(di_x_err_cnt = 0 and cont_err_cnt = 0 and ph_err_cnt = 0,
+            "P(c): bus monitor errors during the PHANTOM* scenario (di_x=" & integer'image(di_x_err_cnt) &
+            ", cont=" & integer'image(cont_err_cnt) & ", phantom=" & integer'image(ph_err_cnt) & ")");
+      end_scenario("P: PHANTOM* drive with a second memory card (overlay, OUT FDh, reset, contention, tPOV)", sc_fail);
+    end if;
+
+    ---------------------------------------------------------------------------
     -- Register level and serial tests (FAST, REAL_BAUD, SIO_ONLY, LOADER init check)
     ---------------------------------------------------------------------------
-    if CFG /= "LOADER" then
+    if cfg_serial then
       sc_fail := fail_cnt;
       io_in(P_CTL, st);
       check(st = x"85", "S2: status after reset must be 85h (TxRDY, TxEMPTY, DSR), got " & to_hstring(st));
@@ -1613,7 +2094,7 @@ begin
       report "PHANTOM* drive error: in-window low=" & integer'image(cov_ph_in_low) &
              ", out-of-window low=" & integer'image(cov_ph_out_low) severity error;
     end if;
-    mon_total := cont_err_cnt + di_err_cnt + exp_err_cnt;
+    mon_total := cont_err_cnt + di_err_cnt + exp_err_cnt + ph_err_cnt + di_x_err_cnt;
     cov_check("contention (sampled cycles x 100 / elapsed cycles)", cov_cont_cycles * 100,
               75 * (now / CLK_PERIOD));
     if CFG = "FAST" then
@@ -1635,6 +2116,25 @@ begin
       cov_check("PHANTOM* low in window", cov_ph_in_low, 100);
       cov_check("terminal frames received", term.frames_seen, 10);
       cov_check("8080 instructions executed", cpu_instr, 1000);
+      cov_check("PHANTOM* checks at window strobes (overlay on)", cov_ph_stb_on, 5000);
+      cov_check("PHANTOM* checks at window strobes (overlay off)", cov_ph_stb_off, 1);
+      cov_check("PHANTOM* checks at strobes outside the window", cov_ph_stb_nw, 1500);
+      cov_check("PHANTOM* hold checks after the strobe", cov_ph_hold, 10000);
+    elsif CFG = "PHANTOM" then
+      cov_check("DI valid", cov_di_valid, 500);
+      cov_check("DI release", cov_di_release, 500);
+      cov_check("window (0000h..00FFh) reads seen on the bus", cov_win_rd, 400);
+      cov_check("PHANTOM* low in window", cov_ph_in_low, 250);
+      cov_check("PHANTOM* checks at window strobes (overlay on)", cov_ph_stb_on, 300);
+      cov_check("PHANTOM* checks at window strobes (overlay off)", cov_ph_stb_off, 200);
+      cov_check("PHANTOM* checks at strobes outside the window", cov_ph_stb_nw, 80);
+      cov_check("PHANTOM* hold checks after the strobe", cov_ph_hold, 600);
+      cov_check("PHANTOM* low-level samples with a window address in RESET*", cov_ph_rst_win, 500);
+      cov_check("PHANTOM* low-level samples with a window address, overlay off", cov_ph_off_win, 20000);
+      cov_check("other card: reads blocked by PHANTOM*", oc_rd_blk, 300);
+      cov_check("other card: reads answered", oc_rd_ans, 300);
+      cov_check("other card: writes blocked by PHANTOM*", oc_wr_blk, 1);
+      cov_check("other card: writes stored", oc_wr_ok, 2);
     elsif CFG = "REAL_BAUD" then
       cov_check("DI valid", cov_di_valid, 10);
       cov_check("SIO IN cycles seen on the bus", cov_sio_in, 10);
@@ -1660,6 +2160,22 @@ begin
            ", exp_checks=" & integer'image(cov_exp_chk) &
            ", cpu_instr=" & integer'image(cpu_instr) severity note;
     report "  Timing: max_di_valid=" & time'image(max_di_valid_ns) & ", max_di_rel=" & time'image(max_di_rel_ns) severity note;
+    if cfg_drive then
+      report "  PHANTOM*: strobes on/off/outside=" & integer'image(cov_ph_stb_on) & "/" &
+             integer'image(cov_ph_stb_off) & "/" & integer'image(cov_ph_stb_nw) &
+             ", min_setup=" & time'image(min_ph_setup) & ", min_release_setup=" & time'image(min_ph_rel_setup) &
+             ", min_release_after_strobe=" & time'image(min_ph_hold) &
+             ", min_edge_after_strobe=" & time'image(min_ph_edge_after) &
+             ", max_assert_delay=" & time'image(max_ph_assert) & ", max_release_delay=" & time'image(max_ph_release) &
+             ", max_off_delay=" & time'image(max_ph_off_dly) &
+             ", max_assert_after_reset=" & time'image(max_ph_after_rst) &
+             ", rst_win=" & integer'image(cov_ph_rst_win) & ", off_win=" & integer'image(cov_ph_off_win) &
+             ", errors=" & integer'image(ph_err_cnt) & ", di_x=" & integer'image(di_x_err_cnt) severity note;
+    end if;
+    if cfg_other then
+      report "  Other card: answered=" & integer'image(oc_rd_ans) & ", blocked=" & integer'image(oc_rd_blk) &
+             ", writes stored/blocked=" & integer'image(oc_wr_ok) & "/" & integer'image(oc_wr_blk) severity note;
+    end if;
     if fail_cnt = 0 and mon_total = 0 and cov_fail = 0 then
       report "SIO2 RESULT [" & CFG & "/" & SIM_STAGE & "]: PASS" severity note;
     else

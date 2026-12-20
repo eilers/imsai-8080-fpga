@@ -121,6 +121,7 @@ nvc --std=2008 --work="$WORK_DIR" -a \
   sim/models/s100_backplane.vhdl \
   sim/models/cpa_mwrt.vhdl \
   sim/models/s100_ext_devices.vhdl \
+  sim/models/s100_mem_card_model.vhdl \
   sim/models/uart_terminal_model.vhdl \
   sim/models/s100_boards_behav.vhdl \
   sim/board_gen/master_board_struct.vhdl \
@@ -206,6 +207,7 @@ run_sio2() {
   local g
   for g in "$@"; do gens+=("-g$g"); done
   RUN_COUNT=$((RUN_COUNT + 1))
+  GATE_COUNT=$((GATE_COUNT + 1))
   local LOG; LOG="$(mktemp -t "cosim_sio2.XXXXXX")"
   if ! nvc --std=2008 --work="$WORK_DIR" -e "${gens[@]}" tb_s100_sio2 >"$LOG" 2>&1; then
     cat "$LOG"; rm -f "$LOG"
@@ -226,7 +228,7 @@ run_sio2() {
     if [[ $VERBOSE -eq 1 ]]; then
       cat "$LOG"
     else
-      grep -E "Checks passed|Coverage:|Timing:" "$LOG" | sed 's/^.*Note: [0-9a-z+]*: /      /' | head -3
+      grep -E "Checks passed|Coverage:|Timing:|PHANTOM\*:|Other card:" "$LOG" | sed 's/^.*Note: [0-9a-z+]*: /      /' | head -5
     fi
     echo ">>> $label: PASS"
   else
@@ -240,7 +242,7 @@ run_sio2() {
 run_sio2_set() {
   local st="$1"; shift
   local cfg
-  for cfg in FAST LOADER REAL_BAUD SIO_ONLY; do
+  for cfg in FAST LOADER REAL_BAUD SIO_ONLY PHANTOM; do
     run_sio2 "SIO2 $cfg $st${*:+ $*}" "$st" "$cfg" "$@"
   done
 }
@@ -266,6 +268,8 @@ for st in "${STAGES[@]}"; do
     done
     for corner in MIN MAX SETUP_WC; do
       run_sio2 "SIO2 FAST TIMING $corner phase=3000ps" TIMING FAST CORNER="$corner" CLIENT_PHASE_PS=3000
+      run_sio2 "SIO2 PHANTOM TIMING $corner phase=3000ps" TIMING PHANTOM CORNER="$corner" CLIENT_PHASE_PS=3000
+      run_sio2 "SIO2 LOADER TIMING $corner phase=3000ps" TIMING LOADER CORNER="$corner" CLIENT_PHASE_PS=3000
     done
     # Known findings: stress corner with independent strobe/data chip skew, and
     # the CP-A MWRT delay at its min/max instead of the 40 ns assumption.
