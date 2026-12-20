@@ -16,9 +16,11 @@
 --       falling PHI edge. If either is low the cycle continues with TW.
 --   TW  wait state, PWAIT high, RDY/XRDY sampled again every TW
 --   T3  write: pWR* low, write data on DO (already valid since T2); pWR*
---       ends 60 ns before the end of T3 so address, status and data are
---       still valid when the MWRT pulse that the CP-A forms from pWR*
---       (about 40 ns later) ends;
+--       ends HOLD_NS (110 ns) before the end of T3, so address, status and
+--       data stay valid for 110 ns after the rising edge of pWR*
+--       (IEEE 696-1983 tWRASD = 0.2 tCY = 100 ns minimum) and still
+--       outlast the MWRT pulse that the CP-A forms from pWR*
+--       (34..65 ns later);
 --       read: data sampled at the falling PHI edge, pDBIN high until the
 --       end of T3. cyc_ack is pulsed at the falling PHI edge of T3.
 --
@@ -83,11 +85,19 @@ end entity s100_master;
 architecture rtl of s100_master is
 
   constant PHI_DIV   : positive := CLK_HZ / PHI_HZ;
-  -- pWR* is released HOLD_NS before the end of T3. The CP-A front panel
-  -- ends MWRT about 40 ns after pWR* (U15, U25, U24; estimate, not
-  -- measured), and memory needs address and data a little after MWRT.
-  -- Rounded up to whole clk cycles (6 at 100 MHz).
-  constant HOLD_NS   : positive := 60;
+  -- pWR* is released HOLD_NS before the end of T3; address, status and data
+  -- change one clk cycle after the rising PHI edge, so HOLD_NS is also the
+  -- hold time after the rising edge of pWR*.
+  --   * IEEE 696-1983 Table 8 tWRASD = 0.2 tCY = 100 ns minimum, every write.
+  --   * CP-A: MWRT ends 12..65 ns after pWR* (calculated, SN7400 + N8T97);
+  --     the memory needs address and data a little after MWRT.
+  --   * 110 ns = 100 ns + one clk cycle (10 ns at 100 MHz): the hold is
+  --     quantized to whole clk cycles, and the board paths of the strobe and
+  --     the address/data lines differ by a few ns (sim/docs/timing-sources.md).
+  --   * Costs pWR* width: it is low for 500 ns - HOLD_NS = 390 ns, below the
+  --     IEEE 696 tWR minimum of 0.9 tCY = 450 ns (see sim/README.md).
+  -- Rounded up to whole clk cycles (11 at 100 MHz).
+  constant HOLD_NS   : positive := 110;
   constant HOLD_CLKS : positive := (HOLD_NS * (CLK_HZ / 1_000_000) + 999) / 1000;
   constant CLOCK_DIV : positive := CLK_HZ / CLOCK_HZ;
 

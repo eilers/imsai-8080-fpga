@@ -17,7 +17,8 @@
 -- low, and the cycles must resume after HOLD* is released.
 -- Write hold: after every rising edge of pWR*, address, status and data
 -- must stay unchanged (and the bus must not be handed over) for at least
--- 50 ns, because the CP-A front panel ends MWRT about 40 ns after pWR*.
+-- 100 ns (IEEE 696-1983 tWRASD = 0.2 tCY); the CP-A front panel ends MWRT
+-- 12..65 ns after pWR*.
 --
 -- Run with simulate.sh. The bench ends with "ALL OK" or stops with a failure.
 -------------------------------------------------------------------------------
@@ -43,7 +44,7 @@ architecture sim of tb_s100_master is
   signal hold_n   : std_logic := '1';
   signal pwr_hold_checks : natural := 0;
 
-  constant T_PWR_HOLD     : time := 50 ns;    -- MWRT delay of the CP-A (40 ns) + 10 ns
+  constant T_PWR_HOLD     : time := 100 ns;   -- IEEE 696-1983 tWRASD = 0.2 tCY (Table 8); CP-A MWRT ends 12..65 ns after pWR*
   constant T_HOLD_ACK_MAX : time := 1550 ns;  -- one bus cycle (3 x 500 ns) + synchronizer
 
   -- what the checker process expects while a cycle is running
@@ -95,7 +96,8 @@ begin
   end process;
 
   -- After pWR* rises, nothing that a memory latches on the trailing edge of
-  -- MWRT may change for T_PWR_HOLD.
+  -- MWRT may change for T_PWR_HOLD (IEEE 696 tWRASD, 100 ns; the master's
+  -- HOLD_NS is 110 ns).
   pwr_hold_chk : process
     variable t_rise : time;
   begin
@@ -105,7 +107,7 @@ begin
             bus_out.bus_enable, bus_out.do_enable for T_PWR_HOLD;
     assert now - t_rise >= T_PWR_HOLD
       report "address/data/bus changed only " & time'image(now - t_rise) &
-             " after pWR* rose (CP-A MWRT ends about 40 ns after pWR*)" severity failure;
+             " after pWR* rose (IEEE 696 tWRASD; CP-A MWRT ends 12..65 ns after pWR*)" severity failure;
     pwr_hold_checks <= pwr_hold_checks + 1;
   end process;
 
