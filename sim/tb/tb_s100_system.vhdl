@@ -70,11 +70,11 @@ architecture sim of tb_s100_system is
   -- Address and data must stay valid this long after MWRT falls (memory
   -- boards that latch on the trailing edge of MWRT).
   constant T_MEM_HOLD : time := 10 ns;
-  -- Address/data hold after the end of pWR*: IEEE 696 tDH = 0.2 tcy = 100 ns
-  -- (s100-bus-client/docs/port-plan.md section 8.1, table "Haltezeit Adresse,
-  -- Status, Daten"; the table gives it for the hand-over, applying it to every
-  -- write is this testbench's reading). Measured in every run and reported;
-  -- it only gates the verdict with STRICT_HOLD.
+  -- Address/status/DO hold after the rising edge of pWR*: ANSI/IEEE Std 696-1983
+  -- Table 8 (p. 36) & sec. 2.7.5.2 (p. 25) define tWRASD = 0.2 tCY = 100 ns min
+  -- for EVERY write cycle (Table 9 tDH = 0.2 tCY = 100 ns is the separate bus
+  -- hand-over hold to CDSB* rising; see sim/docs/timing-sources.md section 3).
+  -- Measured in every run and reported; it only gates the verdict with STRICT_HOLD.
   constant T_MEM_HOLD_IEEE : time := 100 ns;
   -- IEEE 696 address stability before pSTVAL* low (tAST) and pSTVAL* low to
   -- pDBIN high (tSTDB), port-plan.md section 8.1. They are checked for master

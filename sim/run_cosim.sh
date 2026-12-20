@@ -201,7 +201,7 @@ for st in "${STAGES[@]}"; do
     # the CP-A MWRT delay at its min/max instead of the 40 ns assumption.
     run_one "TIMING HOLD_WC (strobe path late, data path early)" TIMING finding CORNER=HOLD_WC
     for corner in MIN MAX HOLD_WC SETUP_WC; do
-      run_one "TIMING $corner CPA_MODE=CORNER (CP-A 15..60 ns)" TIMING finding CORNER="$corner" CPA_MODE=CORNER
+      run_one "TIMING $corner CPA_MODE=CORNER (CP-A 12..65 ns)" TIMING finding CORNER="$corner" CPA_MODE=CORNER
     done
   fi
 done
@@ -223,7 +223,7 @@ if [[ -s "$TELEMETRY_FILE" ]]; then
       upd("min_dma_ad_margin", "min", $1, $2); upd("b2b_ad_margin", "min", $1, $2)
       upd("min_fd_turnaround", "min", $1, $2); upd("min_status_hold", "min", $1, $2)
       upd("min_ast", "min", $1, $2); upd("min_stdb", "min", $1, $2); upd("min_hold_after_pwr", "min", $1, $2) }
-    END { printf "  (%d TIMING runs; IEEE 696 tDH 100 ns after pWR* violated in %d of them, not gating without --strict)\n", n_runs, tdh_runs
+    END { printf "  (%d TIMING runs; IEEE 696 tWRASD 100 ns after pWR* violated in %d of them, not gating without --strict)\n", n_runs, tdh_runs
           n = split("max_di_valid max_di_rel min_addr_setup_before_psync_fall max_mwrt_hold min_dma_ad_margin b2b_ad_margin min_fd_turnaround min_status_hold min_ast min_stdb min_hold_after_pwr", k, " ")
           for (i = 1; i <= n; i++) if (k[i] in best) printf "  %-36s %9.3f   (%s)\n", k[i], best[k[i]], who[k[i]] }
   ' "$TELEMETRY_FILE"

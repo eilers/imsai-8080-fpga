@@ -20,14 +20,19 @@
 -- data, early strobes, short MWRT). The CP-A chain only follows the corner
 -- when the testbench is run with CPA_MODE => "CORNER".
 --
--- Sources (all for the supply and temperature range named in the comments;
--- typ values are 25 C data sheet values):
---   74LVC245A  TI SN74LVC245A SCAS218Y, 3.3 V +-0.3 V, -40..85 C
---   74ACT245   onsemi 74AC245/74ACT245, ACT table, 5 V +-0.5 V, -40..85 C;
---              the larger of the tPLH/tPHL (resp. tPZH/tPZL, tPHZ/tPLZ)
---              limits is used because the models have one delay per kind
---   74HCT04/32/02  TI SN74HCT04/32/02, 4.5 V, -40..85 C. The data sheets give
---              no minimum, so min is a placeholder.
+-- Sources (see sim/docs/timing-sources.md for full table, URLs, conditions):
+--   74LVC245A      TI SN74LVC245A SCAS218X, 3.3 V +-0.3 V, -40..85 C, CL=50 pF
+--   74ACT245       TI SN74ACT245 SCAS452H & onsemi 74ACT245/D (identical limits),
+--                  5 V +-0.5 V, -40..85 C, CL=50 pF; envelope across H/L edges
+--   74HCT04/32/02  TI SN74HCT04/32/02 (SCLS042F/064G/065G), 4.5 V, -40..85 C,
+--                  CL=50 pF (Nexperia 74HC_HCT* matches max). No min specified.
+--   TN0702N3-G     Microchip DS20005941A, TA=25 C, VDD=20 V, ID=0.5 A, RGEN=25 R.
+--                  Only max switching times specified (td(ON)=20, td(OFF)=30,
+--                  tr=20, tf=20 ns); no min/typ; RC pull-up not modeled here.
+--   CP-A MWRT      4-stage chain from imsai_cp-a.kicad_sch & IMSAI CP-A Rev 4
+--                  manual: U25A/B/C (SN7400, TI SDLS025D) + U24 (N8T97, Signetics
+--                  1977 / Philips 1984). Parastream ECO 24-0001 variant (SN74LS00)
+--                  is provided as CPA_MWRT_ECO_LS.
 -------------------------------------------------------------------------------
 package s100_timing_pkg is
 
@@ -43,30 +48,38 @@ package s100_timing_pkg is
   function to_corner(s : string) return corner_t;
   function pick(c : corner_t; r : role_t; d : mmm_t) return time;
 
+  -- datasheet (mn/tp/mx: TI SCAS218X)
   constant LVC245A_TPD  : mmm_t := (mn => 1.5 ns, tp => 3.8 ns,  mx => 6.3 ns);
   constant LVC245A_TEN  : mmm_t := (mn => 1.5 ns, tp => 4.4 ns,  mx => 8.5 ns);
   constant LVC245A_TDIS : mmm_t := (mn => 1.7 ns, tp => 4.1 ns,  mx => 7.5 ns);
 
+  -- datasheet (mn/tp/mx: TI SCAS452H & onsemi 74ACT245/D)
   constant ACT245_TPD   : mmm_t := (mn => 1.0 ns, tp => 4.0 ns,  mx => 9.0 ns);
   constant ACT245_TEN   : mmm_t := (mn => 1.5 ns, tp => 5.5 ns,  mx => 12.0 ns);
   constant ACT245_TDIS  : mmm_t := (mn => 1.0 ns, tp => 5.5 ns,  mx => 11.0 ns);
 
+  -- mn: placeholder (not in datasheet); tp/mx: datasheet (TI SCLS042F/064G/065G)
   constant HCT04_TPD    : mmm_t := (mn => 1.0 ns, tp => 14.0 ns, mx => 25.0 ns);
   constant HCT32_TPD    : mmm_t := (mn => 1.0 ns, tp => 15.0 ns, mx => 30.0 ns);
   constant HCT02_TPD    : mmm_t := (mn => 1.0 ns, tp => 11.0 ns, mx => 25.0 ns);
 
-  -- ASSUMPTION, not a data sheet value: TN0702N3-G switching times were not
-  -- available; the earlier single value of 10 ns is kept as typ.
-  constant FET_TPD      : mmm_t := (mn => 3.0 ns, tp => 10.0 ns, mx => 20.0 ns);
+  -- mn/tp: placeholder (not in datasheet); mx: datasheet td(OFF) max (Microchip
+  -- DS20005941A; note td(OFF)+tf = 50 ns max and RC pull-up is extra).
+  constant FET_TPD      : mmm_t := (mn => 3.0 ns, tp => 10.0 ns, mx => 30.0 ns);
 
-  -- ASSUMPTION, not measured: CP-A chain pWR* -> MWRT (74LS04, 74LS00 x2,
-  -- 8T97/74LS367). typ 40 ns is the project assumption. The min is a
-  -- placeholder; the max of 60 ns is the upper end of the 45..60 ns range the
-  -- timing review derived from 74LS data sheet maxima for three stages.
-  constant CPA_MWRT     : mmm_t := (mn => 15.0 ns, tp => 40.0 ns, mx => 60.0 ns);
-  -- Value used in every corner unless CPA_MODE => "CORNER" (project decision:
-  -- the 40 ns assumption stays until it is measured).
-  constant CPA_ASSUMED  : time  := 40 ns;
+  -- CP-A chain pWR* rising -> MWRT falling (hold-critical):
+  --   U25A (tPHL) + U25B (tPLH) + U25C (tPHL) + U24 (tPHL)
+  -- Variant A (imsai_cp-a.kicad_sch & original CP-A Rev 4: 3x SN7400 + N8T97):
+  --   mn: placeholder 3x3 ns + datasheet 3 ns (8T97) = 12 ns
+  --   tp: datasheet 7 + 11 + 7 + 9 = 34 ns
+  --   mx: datasheet 15 + 22 + 15 + 13 = 65 ns (rising edge pWR* fall->MWRT rise: 71 ns)
+  constant CPA_MWRT        : mmm_t := (mn => 12.0 ns, tp => 34.0 ns, mx => 65.0 ns);
+  -- Variant B (Parastream ECO 24-0001: 3x SN74LS00 + N8T97):
+  --   mn: placeholder 3x3 ns + datasheet 3 ns = 12 ns; tp: datasheet 10+9+10+9 = 38 ns;
+  --   mx: datasheet 15+15+15+13 = 58 ns
+  constant CPA_MWRT_ECO_LS : mmm_t := (mn => 12.0 ns, tp => 38.0 ns, mx => 58.0 ns);
+  -- placeholder (project assumption): used unless CPA_MODE => "CORNER" until measured.
+  constant CPA_ASSUMED     : time  := 40 ns;
 
 end package s100_timing_pkg;
 

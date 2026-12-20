@@ -12,8 +12,9 @@
 --      Source tied to 0 V, Gate driven active-high by f_dsb_drv / f_cdsb_drv
 --      (with 10 kOhm pull-down R11/R12), Drain on ADSB*/SDSB*/DODSB*/CDSB*.
 --
--- Stage c timing placeholders (NOT verified against hardware measurements):
---   TN0702N3-G switch delay: see FET_TPD in s100_timing_pkg (assumption).
+-- Stage c timing (NOT verified against hardware measurements):
+--   TN0702N3-G switch delay: see FET_TPD in s100_timing_pkg (mx = 30 ns td(OFF)
+--   from Microchip DS20005941A; mn/tp placeholders; RC pull-up not modeled).
 -------------------------------------------------------------------------------
 library ieee;
 use ieee.std_logic_1164.all;

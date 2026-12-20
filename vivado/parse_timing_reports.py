@@ -48,14 +48,20 @@ from typing import Dict, List, Optional, Tuple
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUT = REPO_ROOT / "sim" / "models" / "fpga_pad_delays_pkg.vhdl"
 
-# Placeholder assumptions, ns. Not measurements.
-#   IBUF: 1.0 / 3.0 / 5.0   input buffer plus routing, the 3..5 ns estimate of
-#                           s100-bus-client/docs/port-plan.md section 8.3
-#   OBUF: 1.5 / 2.93 / 3.90 LVCMOS33 output buffer, 2.93 ns fast/12 mA and
-#                           3.90 ns slow/8 mA (DS181 v1.22 table 17, port-plan.md 8.2)
+# Datasheet max + placeholder min/typ (ns) for XC7A15T-1CSG324C (TE0725-04-21C-1-A),
+# AMD/Xilinx DS181 v1.27.1 (Jul 2024), Table 17 (speed grade -1, VCCINT=1.0 V):
+#   IBUF: mx = 1.41 ns datasheet (TIOPI, LVCMOS33, cell only - no fabric routing);
+#         mn = 0.50 ns, tp = 1.00 ns placeholders (DS181 gives slow-corner max only)
+#   OBUF: mx = 3.90 ns datasheet (TIOOP LVCMOS33_S8; conservatively covers Vivado
+#         default LVCMOS33_S12 = 3.46 ns); tp = 2.93 ns datasheet (TIOOP LVCMOS33_F12);
+#         mn = 1.50 ns placeholder (DS181 gives slow-corner max only)
 PLACEHOLDER = {
-    "IBUF": (1.0, 3.0, 5.0),
-    "OBUF": (1.5, 2.93, 3.90),
+    "IBUF": (0.50, 1.00, 1.41),
+    "OBUF": (1.50, 2.93, 3.90),
+}
+PLACEHOLDER_COMMENTS = {
+    "IBUF": "mn/tp: placeholder; mx: datasheet (DS181 v1.27.1 T17 TIOPI, cell only)",
+    "OBUF": "mn: placeholder; tp/mx: datasheet (DS181 v1.27.1 T17 TIOOP F12/S8)",
 }
 
 
@@ -165,7 +171,11 @@ def ns(v: float) -> str:
     return f"{v:.3f} ns"
 
 
-def render(values: Dict[str, Dict[str, Tuple[float, float, float]]], source: str) -> str:
+def render(
+    values: Dict[str, Dict[str, Tuple[float, float, float]]],
+    source: str,
+    comments: Optional[Dict[str, str]] = None,
+) -> str:
     out: List[str] = []
     w = out.append
     w("-" * 79)
@@ -176,8 +186,9 @@ def render(values: Dict[str, Dict[str, Tuple[float, float, float]]], source: str
     w(f"-- Source:    {source}")
     w("--")
     w("-- IBUF = pad to fabric, OBUF = fabric to pad. They are applied once per")
-    w("-- FPGA pin by sim/board_gen/gen_board.py. Clock-tree insertion delay is not")
-    w("-- included; the client clock phase sweep in the testbench covers it.")
+    w("-- FPGA pin by sim/board_gen/gen_board.py. Clock-tree insertion delay and")
+    w("-- internal fabric routing are not included; run Vivado report_timing for")
+    w("-- post-route min/max numbers (sim/docs/timing-sources.md section 4.3).")
     w("-" * 79)
     w("library work;")
     w("use work.s100_timing_pkg.all;")
@@ -186,7 +197,8 @@ def render(values: Dict[str, Dict[str, Tuple[float, float, float]]], source: str
     for fpga in ("MASTER", "CLIENT"):
         for buf in ("IBUF", "OBUF"):
             mn, tp, mx = values[fpga][buf]
-            w(f"  constant {fpga}_{buf} : mmm_t := (mn => {ns(mn)}, tp => {ns(tp)}, mx => {ns(mx)});")
+            suffix = f" -- {comments[buf]}" if comments and buf in comments else ""
+            w(f"  constant {fpga}_{buf} : mmm_t := (mn => {ns(mn)}, tp => {ns(tp)}, mx => {ns(mx)});{suffix}")
     w("end package fpga_pad_delays_pkg;")
     return "\n".join(out) + "\n"
 
@@ -204,10 +216,12 @@ def main() -> int:
         ap.error("use either --placeholder or both --client and --master")
 
     values: Dict[str, Dict[str, Tuple[float, float, float]]] = {}
+    comments: Optional[Dict[str, str]] = None
     if args.placeholder:
         for fpga in ("MASTER", "CLIENT"):
             values[fpga] = dict(PLACEHOLDER)
-        source = "placeholder assumptions (no Vivado report parsed)"
+        comments = PLACEHOLDER_COMMENTS
+        source = "DS181 v1.27.1 Table 17 max + placeholder min/typ (no Vivado report parsed)"
     else:
         if not (args.client and args.master):
             ap.error("--client and --master are both required")
@@ -224,7 +238,7 @@ def main() -> int:
             names.append(f"{fpga.lower()}={path.name}")
         source = "Vivado report_timing output (" + ", ".join(names) + ")"
 
-    args.out.write_text(render(values, source))
+    args.out.write_text(render(values, source, comments))
     print(f"wrote {args.out}")
     return 0
 
