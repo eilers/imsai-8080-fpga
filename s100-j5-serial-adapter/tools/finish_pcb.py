@@ -364,20 +364,25 @@ def place_refs(board):
                 cands.append((cx - hw - gap - mm(len(fp.GetReference()) * size * 0.45), cy + dy * step))
                 cands.append((cx + hw + gap + mm(len(fp.GetReference()) * size * 0.45), cy + dy * step))
         placed = False
-        for (x, y) in cands:
-            ref.SetPosition(pcbnew.VECTOR2I(int(x), int(y)))
-            r = rect_of(ref)
-            px, py = (r[0] / MM - ORG[0], r[1] / MM - ORG[1])
-            qx, qy = (r[2] / MM - ORG[0], r[3] / MM - ORG[1])
-            if px < 0.8 or py < 0.8 or qx > W - 0.8 or qy > H - 0.8:
-                continue
-            if any(overlap(r, o, m) for o in occ):
-                continue
-            occ.append(r)
-            placed = True
-            moved += 1
-            break
+        for angle in (0, 90):
+            ref.SetTextAngleDegrees(angle)
+            for (x, y) in cands:
+                ref.SetPosition(pcbnew.VECTOR2I(int(x), int(y)))
+                r = rect_of(ref)
+                px, py = (r[0] / MM - ORG[0], r[1] / MM - ORG[1])
+                qx, qy = (r[2] / MM - ORG[0], r[3] / MM - ORG[1])
+                if px < 0.8 or py < 0.8 or qx > W - 0.8 or qy > H - 0.8:
+                    continue
+                if any(overlap(r, o, m) for o in occ):
+                    continue
+                occ.append(r)
+                placed = True
+                moved += 1
+                break
+            if placed:
+                break
         if not placed:
+            ref.SetTextAngleDegrees(0)
             ref.SetLayer(pcbnew.F_Fab)
             ref.SetPosition(pcbnew.VECTOR2I(int(cx), int(cy)))
             fab += 1

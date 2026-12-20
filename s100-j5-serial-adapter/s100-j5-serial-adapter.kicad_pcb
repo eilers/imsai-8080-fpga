@@ -1251,7 +1251,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://assets.nexperia.com/documents/data-sheet/PRTR5V0U2X.pdf"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -1273,7 +1273,7 @@
 				)
 			)
 		)
-		(property "Candidate" "PRTR5V0U2X (Nexperia, SOT143B) or USBLC6-2SC6 - datasheet NOT checked"
+		(property "Candidate" "PRTR5V0U2X (Nexperia, SOT143B; pin 1 GND, 2 I/O1, 3 I/O2, 4 VCC) - datasheet of 1 April 2023 checked, VCC pin left open on purpose"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -2903,8 +2903,8 @@
 		(descr "Resistor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
 		(tags "resistor")
 		(property "Reference" "R26"
-			(at 0 0 0)
-			(layer "F.Fab")
+			(at 3.425 0 90)
+			(layer "F.SilkS")
 			(uuid "72e09a4d-da90-4c04-9735-9f6f0fb8b3ca")
 			(effects
 				(font
@@ -8197,7 +8197,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://assets.nexperia.com/documents/data-sheet/PRTR5V0U2X.pdf"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -8219,7 +8219,7 @@
 				)
 			)
 		)
-		(property "Candidate" "PRTR5V0U2X (Nexperia, SOT143B) - not fitted"
+		(property "Candidate" "PRTR5V0U2X (Nexperia, SOT143B; pin 1 GND, 2 I/O1, 3 I/O2, 4 VCC) - datasheet of 1 April 2023 checked, VCC pin left open on purpose - not fitted"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -15997,7 +15997,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://assets.nexperia.com/documents/data-sheet/PRTR5V0U2X.pdf"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -16019,7 +16019,7 @@
 				)
 			)
 		)
-		(property "Candidate" "PRTR5V0U2X (Nexperia, SOT143B) - not fitted"
+		(property "Candidate" "PRTR5V0U2X (Nexperia, SOT143B; pin 1 GND, 2 I/O1, 3 I/O2, 4 VCC) - datasheet of 1 April 2023 checked, VCC pin left open on purpose - not fitted"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -17424,7 +17424,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://assets.nexperia.com/documents/data-sheet/PRTR5V0U2X.pdf"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -17446,7 +17446,7 @@
 				)
 			)
 		)
-		(property "Candidate" "PRTR5V0U2X (Nexperia, SOT143B) or USBLC6-2SC6 - datasheet NOT checked"
+		(property "Candidate" "PRTR5V0U2X (Nexperia, SOT143B; pin 1 GND, 2 I/O1, 3 I/O2, 4 VCC) - datasheet of 1 April 2023 checked, VCC pin left open on purpose"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)

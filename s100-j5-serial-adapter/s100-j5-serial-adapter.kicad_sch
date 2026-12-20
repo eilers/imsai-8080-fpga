@@ -18742,7 +18742,7 @@
 		)
 		(uuid "6ab24d7e-43ce-5d67-91f9-b3f20171aea6")
 	)
-	(text "D5/D6 are rail-to-rail ESD arrays, VCC pin intentionally open (see README)."
+	(text "D5/D6 are rail-to-rail ESD arrays, VCC pin 4 intentionally open (README 6.5)."
 		(exclude_from_sim no)
 		(at 561.34 31.92 0)
 		(effects
@@ -19191,7 +19191,7 @@
 				(justify left)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://assets.nexperia.com/documents/data-sheet/PRTR5V0U2X.pdf"
 			(at 609.6 167.64 0)
 			(hide yes)
 			(show_name no)
@@ -19215,7 +19215,7 @@
 				(justify left)
 			)
 		)
-		(property "Candidate" "PRTR5V0U2X (Nexperia, SOT143B) or USBLC6-2SC6 - datasheet NOT checked"
+		(property "Candidate" "PRTR5V0U2X (Nexperia, SOT143B; pin 1 GND, 2 I/O1, 3 I/O2, 4 VCC) - datasheet of 1 April 2023 checked, VCC pin left open on purpose"
 			(at 609.6 167.64 0)
 			(hide yes)
 			(show_name no)
@@ -19293,7 +19293,7 @@
 				(justify left)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://assets.nexperia.com/documents/data-sheet/PRTR5V0U2X.pdf"
 			(at 650.24 167.64 0)
 			(hide yes)
 			(show_name no)
@@ -19317,7 +19317,7 @@
 				(justify left)
 			)
 		)
-		(property "Candidate" "PRTR5V0U2X (Nexperia, SOT143B) or USBLC6-2SC6 - datasheet NOT checked"
+		(property "Candidate" "PRTR5V0U2X (Nexperia, SOT143B; pin 1 GND, 2 I/O1, 3 I/O2, 4 VCC) - datasheet of 1 April 2023 checked, VCC pin left open on purpose"
 			(at 650.24 167.64 0)
 			(hide yes)
 			(show_name no)
@@ -20503,7 +20503,7 @@
 				(justify left)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://assets.nexperia.com/documents/data-sheet/PRTR5V0U2X.pdf"
 			(at 609.6 381 0)
 			(hide yes)
 			(show_name no)
@@ -20527,7 +20527,7 @@
 				(justify left)
 			)
 		)
-		(property "Candidate" "PRTR5V0U2X (Nexperia, SOT143B) - not fitted"
+		(property "Candidate" "PRTR5V0U2X (Nexperia, SOT143B; pin 1 GND, 2 I/O1, 3 I/O2, 4 VCC) - datasheet of 1 April 2023 checked, VCC pin left open on purpose - not fitted"
 			(at 609.6 381 0)
 			(hide yes)
 			(show_name no)
@@ -20767,7 +20767,7 @@
 				(justify left)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://assets.nexperia.com/documents/data-sheet/PRTR5V0U2X.pdf"
 			(at 650.24 381 0)
 			(hide yes)
 			(show_name no)
@@ -20791,7 +20791,7 @@
 				(justify left)
 			)
 		)
-		(property "Candidate" "PRTR5V0U2X (Nexperia, SOT143B) - not fitted"
+		(property "Candidate" "PRTR5V0U2X (Nexperia, SOT143B; pin 1 GND, 2 I/O1, 3 I/O2, 4 VCC) - datasheet of 1 April 2023 checked, VCC pin left open on purpose - not fitted"
 			(at 650.24 381 0)
 			(hide yes)
 			(show_name no)

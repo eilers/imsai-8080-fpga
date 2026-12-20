@@ -28,6 +28,9 @@ TP_FP = 'TestPoint:TestPoint_THTPad_D2.0mm_Drill1.0mm'
 DS_LVC245 = 'https://www.ti.com/lit/ds/symlink/sn74lvc245a.pdf'
 DS_MAX3232 = 'https://www.ti.com/lit/ds/symlink/max3232.pdf'
 DS_24LC02 = 'https://ww1.microchip.com/downloads/en/DeviceDoc/21709c.pdf'
+DS_PRTR = 'https://assets.nexperia.com/documents/data-sheet/PRTR5V0U2X.pdf'
+DS_PRTR_CAND = ('PRTR5V0U2X (Nexperia, SOT143B; pin 1 GND, 2 I/O1, 3 I/O2, 4 VCC) - datasheet of 1 April 2023 checked, '
+                'VCC pin left open on purpose')
 
 S = Schematic(PROJECT, 'S-100 J5 Serial Adapter (profile serial v1)', '2026-12-20', '1', paper='A1',
               comments=('Rev. 1: 3.3 V TTL / optional RS-232 adapter for the J5 expansion header of the S-100 bus client',
@@ -208,7 +211,7 @@ res('R51', '330', 'HOST2_RTS*', 'CTS2_H*', HX + G * 14, G * 123, dnp=True)
 JX = G * 232
 block('J2: USB-UART module socket (FTDI pin order) and ESD protection', G * 220, G * 8, G * 296, G * 98,
       'Pin 1 = GND (square pad). 3.3 V TTL only; check the module jumper before plugging.\n'
-      'D5/D6 are rail-to-rail ESD arrays, VCC pin intentionally open (see README).')
+      'D5/D6 are rail-to-rail ESD arrays, VCC pin 4 intentionally open (README 6.5).')
 S.place('Connector:Conn_01x06_Socket', 'J2', 'USB-UART MODULE (FTDI 6-pin)',
         'Connector_PinSocket_2.54mm:PinSocket_1x06_P2.54mm_Vertical', JX + G * 30, G * 32,
         fields=cand('J2', 'Socket strip 1x6, 2.54 mm, THT, vertical'),
@@ -217,9 +220,9 @@ for p, n in {1: '0V', 2: 'HOST_CTS*', 3: 'VCC_HOST', 4: 'HOST_TXD', 5: 'HOST_RXD
     S.connect('J2', p, n)
 S.text('1 GND  2 CTS#  3 VCC  4 TXD  5 RXD  6 RTS#/DTR#', JX + G * 8, G * 44, size=1.27)
 S.text('(names from the PC/cable point of view)', JX + G * 8, G * 46, size=1.27)
-S.place('Power_Protection:PRTR5V0U2X', 'D5', 'PRTR5V0U2X', SOT143, JX + G * 8, G * 66, fields=cand('D5', 'PRTR5V0U2X (Nexperia, SOT143B) or USBLC6-2SC6 - datasheet NOT checked'),
+S.place('Power_Protection:PRTR5V0U2X', 'D5', 'PRTR5V0U2X', SOT143, JX + G * 8, G * 66, datasheet=DS_PRTR, fields=cand('D5', DS_PRTR_CAND),
         ref_at=(JX + G * 8 + 5.08, G * 66 - 14), val_at=(JX + G * 8 + 5.08, G * 66 + 15))
-S.place('Power_Protection:PRTR5V0U2X', 'D6', 'PRTR5V0U2X', SOT143, JX + G * 24, G * 66, fields=cand('D6', 'PRTR5V0U2X (Nexperia, SOT143B) or USBLC6-2SC6 - datasheet NOT checked'),
+S.place('Power_Protection:PRTR5V0U2X', 'D6', 'PRTR5V0U2X', SOT143, JX + G * 24, G * 66, datasheet=DS_PRTR, fields=cand('D6', DS_PRTR_CAND),
         ref_at=(JX + G * 24 + 5.08, G * 66 - 14), val_at=(JX + G * 24 + 5.08, G * 66 + 15))
 for ref, a, b in (('D5', 'HOST_CTS*', 'HOST_TXD'), ('D6', 'HOST_RXD', 'HOST_P6')):
     S.connect(ref, 1, '0V')
@@ -248,8 +251,8 @@ for p, n in {1: '0V', 2: 'HOST2_CTS*', 3: None, 4: 'HOST2_TXD', 5: 'HOST2_RXD', 
     S.connect('J3', p, n)
 block('Channel 2 ESD (DNP)', G * 220, G * 132, G * 296, G * 165)
 for ref, a, b, x in (('D7', 'HOST2_CTS*', 'HOST2_TXD', JX + G * 8), ('D8', 'HOST2_RXD', 'HOST2_RTS*', JX + G * 24)):
-    S.place('Power_Protection:PRTR5V0U2X', ref, 'PRTR5V0U2X', SOT143, x, G * 150, dnp=True,
-            fields=cand(ref, 'PRTR5V0U2X (Nexperia, SOT143B) - not fitted'), ref_at=(x + 5.08, G * 150 - 14), val_at=(x + 5.08, G * 150 + 15))
+    S.place('Power_Protection:PRTR5V0U2X', ref, 'PRTR5V0U2X', SOT143, x, G * 150, dnp=True, datasheet=DS_PRTR,
+            fields=cand(ref, DS_PRTR_CAND + ' - not fitted'), ref_at=(x + 5.08, G * 150 - 14), val_at=(x + 5.08, G * 150 + 15))
     S.connect(ref, 1, '0V')
     S.connect(ref, 2, a)
     S.connect(ref, 3, b)
