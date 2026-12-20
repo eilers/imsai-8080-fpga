@@ -84,6 +84,12 @@ done
 
 cd "$REPO_ROOT"
 
+# Boot ROM image: the committed package must match hexloader.asm (assembled by the own
+# assembler). The program that tb_s100_sio2 sends to the loader is generated here.
+python3 s100-bus-client-fpga/bootrom/build_bootrom.py --check
+python3 s100-bus-client-fpga/bootrom/asm8080.py sim/tb/sio2_testprog.asm --entry 0x200 \
+  --hex-vhdl sim/tb/sio2_testprog_pkg.vhdl --pkg sio2_testprog_pkg --const TESTPROG_HEX
+
 if [[ $DO_GEN -eq 1 ]]; then
   echo "[1/3] Running KiCad netlist / XDC / VHDL verification & structural generation..."
   python3 sim/board_gen/gen_board.py ${GEN_ARGS[@]+"${GEN_ARGS[@]}"}
@@ -100,6 +106,11 @@ nvc --std=2008 --work="$WORK_DIR" -a \
   s100-bus-client-fpga/s100_client_dma_cycle.vhdl \
   s100-bus-client-fpga/s100_client_bus_interface.vhdl \
   s100-bus-client-fpga/personality_ram4a4.vhdl \
+  s100-bus-client-fpga/s100_slave_sync.vhdl \
+  s100-bus-client-fpga/usart8251.vhdl \
+  s100-bus-client-fpga/personality_sio2.vhdl \
+  s100-bus-client-fpga/bootrom_image_pkg.vhdl \
+  s100-bus-client-fpga/personality_bootrom.vhdl \
   s100-bus-client-fpga/s100_client_main.vhdl \
   sim/models/s100_timing_pkg.vhdl \
   sim/models/fpga_pad_delays_pkg.vhdl \
@@ -110,12 +121,16 @@ nvc --std=2008 --work="$WORK_DIR" -a \
   sim/models/s100_backplane.vhdl \
   sim/models/cpa_mwrt.vhdl \
   sim/models/s100_ext_devices.vhdl \
+  sim/models/uart_terminal_model.vhdl \
   sim/models/s100_boards_behav.vhdl \
   sim/board_gen/master_board_struct.vhdl \
   sim/board_gen/client_board_struct.vhdl \
   sim/tb/cosim_ctrl_pkg.vhdl \
+  sim/models/cpu8080_model.vhdl \
+  sim/tb/sio2_testprog_pkg.vhdl \
   sim/tb/test_master_8080.vhdl \
-  sim/tb/tb_s100_system.vhdl
+  sim/tb/tb_s100_system.vhdl \
+  sim/tb/tb_s100_sio2.vhdl
 
 echo "[3/3] Running co-simulation..."
 OVERALL_RC=0
@@ -182,13 +197,63 @@ run_one() {
   rm -f "$LOG"
 }
 
+# run_sio2 LABEL STAGE CFG [generic=value ...]
+#   tb_s100_sio2 (SIO-2 serial personality, boot ROM, 8080 model), see sim/README.md.
+#   Prints the verdict and, for the first run of each CFG, the summary lines.
+run_sio2() {
+  local label="$1" st="$2" cfg="$3"; shift 3
+  local gens=(-gSIM_STAGE="$st" -gCFG="$cfg")
+  local g
+  for g in "$@"; do gens+=("-g$g"); done
+  RUN_COUNT=$((RUN_COUNT + 1))
+  local LOG; LOG="$(mktemp -t "cosim_sio2.XXXXXX")"
+  if ! nvc --std=2008 --work="$WORK_DIR" -e "${gens[@]}" tb_s100_sio2 >"$LOG" 2>&1; then
+    cat "$LOG"; rm -f "$LOG"
+    echo ">>> $label: FAIL (elaboration)"
+    OVERALL_RC=1; FAILED_RUNS+=("$label")
+    return 0
+  fi
+  : >"$LOG"
+  local rc
+  set +e
+  nvc --std=2008 --work="$WORK_DIR" -r --exit-severity=error tb_s100_sio2 >"$LOG" 2>&1
+  rc=$?
+  set -e
+  if [[ $rc -eq 0 ]] && ! grep -q "SIO2 RESULT \[$cfg/$st\]: PASS" "$LOG"; then
+    rc=1
+  fi
+  if [[ $rc -eq 0 ]]; then
+    if [[ $VERBOSE -eq 1 ]]; then
+      cat "$LOG"
+    else
+      grep -E "Checks passed|Coverage:|Timing:" "$LOG" | sed 's/^.*Note: [0-9a-z+]*: /      /' | head -3
+    fi
+    echo ">>> $label: PASS"
+  else
+    grep -E "\*\* (Error|Fatal)|\[FAIL\]|COVERAGE FAIL" "$LOG" | head -12 | sed 's/^/      /'
+    echo ">>> $label: FAIL (code $rc)"
+    OVERALL_RC=1; FAILED_RUNS+=("$label")
+  fi
+  rm -f "$LOG"
+}
+
+run_sio2_set() {
+  local st="$1"; shift
+  local cfg
+  for cfg in FAST LOADER REAL_BAUD SIO_ONLY; do
+    run_sio2 "SIO2 $cfg $st${*:+ $*}" "$st" "$cfg" "$@"
+  done
+}
+
 for st in "${STAGES[@]}"; do
   if [[ "$st" != "TIMING" ]]; then
     run_one "$st" "$st" gate
+    run_sio2_set "$st"
     continue
   fi
   # Base TIMING run first (full log), then the corner/phase/frequency matrix.
   run_one TIMING TIMING gate CORNER=TYP
+  run_sio2_set TIMING CORNER=TYP
   if [[ $DO_SWEEP -eq 1 ]]; then
     for corner in "${GATE_CORNERS[@]}"; do
       for ph in "${PHASES_PS[@]}"; do
@@ -198,6 +263,9 @@ for st in "${STAGES[@]}"; do
       for ppm in "${PPMS[@]}"; do
         run_one "TIMING $corner phase=0ps ppm=$ppm" TIMING gate CORNER="$corner" CLIENT_PPM="$ppm"
       done
+    done
+    for corner in MIN MAX SETUP_WC; do
+      run_sio2 "SIO2 FAST TIMING $corner phase=3000ps" TIMING FAST CORNER="$corner" CLIENT_PHASE_PS=3000
     done
     # Known findings: stress corner with independent strobe/data chip skew, and
     # the CP-A MWRT delay at its min/max instead of the 40 ns assumption.
