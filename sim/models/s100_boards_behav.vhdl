@@ -291,7 +291,7 @@ entity client_board_behav is
     SIO_INT_ON_TX    : boolean  := false;
     SIO_LED_STRETCH  : positive := 5_000_000;
     ADP_FORCE_ENABLE : boolean  := false;
-    BOOTROM_DRIVE_PHANTOM : boolean := false
+    BOOTROM_DRIVE_PHANTOM : boolean := true
   );
   port (
     clk_100mhz  : in    std_logic;

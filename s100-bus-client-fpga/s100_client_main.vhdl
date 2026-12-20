@@ -47,8 +47,10 @@ entity s100_client_main is
     SIO_LED_STRETCH  : positive := 5_000_000;
     ADP_FORCE_ENABLE : boolean  := false;    -- drive ADP_OE_N low (adapter buffers on)
 
-    -- Boot ROM personality.
-    BOOTROM_DRIVE_PHANTOM : boolean := false -- also pull the PHANTOM* bus line
+    -- Boot ROM personality. With ENABLE_BOOTROM the PHANTOM* bus line is pulled low
+    -- (open collector) while the overlay is active, so other memory cards step aside;
+    -- false keeps the line released. Without ENABLE_BOOTROM it is never driven.
+    BOOTROM_DRIVE_PHANTOM : boolean := true
   );
   port (
     clk_100mhz     : in    std_logic;
@@ -617,6 +619,9 @@ begin
   f_slave_clr_n <= 'Z';
   f_poc_n       <= 'Z';
 
+  -- PHANTOM* (Q16, TN0702N3-G pass stage, gate at 3.3 V, source = FPGA net F_PHANTOM* with
+  -- RN2 pull-up, drain = bus pin 67): not inverting, '0' on the pin pulls the bus line low,
+  -- 'Z' releases it. Pin L1 (XDC port f_phantom_n).
   gen_phantom_drive : if ENABLE_BOOTROM and BOOTROM_DRIVE_PHANTOM generate
     f_phantom_n <= od(rom_phantom_drive);
   end generate;

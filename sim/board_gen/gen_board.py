@@ -538,7 +538,7 @@ CLIENT_PERSONALITY_GENERICS = [
     ("SIO_INT_ON_TX", "boolean", "false"),
     ("SIO_LED_STRETCH", "positive", "5_000_000"),
     ("ADP_FORCE_ENABLE", "boolean", "false"),
-    ("BOOTROM_DRIVE_PHANTOM", "boolean", "false"),
+    ("BOOTROM_DRIVE_PHANTOM", "boolean", "true"),
 ]
 
 

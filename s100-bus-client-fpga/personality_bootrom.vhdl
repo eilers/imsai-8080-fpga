@@ -14,10 +14,23 @@
 --     same clock as its sMEMR synchronizer (decoded from the raw address input,
 --     held while the A/S receivers are not valid). RAM reads and writes outside
 --     the window stay possible, so the loader can write RAM while it runs.
---   * DRIVE_BUS_PHANTOM = true also pulls the PHANTOM* bus line low
---     (phantom_drive, open collector) for the window, to disable other RAM
---     boards. Its timing against real boards is NOT verified (registered decode,
---     TN0702N3-G driver delay), hence the default false.
+--   * DRIVE_BUS_PHANTOM = true (default) also pulls the PHANTOM* bus line low
+--     (phantom_drive, open collector) while the overlay is active and the address
+--     is in the window, so that other memory cards step aside (IEEE 696 2.2.9.6).
+--     The line is a wired-OR shared with other cards: it is only ever pulled low
+--     (top level: '0' or 'Z', never '1'). phantom_drive is released in reset
+--     (RESET*/POC*), while the bus is not in slave mode (DMA/HOLD), and after
+--     OUT DISABLE_PORT. It is one register (drive_r, initial value '0' = released)
+--     fed by the address decode, so the output enable never sees a combinational
+--     glitch; the output is released before the first clock after configuration.
+--     Once asserted, PHANTOM* is held until the read/write strobe has ended (plus
+--     the synchronizer delay and one more clock), even if the address already left
+--     the window: IEEE 696 wants PHANTOM* to overlap the strobe by tPOV (30 ns) at
+--     both ends, and a master with a short address hold would otherwise release it
+--     too early.
+--     Timing against real boards is NOT verified (one 10 ns register stage plus
+--     TN0702N3-G delay plus pull-up RC); see docs/sio2-personality.md.
+--   * DRIVE_BUS_PHANTOM = false: the bus line stays released (Z).
 --   * EXT_PHANTOM_SELECT = true: the ROM also answers when somebody else holds
 --     PHANTOM* low while the address is in the window (the overlay is then
 --     switched on from the bus, not by this personality). Ignored when
@@ -33,7 +46,7 @@ entity personality_bootrom is
   generic (
     ROM_BASE          : std_logic_vector(15 downto 0) := x"0000";
     DISABLE_PORT      : std_logic_vector(7 downto 0)  := x"FD";
-    DRIVE_BUS_PHANTOM : boolean := false;
+    DRIVE_BUS_PHANTOM : boolean := true;
     EXT_PHANTOM_SELECT : boolean := true
   );
   port (
@@ -78,6 +91,8 @@ architecture rtl of personality_bootrom is
   signal sel_ok    : std_logic;
   signal rd_arm    : std_logic;
   signal drive_r   : std_logic := '0';
+  signal strobe_q  : std_logic := '0';
+  signal strobe_a  : std_logic;
 begin
   assert BOOTROM_SIZE = 2 ** ROM_BITS
     report "personality_bootrom: image size must be 2**ROM_BITS" severity failure;
@@ -99,6 +114,8 @@ begin
   win_now <= '1' when a_i(15 downto ROM_BITS) = ROM_BASE(15 downto ROM_BITS) else '0';
   win_a   <= '1' when aq16(15 downto ROM_BITS) = ROM_BASE(15 downto ROM_BITS) else '0';
   win_c   <= win_now when bus_rx_valid = '1' else win_a;
+
+  strobe_a <= pdbin_s or not pwr_s;
 
   phantom_ovl <= win_c and active;
 
@@ -132,7 +149,13 @@ begin
         active  <= '0';
       end if;
 
-      drive_r <= win_c and active and slave_ok;
+      if rst = '1' then
+        drive_r  <= '0';
+        strobe_q <= '0';
+      else
+        strobe_q <= strobe_a;
+        drive_r  <= (win_c or (drive_r and (strobe_a or strobe_q))) and active and slave_ok;
+      end if;
     end if;
   end process;
 
