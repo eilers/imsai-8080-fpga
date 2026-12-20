@@ -71,9 +71,7 @@ sich die Pins überschneiden, und jeder Ball kommt nur einmal vor.
 
 ## 3. S-100-Signale und FPGA-Pins
 
-Die Stiftnummern sind die Belegung nach dem Pin-Tausch. Sie stimmen mit Abschnitt 9 und mit `s100-bus-client-fpga/te0725_s100_client_rev2.xdc` überein (XDC, die Pin-Zuweisung für Vivado). Die Signale selbst sind dieselben wie auf der Master-Karte. Die Stiftnummern von vor dem Tausch stehen in der Git-Historie.
-
-Diese Signale bleiben gegenüber der Master-Zuordnung unverändert.
+Die Stiftnummern sind die Belegung nach dem Pin-Tausch. Sie stimmen mit Abschnitt 9 und mit `s100-bus-client-fpga/te0725_s100_client_rev2.xdc` überein (XDC, die Pin-Zuweisung für Vivado). Die Signale selbst sind dieselben wie auf der Master-Karte, die Stiftnummern nicht. Die Stiftnummern von vor dem Tausch stehen in der Git-Historie.
 
 | FPGA-Signal | Stiftleiste | S-100-Pin | Richtung auf der Karte |
 |---|---|---|---|
