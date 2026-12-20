@@ -116,3 +116,14 @@ them gating. They show real design margins, not simulator errors:
    at 60 ns hold, unmeasured). The client RAM works with it; the run
    `TIMING TYP pWR* width vs IEEE 696 tWR 450 ns` reports it. Fixing it needs `pWR*`
    to start in the second half of T2, a design change that is not made here.
+## SIO-2 serial personality and boot ROM (`tb/tb_s100_sio2.vhdl`)
+
+`run_cosim.sh` first checks that `s100-bus-client-fpga/bootrom_image_pkg.vhdl` matches
+`bootrom/hexloader.asm` (`build_bootrom.py --check`) and generates the 8080 test program
+package (`tb/sio2_testprog_pkg.vhdl`, git-ignored), then runs the SIO-2 testbench with four
+configurations (`FAST`, `LOADER`, `REAL_BAUD`, `SIO_ONLY`) in BEHAV, STRUCT and TIMING.
+Each run has its own watchdog and a coverage minimum; the verdict line is
+`SIO2 RESULT [CFG/STAGE]: PASS`. Models: `models/uart_terminal_model.vhdl` (terminal on
+the J5 pins), `models/cpu8080_model.vhdl` (testbench-only 8080 subset that executes the
+loader from the boot ROM). Description, register map and the list of unverified items:
+`s100-bus-client-fpga/docs/sio2-personality.md`.
