@@ -110,7 +110,7 @@ Die Generics werden auch vom Verhaltensmodell `client_board_behav` und vom Plati
 | R | Teiler 651 = 9600 Baud innerhalb 0,1 % |
 | L | 8080-Modell führt den Loader aus dem ROM aus, Hex-Datei vom Terminalmodell, Fehlerantworten (`C`, `A`, `T`), Flusskontrolle, geladenes Testprogramm gibt `PASS` aus |
 
-Modelle: `sim/models/uart_terminal_model.vhdl` (Terminal/UART, prüft Flankenraster, Fehlerframes), `sim/models/cpu8080_model.vhdl` (8080-Teilmenge: NOP HLT XCHG PCHL RLC RRC MOV MVI LXI INX DCX DAD INR DCR ADD SUB ANA XRA ORA CMP ADI SUI ANI XRI ORI CPI JMP/Jcc CALL RET IN OUT LDA STA LDAX STAX PUSH POP; unbekannte Opcodes brechen mit `failure` ab; steuert den Master-Sequenzer als Busmaster). Laufzeit Gesamtsuite: ca. 121 s, 78 Läufe.
+Modelle: `sim/models/uart_terminal_model.vhdl` (Terminal/UART, prüft Flankenraster, Fehlerframes), `sim/models/cpu8080_model.vhdl` (8080-Teilmenge: NOP HLT XCHG PCHL RLC RRC MOV MVI LXI INX DCX DAD INR DCR ADD SUB ANA XRA ORA CMP ADI SUI ANI XRI ORI CPI JMP/Jcc CALL RET IN OUT LDA STA LDAX STAX PUSH POP; unbekannte Opcodes brechen mit `failure` ab; steuert den Master-Sequenzer als Busmaster). Laufzeit Gesamtsuite: ca. 122 s, 80 Läufe (Ausstieg 0; drei bekannte Befund-Läufe, nicht gating, bleiben rot).
 
 ## Abgleich mit dem SIO-2-Handbuch und dem 8251A-Datenblatt
 
