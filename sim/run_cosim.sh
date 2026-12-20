@@ -107,9 +107,9 @@ for st in "${STAGES[@]}"; do
   if [[ $DO_WAVE -eq 1 ]]; then
     mkdir -p "$WAVE_DIR"
     LAST_WAVE="$WAVE_DIR/tb_s100_${st}.fst"
-    nvc --std=2008 --work="$WORK_DIR" -r --format=fst --wave="$LAST_WAVE" tb_s100_system 2>&1 | tee "$LOG"
+    nvc --std=2008 --work="$WORK_DIR" -r --exit-severity=error --format=fst --wave="$LAST_WAVE" tb_s100_system 2>&1 | tee "$LOG"
   else
-    nvc --std=2008 --work="$WORK_DIR" -r tb_s100_system 2>&1 | tee "$LOG"
+    nvc --std=2008 --work="$WORK_DIR" -r --exit-severity=error tb_s100_system 2>&1 | tee "$LOG"
   fi
   rc=${PIPESTATUS[0]}
   set -e

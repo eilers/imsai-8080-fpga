@@ -143,6 +143,42 @@ architecture sim of tb_s100_system is
   signal mwrt_err_cnt      : natural := 0;
   signal turn_err_cnt      : natural := 0;
 
+  -- Minimum number of measurements each monitor must have made, otherwise the
+  -- run fails (a monitor that never fires would otherwise report "0 errors").
+  -- The scenario list below is fixed, so each bound follows from it:
+  --   * contention monitor: active for at least 75 % of the simulated time
+  --   * DMA transfers: scenarios 6a (1 write) and 6b (read, write, read) = 4 cycles,
+  --     of which 2 are writes
+  --   * master bus cycles (pSYNC falls): the scenarios issue 71 in the reference run;
+  --     the floor of 60 leaves room for the back-to-back loop length in 6a, which
+  --     depends on when the grant arrives
+  --   * DI reads: 30 master reads + 2 DMA reads = 32 in the reference run; floor 25
+  --   * single MWRT writes: 12 in the reference run; floor 10
+  --   * back-to-back write probe in scenario 2: exactly 1
+  --   * F_D turn-arounds: one DI-enable and one FPGA-drive transition per master read
+  constant COV_MIN_CONT_PERCENT : natural := 75;
+  constant COV_MIN_T1_FALL      : natural := 60;
+  constant COV_MIN_T1_DMA_RISE  : natural := 4;
+  constant COV_MIN_DI_VALID     : natural := 25;
+  constant COV_MIN_DI_RELEASE   : natural := 25;
+  constant COV_MIN_MWRT_SINGLE  : natural := 10;
+  constant COV_MIN_MWRT_DMA     : natural := 2;
+  constant COV_MIN_MWRT_B2B     : natural := 1;
+  constant COV_MIN_TURN_D_OE    : natural := 20;
+  constant COV_MIN_TURN_DI_EN   : natural := 20;
+
+  -- Monitor coverage: number of measurements each monitor actually made
+  signal cov_cont_cycles   : natural := 0;
+  signal cov_t1_fall       : natural := 0;
+  signal cov_t1_dma_rise   : natural := 0;
+  signal cov_di_valid      : natural := 0;
+  signal cov_di_release    : natural := 0;
+  signal cov_mwrt_single   : natural := 0;
+  signal cov_mwrt_dma      : natural := 0;
+  signal cov_mwrt_b2b      : natural := 0;
+  signal cov_turn_d_oe     : natural := 0;
+  signal cov_turn_di_en    : natural := 0;
+
   function all_01(v : std_logic_vector) return boolean is
   begin
     for i in v'range loop
@@ -336,6 +372,7 @@ begin
   begin
     if rising_edge(clk_100mhz) then
       if poc_released then
+        cov_cont_cycles <= cov_cont_cycles + 1;
         if has_x_or_u(a(15 downto 0)) then
           cont_err_cnt <= cont_err_cnt + 1;
           assert false report "Contention/X detected on A[15:0]" severity error;
@@ -384,6 +421,7 @@ begin
 
     if rising_edge(psync) and psync = '1' then
       if poc_released and to_x01(phlda) = '1' then
+        cov_t1_dma_rise <= cov_t1_dma_rise + 1;
         if not all_01(a(15 downto 0)) then
           t1_err_cnt <= t1_err_cnt + 1;
           assert false report "DMA T1: address not 0/1 before pSYNC rising" severity error;
@@ -395,6 +433,7 @@ begin
       end if;
     elsif falling_edge(psync) and psync'last_value = '1' then
       if poc_released then
+        cov_t1_fall <= cov_t1_fall + 1;
         if not all_01(a(15 downto 0)) then
           t1_err_cnt <= t1_err_cnt + 1;
           assert false report "T1 pSYNC fall: address contains X/Z/U" severity error;
@@ -441,6 +480,7 @@ begin
             report "2 MHz timing violation: DI not valid within 70 ns after pDBIN rising (elapsed=" &
                    time'image(elapsed) & ")" severity error;
         end if;
+        cov_di_valid <= cov_di_valid + 1;
         if elapsed > max_di_valid_ns then
           max_di_valid_ns <= elapsed;
         end if;
@@ -462,6 +502,7 @@ begin
           report "2 MHz timing violation: DI not released within 70 ns after pDBIN falling (elapsed=" &
                  time'image(elapsed) & ")" severity error;
       end if;
+      cov_di_release <= cov_di_release + 1;
       if elapsed > max_di_rel_ns then
         max_di_rel_ns <= elapsed;
       end if;
@@ -501,6 +542,7 @@ begin
 
         -- Verify Address and DO remained intact at the moment MWRT fell
         if is_dma = '1' then
+          cov_mwrt_dma <= cov_mwrt_dma + 1;
           if to_x01(a(15 downto 0)) /= a_snap or to_x01(do_bus) /= d_snap then
             mwrt_err_cnt <= mwrt_err_cnt + 1;
             assert false report "DMA write timing violation: A/DO changed before MWRT fell!" severity error;
@@ -518,6 +560,7 @@ begin
           end if;
         elsif b2b_probe_active then
           b2b_probe_seen <= true;
+          cov_mwrt_b2b <= cov_mwrt_b2b + 1;
           if to_x01(a(15 downto 0)) /= a_snap or to_x01(do_bus) /= d_snap then
             -- Calculate how early A/DO changed before MWRT fell
             ad_margin := -(a(15 downto 0)'last_event);
@@ -538,6 +581,7 @@ begin
               severity error;
           end if;
         else
+          cov_mwrt_single <= cov_mwrt_single + 1;
           if to_x01(a(15 downto 0)) /= a_snap or to_x01(do_bus) /= d_snap then
             mwrt_err_cnt <= mwrt_err_cnt + 1;
             assert false report "Single write timing violation: A/DO changed before MWRT fell!" severity error;
@@ -568,8 +612,10 @@ begin
       gap := 9999 ns;
       if m_d_oe'event and m_d_oe = '1' then
         gap := now - t_di_off;
+        cov_turn_d_oe <= cov_turn_d_oe + 1;
       elsif m_di_en'event and m_di_en = '1' then
         gap := now - t_doe_off;
+        cov_turn_di_en <= cov_turn_di_en + 1;
       end if;
       if gap < min_turn_ns then
         min_turn_ns <= gap;
@@ -749,6 +795,16 @@ begin
     variable hold_granted_in_b2b : boolean;
     variable sc_fail : natural;
     variable mon_total : natural;
+    variable cov_fail  : natural := 0;
+
+    procedure cov_check(name : string; count : natural; minimum : natural) is
+    begin
+      if count < minimum then
+        cov_fail := cov_fail + 1;
+        report "COVERAGE FAIL: monitor '" & name & "' made " & integer'image(count) &
+               " measurements, minimum is " & integer'image(minimum) severity error;
+      end if;
+    end procedure;
 
   begin
     report "=== Starting IMSAI S-100 Co-Simulation [SIM_STAGE=" & SIM_STAGE & "] ===" severity note;
@@ -1056,6 +1112,17 @@ begin
     -- Final Summary Report
     ---------------------------------------------------------------------------
     mon_total := cont_err_cnt + t1_err_cnt + di_err_cnt + mwrt_err_cnt + turn_err_cnt;
+    cov_check("contention (sampled cycles x 100 / elapsed cycles)",
+              cov_cont_cycles * 100, COV_MIN_CONT_PERCENT * (now / CLK_PERIOD));
+    cov_check("t1 (pSYNC fall)",         cov_t1_fall,     COV_MIN_T1_FALL);
+    cov_check("t1 (DMA pSYNC rise)",     cov_t1_dma_rise, COV_MIN_T1_DMA_RISE);
+    cov_check("di (valid)",              cov_di_valid,    COV_MIN_DI_VALID);
+    cov_check("di (release)",            cov_di_release,  COV_MIN_DI_RELEASE);
+    cov_check("mwrt (single write)",     cov_mwrt_single, COV_MIN_MWRT_SINGLE);
+    cov_check("mwrt (DMA write)",        cov_mwrt_dma,    COV_MIN_MWRT_DMA);
+    cov_check("mwrt (back-to-back)",     cov_mwrt_b2b,    COV_MIN_MWRT_B2B);
+    cov_check("turn (FPGA drives F_D)",  cov_turn_d_oe,   COV_MIN_TURN_D_OE);
+    cov_check("turn (DI enable)",        cov_turn_di_en,  COV_MIN_TURN_DI_EN);
     report "=== Co-Simulation Summary [" & SIM_STAGE & "] ===" severity note;
     report "  Assertions passed: " & integer'image(pass_cnt) &
            ", failed: " & integer'image(fail_cnt) &
@@ -1064,7 +1131,18 @@ begin
            ", t1=" & integer'image(t1_err_cnt) &
            ", di=" & integer'image(di_err_cnt) &
            ", mwrt=" & integer'image(mwrt_err_cnt) &
-           ", turn=" & integer'image(turn_err_cnt) & ")" severity note;
+           ", turn=" & integer'image(turn_err_cnt) & ")" &
+           ", coverage failures: " & integer'image(cov_fail) severity note;
+    report "  Monitor coverage: cont_cycles=" & integer'image(cov_cont_cycles) &
+           ", t1_fall=" & integer'image(cov_t1_fall) &
+           ", t1_dma_rise=" & integer'image(cov_t1_dma_rise) &
+           ", di_valid=" & integer'image(cov_di_valid) &
+           ", di_release=" & integer'image(cov_di_release) &
+           ", mwrt_single=" & integer'image(cov_mwrt_single) &
+           ", mwrt_dma=" & integer'image(cov_mwrt_dma) &
+           ", mwrt_b2b=" & integer'image(cov_mwrt_b2b) &
+           ", turn_d_oe=" & integer'image(cov_turn_d_oe) &
+           ", turn_di_en=" & integer'image(cov_turn_di_en) severity note;
     report "  Timing telemetry: max_di_valid=" & time'image(max_di_valid_ns) &
            ", max_di_rel=" & time'image(max_di_rel_ns) &
            ", min_addr_setup_before_psync_fall=" & time'image(min_addr_setup_ns) &
@@ -1073,7 +1151,7 @@ begin
            ", b2b_ad_margin=" & time'image(b2b_ad_margin_ns) &
            ", min_fd_turnaround=" & time'image(min_turn_ns) &
            ", do_timing_x_clks=" & integer'image(do_timing_x_cnt) severity note;
-    if fail_cnt = 0 and mon_total = 0 then
+    if fail_cnt = 0 and mon_total = 0 and cov_fail = 0 then
       report "COSIM RESULT [" & SIM_STAGE & "]: PASS" severity note;
     else
       report "COSIM RESULT [" & SIM_STAGE & "]: FAIL" severity error;
