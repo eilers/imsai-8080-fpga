@@ -116,6 +116,7 @@ them gating. They show real design margins, not simulator errors:
    at 60 ns hold, unmeasured). The client RAM works with it; the run
    `TIMING TYP pWR* width vs IEEE 696 tWR 450 ns` reports it. Fixing it needs `pWR*`
    to start in the second half of T2, a design change that is not made here.
+
 ## SIO-2 serial personality and boot ROM (`tb/tb_s100_sio2.vhdl`)
 
 `run_cosim.sh` first checks that `s100-bus-client-fpga/bootrom_image_pkg.vhdl` matches
