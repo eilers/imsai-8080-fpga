@@ -124,8 +124,8 @@ set_property -dict {PACKAGE_PIN M4  IOSTANDARD LVCMOS33 SLEW FAST DRIVE 12} [get
 set_property -dict {PACKAGE_PIN B6  IOSTANDARD LVCMOS33} [get_ports ls_bus_rx_oe_n] ;# J4-33  B35_L2_N
 set_property -dict {PACKAGE_PIN C5  IOSTANDARD LVCMOS33} [get_ports ls_di_rx_oe_n] ;# J4-37  B35_L1_N,
 set_property -dict {PACKAGE_PIN B7  IOSTANDARD LVCMOS33} [get_ports ls_do_rx_oe_n] ;# J4-34  B35_L2_P
-set_property -dict {PACKAGE_PIN E5  IOSTANDARD LVCMOS33} [get_ports ls_di_tx_oe_n] ;# J4-39  B35_L5_N,
-set_property -dict {PACKAGE_PIN T4  IOSTANDARD LVCMOS33} [get_ports ls_ctl_tx_oe_n] ;# J3-30  B34_L12_N,
+set_property -dict {PACKAGE_PIN E5  IOSTANDARD LVCMOS33 SLEW FAST DRIVE 12} [get_ports ls_di_tx_oe_n] ;# J4-39  B35_L5_N,
+set_property -dict {PACKAGE_PIN T4  IOSTANDARD LVCMOS33 SLEW FAST DRIVE 12} [get_ports ls_ctl_tx_oe_n] ;# J3-30  B34_L12_N,
 
 ## ---------------------------------------------------------------------------
 ## Expansion header (3.3 V only, 16 pins), order exp[0] to exp[15]
@@ -153,7 +153,15 @@ set_property -dict {PACKAGE_PIN A3  IOSTANDARD LVCMOS33} [get_ports {exp[15]}] ;
 ## synchronized in logic; the constraints only exclude them from timing analysis.
 ## ---------------------------------------------------------------------------
 set_false_path -from [get_ports {f_* exp[*]}] -to [all_registers]
-set_false_path -from [all_registers] -to [get_ports {f_* ls_* ui_* exp[*]}]
+## PROPOSAL, UNVERIFIED (no Vivado run): the three strobes are checked instead of
+## being excluded. Numbers need review.
+## Budget: clock to pad of at most 9.000 ns, that is set_output_delay -max 1.000 on
+## the 10 ns clock. port-plan.md section 8.2 gives 8.09 ns (TICKOF based, 12 mA fast),
+## the 0.9 ns above that is reserve, not a derived value. No -min value is set:
+## there is no documented hold requirement for these pins.
+set strobe_ports [get_ports {f_psync_o f_pdbin_o f_pwr_n_o}]
+set_false_path -from [all_registers] -to [remove_from_collection [get_ports {f_* ls_* ui_* exp[*]}] $strobe_ports]
+set_output_delay -clock clk_100mhz -max 1.000 $strobe_ports
 
 ## Two combinational paths are deliberate and must not be left unconstrained:
 ##   f_pdbin  -> ls_di_tx_oe_n  (slave read: data on the bus within 70 ns of pDBIN)
@@ -163,3 +171,21 @@ set_false_path -from [all_registers] -to [get_ports {f_* ls_* ui_* exp[*]}]
 ## port-plan.md section 8. Check them in the Vivado timing report.
 set_max_delay -from [get_ports f_pdbin] -to [get_ports ls_di_tx_oe_n]  12.000
 set_max_delay -from [get_ports f_phlda] -to [get_ports ls_ctl_tx_oe_n] 12.000
+
+## PROPOSAL, UNVERIFIED (no Vivado run). f_phlda is the second input of the same
+## expression as f_pdbin, so it needs the same limit as f_pdbin above. 12.000 ns is
+## the existing planning value, not a derived one.
+set_max_delay -from [get_ports f_phlda] -to [get_ports ls_di_tx_oe_n] 12.000
+
+## PROPOSAL, UNVERIFIED (no Vivado run). ASYNC_REG on the synchronizer flops (two
+## stages each: *_meta and *_s in personality_ram4a4.vhdl, *_sync in
+## s100_client_main.vhdl). Keeps the stages together, stops synthesis from merging
+## or moving them, and lets report_cdc recognize the chains.
+foreach sig {pdbin_meta pdbin_s pwr_meta pwr_s mwrt_meta mwrt_s phantom_meta phantom_s \
+             smemr_meta smemr_s sout_meta sout_s sinp_meta sinp_s sinta_meta sinta_s \
+             reset_sync poc_sync slave_clr_sync} {
+    set cells [get_cells -quiet -hierarchical -filter "NAME =~ *${sig}_reg*"]
+    if {[llength $cells] > 0} {
+        set_property ASYNC_REG TRUE $cells
+    }
+}
