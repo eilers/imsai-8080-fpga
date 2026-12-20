@@ -1,17 +1,19 @@
 # J5-Seriell-Adapter ("serial adapter") für die Client-Karte: Entwurfsspezifikation
 
-Stand: 20.12.2026. Status: **Entwurf zur Freigabe, keine Entwurfsdateien (Schaltplan/Platine) vorhanden.** Branch `rev2-s100-bus-client`. Zielgruppe: Stefan (Auftraggeber). Rev 2 der Client-Karte ist laut Auftraggeber noch nicht bestellt.
+Stand: 20.12.2026. Status: **Entwurfsdateien (KiCad-10-Projekt: Schaltplan und Platine, Rev. 1) vorhanden, ERC und DRC ohne Befund, aber noch nicht in KiCad am Bildschirm geprüft und nicht für die Fertigung freigegeben** (Abschnitt 6). Branch `rev2-s100-bus-client`. Zielgruppe: Stefan (Auftraggeber). Rev 2 der Client-Karte ist laut Auftraggeber noch nicht bestellt.
 
 Dateien in diesem Ordner:
 
 | Datei | Inhalt |
 |---|---|
-| [README.md](README.md) | diese Datei: Ziel, Konzept, Stromversorgung, Mechanik, Registermodell, Plan für Entwurfsdateien, offene Fragen |
+| [README.md](README.md) | diese Datei: Ziel, Konzept, Stromversorgung, Mechanik, Registermodell, Stand der Entwurfsdateien, offene Fragen |
 | [pin-profile.md](pin-profile.md) | J5-Profil "serial v1": Pinbelegung, Pull-ups, ID-EEPROM-Format |
 | [j5-profile-serial-v1.csv](j5-profile-serial-v1.csv) | dieselbe Tabelle maschinenlesbar (für VHDL und XDC später) |
 | [bom-candidates.md](bom-candidates.md) | USB-Modul-Vergleich, Bauteilliste, Netzliste auf Bauteilebene |
 | [risks-and-client-board.md](risks-and-client-board.md) | Risiken, Mängelliste der Client-Karte, Strombudget |
 | [test-plan.md](test-plan.md) | Testplan Simulation und Hardware, Anforderungen an den Hex-Lader |
+| `s100-j5-serial-adapter.kicad_pro/.kicad_sch/.kicad_pcb` | KiCad-10-Projekt (Schaltplan, Platine 90 x 60 mm), mit Skripten in `tools/` erzeugt (Abschnitt 6) |
+| `output/` | ERC-/DRC-Berichte, Netzliste, Stückliste (CSV), Gerber- und Bohrdaten (ohne ZIP) |
 
 Kennzeichnung im Text: **geprüft** = am Repository oder mit `kicad-cli` 10.0.9/`pcbnew` auf dieser VM belegt. **Schätzung** = gerechnet. **unverifiziert** = aus dem Gedächtnis oder nicht prüfbar (Quelle zur Prüfung wird genannt).
 
@@ -84,7 +86,7 @@ Prüfergebnis zur Pinnummerierung: keine Abweichung zwischen Client-Schaltplan, 
 | Stufe | Inhalt | Nutzen | Kosten |
 |---|---|---|---|
 | A | nur Widerstände (220 Ohm FPGA-Seite) und ESD-Dioden am PC-Anschluss | einfach, ohne aktive Bauteile | Rückspeisung bei unversorgtem Rechner nur durch Widerstände begrenzt (bis etwa 8 mA je Pin, Schätzung); 5-V-Module am TTL-Anschluss bedrohen die FPGA-Pins |
-| **B (empfohlen)** | A plus zwei 74LVC245 (aus `+3V3_J5` versorgt), `ADP_OE_N`-Freigabe | verhindert Rückspeisung in den abgeschalteten Rechner (Ioff-Merkmal, **unverifiziert**), sperrt Leitungen bis zur Adapter-Erkennung, begrenzt Pegel am FPGA auf 3,3 V (5-V-Eingänge der LVC-Reihe: **unverifiziert**) | zwei DIP-20-Bausteine, etwa 2 EUR (Schätzung) |
+| **B (empfohlen)** | A plus zwei 74LVC245 (aus `+3V3_J5` versorgt), `ADP_OE_N`-Freigabe | verhindert Rückspeisung in den abgeschalteten Rechner (Ioff-Merkmal, für SN74LVC245A von TI im Datenblatt **geprüft**, siehe 6.5), sperrt Leitungen bis zur Adapter-Erkennung, begrenzt Pegel am FPGA auf 3,3 V (Eingangsspannung bis 5,5 V laut TI-Datenblatt **geprüft**) | zwei 20-polige Bausteine (Rev. 1: SOIC-20W, siehe 6.3), etwa 2 EUR (Schätzung) |
 
 ### 3.3 USB-UART-Modul
 
@@ -108,7 +110,7 @@ Die Pinreihenfolge der 6-poligen Module ist **nicht einheitlich** (Pin 1 kann GN
 
 ### 3.4 RS-232-Option (DNP)
 
-MAX3232-Treiber (3,3 V-Typ, DIP-16) `U4` und D-Sub-9-Stecker `J4`. Anschluss: `TXD1_B` und `RTS1_B` (Puffer-Ausgang von U1) an `T1IN`/`T2IN`, Empfänger `R1OUT`/`R2OUT` über 0-Ohm-Brücken `R42`/`R43` statt `R40`/`R41` an U2. Entweder TTL oder RS-232 (**nie beide bestückt**). Belegung am DB9 als Endgerät (DTE, wie ein PC): Pin 2 RXD (Eingang), Pin 3 TXD (Ausgang), Pin 7 RTS (Ausgang), Pin 8 CTS (Eingang), Pin 5 Masse. Ladekondensatoren 100 nF (für 3,3 V Versorgung laut Datenblatt, **unverifiziert**). Bei Bedarf eines "Gerät"-Anschlusses (DCE) wären Pin 2/3 und 7/8 zu tauschen (Lötbrücken, Entscheidung offen). Der Adapter liefert keine ±12 V außerhalb der Ladungspumpe: keine RS-232-Last über 3 kOhm.
+MAX3232-Treiber (3,3 V-Typ, in Rev. 1 SOIC-16) `U4` und D-Sub-9-Stecker `J4`. Anschluss: `TXD1_B` und `RTS1_B` (Puffer-Ausgang von U1) an `T1IN`/`T2IN`, Empfänger `R1OUT`/`R2OUT` über 0-Ohm-Brücken `R42`/`R43` statt `R40`/`R41` an U2. Entweder TTL oder RS-232 (**nie beide bestückt**). Belegung am DB9 als Endgerät (DTE, wie ein PC): Pin 2 RXD (Eingang), Pin 3 TXD (Ausgang), Pin 7 RTS (Ausgang), Pin 8 CTS (Eingang), Pin 5 Masse. Ladekondensatoren 100 nF (für 3,3 V Versorgung laut Datenblatt, **unverifiziert**). Bei Bedarf eines "Gerät"-Anschlusses (DCE) wären Pin 2/3 und 7/8 zu tauschen (Lötbrücken, Entscheidung offen). Der Adapter liefert keine ±12 V außerhalb der Ladungspumpe: keine RS-232-Last über 3 kOhm.
 
 ### 3.5 Schutz, Pull-ups, Rückspeisung
 
@@ -147,6 +149,11 @@ MAX3232-Treiber (3,3 V-Typ, DIP-16) `U4` und D-Sub-9-Stecker `J4`. Anschluss: `T
 5. **Verwechslung der beiden J5** (Master 2x08, Client 2x20) in Doku und Gesprächen.
 6. **Unverifizierte Datenblattaussagen** (Ioff, 5-V-Toleranz, Pinbelegung MAX3232, Moduldaten): vor Layout prüfen.
 7. **Masseschleife** PC/Netzteil/Gehäuse; USB-Isolator als spätere Option.
+8. **Neu in Rev. 1: Modul-Ausrichtung.** J2 sitzt am Platinenrand, Pin 1 (GND) oben. Ob das gewählte Modul mit dem USB-Stecker nach außen oder über der Karte liegt, hängt von seiner Pinreihenfolge ab (unverifiziert).
+9. **Neu in Rev. 1: Rückspeisung über die 47-kOhm-Pull-ups.** Ein 5-V-Modul an einem Rechner im Betrieb kann bei ausgeschalteter Client-Karte über `R33`/`R34`/`R35` und die Puffer-Schutzdioden einige hundert Mikroampere nach `+3V3_J5` einspeisen (Schätzung, nicht gemessen). Ein 3,3-V-Modul ist unkritisch.
+10. **Neu in Rev. 1: ESD-Arrays mit offenem Versorgungspin** (PRTR5V0U2X): Verhalten laut Datenblatt nicht geprüft.
+11. **Neu in Rev. 1: Autorouter.** Leiterbahnen sind nicht von Hand optimiert (Länge 2 m, Umwege, 58 Signal-Vias); DRC-sauber, aber die Prüfung am Bildschirm in KiCad steht aus.
+12. **Neu in Rev. 1: Gehäuse SOIC/DIP gemischt.** Der Auftraggeber hat SOIC/TSSOP zugelassen; Handlöten von SOIC-20W und 0805 ist machbar, aber nicht auf Lieferbarkeit geprüft.
 
 ## 5. Registermodell SIO-2 (8251-artig): nur das, was der Adapter und das Testkonzept brauchen
 
@@ -163,23 +170,63 @@ MAX3232-Treiber (3,3 V-Typ, DIP-16) `U4` und D-Sub-9-Stecker `J4`. Anschluss: `T
 
 Quellen, die die Annahmen prüfen würden (alle nicht im Repository): IMSAI SIO-2 Handbuch (im angekündigten 621-Seiten-PDF möglicherweise enthalten, **unbekannt**), Intel 8251A Datenblatt, z80pack-Quellcode (`imsaisim`, im `simulator/`-Docker-Bild des Repositorys vorhanden, aber nur als Nachbildung), AY-5-1013A-Datenblatt (nur MIO).
 
-## 6. Plan für Entwurfsdateien (KiCad)
+## 6. Entwurfsdateien (KiCad 10): Stand Rev. 1
 
-**Ergebnis der Prüfung dieser VM:** `kicad-cli` **ist** installiert (Version 10.0.9, `/usr/bin/kicad-cli`), das Python-Modul `pcbnew` ist importierbar, und die Systembibliotheken (Symbole/Footprints) liegen unter `/usr/share/kicad`. Die Annahme im Auftrag ("vermutlich nicht installiert") trifft nicht zu. Damit sind ERC und DRC hier **prinzipiell möglich**, und die Netzlisten-Auswertung wurde bereits für die J5-Prüfung benutzt.
+**Kennzeichnung:** **geprüft** = mit `kicad-cli` 10.0.9 oder `pcbnew` auf dieser VM belegt. **unverifiziert** = nicht geprüft. Die Dateien wurden **nicht** im KiCad-Editor am Bildschirm angesehen (keine grafische Oberfläche auf der VM); die Sichtprüfung erfolgte nur über SVG-Bilder aus `kicad-cli`.
 
-Trotzdem wurden **keine KiCad-Dateien erzeugt**, aus zwei Gründen: (1) Mehrere offene Entscheidungen (Abschnitt 7: Modultyp, RS-232, Schutzstufe, Größe, Änderungen an der Client-Karte) ändern die Netzliste und den Umriss. Dateien jetzt zu schreiben wäre Wegwerfarbeit. (2) Von Hand geschriebene KiCad-10-Dateien (Symbole eingebettet, Koordinaten, Netze) wären erst durch ERC/DRC und Sichtprüfung im Editor belastbar. Eine Sichtprüfung ist auf der VM nicht möglich.
+### 6.1 Dateien und Erzeugung
 
-**Nächster Schritt (auf dem Mac mit KiCad 10 oder per Skript mit anschließender ERC-Prüfung):**
+| Datei / Ordner | Inhalt |
+|---|---|
+| `s100-j5-serial-adapter.kicad_pro` | Projekt: Netzklassen `Default` (0,25 mm, Via 0,8/0,4 mm), `Power` und `GND` (0,4 mm), Abstand 0,2 mm; Mindestwerte Leiterbahn/Abstand 0,127 mm, Kupfer-Randabstand 0,5 mm, Lochabstand 0,25 mm, Text mindestens 0,8 mm mit 0,15 mm Strichstärke (aus dem Client-Projekt übernommen) |
+| `s100-j5-serial-adapter.kicad_sch` | Schaltplan, Blatt A1, 88 Symbole, Netze über globale Bezeichner, Masse `0V`, Versorgung `+3V3_J5` |
+| `s100-j5-serial-adapter.kicad_pcb` | Platine 90 x 60 mm, 2 Lagen, 1,6 mm, Ecken mit 2 mm Radius, vier M3-Bohrungen (nicht durchkontaktiert) 3,5 mm vom Rand |
+| `sym-lib-table`, `fp-lib-table` | nur KiCad-Standardbibliotheken (Symbole und Footprints), **keine** eigene Bibliothek nötig (kein Ordner `*.pretty` im Projekt) |
+| `tools/` | Python-Skripte, die Schaltplan und Platine erzeugen: `make_pcb.sh` (Gesamtablauf), `gen_schematic.py`, `gen_pcb.py` (Bauteilplatzierung, Netze, Umriss, Beschriftung, Masseflächen), `route_pcb.py` (Autorouter Freerouting 2.6.0 über Specctra-DSN/SES), `finish_pcb.py` (Masse-Vias, Flächenfüllung, Bezeichner), `export_outputs.sh`, `check_profile.py` (Abgleich J1 gegen die CSV), `drc_summary.py`, `render.sh` |
+| `output/` | `erc_report.txt`, `drc_report.txt`, Netzliste `.net`, `s100-j5-serial-adapter-bom.csv`, `gerber/` (Gerber, Bohrdateien, Bohrkarten; keine ZIP-Datei) |
 
-1. Neues Projekt `s100-j5-serial-adapter` im Ordner `s100-j5-serial-adapter/` (Dateien `s100-j5-serial-adapter.kicad_pro/.kicad_sch/.kicad_pcb`, wie bei `s100-bus-client/` direkt im Ordner, nicht in Unterordner).
-2. Bibliotheken wie in `s100-bus-client/fp-lib-table`: projektlokal mit `${KIPRJMOD}`, `ProtoFlow.pretty` (DIP-20, axiale Widerstände, Scheibenkondensatoren) aus `s100-bus-client/` kopieren; `mals-library-pcb` wird **nicht** gebraucht (kein S-100-Kantenstecker). Übrige Footprints aus den KiCad-Standardbibliotheken (Kandidaten in [bom-candidates.md](bom-candidates.md), Abschnitt 4, auf der VM geprüft). Symbole: `Connector_Generic:Conn_02x20_Odd_Even` (wie Client-J5), `Connector:Conn_01x06_Socket`, `Interface_UART:MAX3232`, `Memory_EEPROM:24LC02`.
-3. Namenskonventionen wie auf den bestehenden Karten: Masse **`0V`** (nicht `GND`), `+3V3_J5` als Versorgungsnetz, aktiv-tiefe Signale mit `*` (im Schaltplan `RTS1*`, in VHDL `rts1_n`; die `_N`-Namen in [bom-candidates.md](bom-candidates.md) sind für die Netzliste in `*` umzusetzen). `+3V3_J5` und `0V` mit `PWR_FLAG` versehen. J1-Pin 1 (`+5V_J5`) und `AUX_RSV` (J1-Pin 13) mit "nicht verbunden"-Flagge.
-4. Netzklassen nach `s100-bus-client.kicad_pro`: `Default` 0,25 mm Leiterbahn/0,127 mm Abstand, Via 0,6/0,3 mm; `Power` (`+3V3_J5`) 0,4 mm/0,2 mm; `GND` (`0V`) 0,4 mm/0,2 mm mit Massefläche auf beiden Lagen. Entwurfsregeln für PCBWay: Mindestleiterbahn 0,127 mm, Mindestabstand 0,127 mm, Kupfer-Randabstand 0,5 mm, Mindestlochabstand 0,25 mm (so im Client-Projekt eingestellt, **geprüft**; die Fertigungsgrenzen von PCBWay selbst sind **unverifiziert**).
-5. Nach jedem Schritt `kicad-cli sch erc --severity-all --exit-code-violations s100-j5-serial-adapter.kicad_sch` und `kicad-cli pcb drc --severity-all --exit-code-violations s100-j5-serial-adapter.kicad_pcb` (Befehle auf dieser VM mit `--help` geprüft). Regel `.cursor/rules/kicad.mdc` des Repositorys beachten (ERC/DRC nach jeder Änderung, keine Fertigungsreife ohne Prüfbeleg).
-6. Netzlisten-Abgleich: Netzliste exportieren (`kicad-cli sch export netlist --format kicadxml`) und mit der Tabelle in [bom-candidates.md](bom-candidates.md), Abschnitt 3 sowie mit [j5-profile-serial-v1.csv](j5-profile-serial-v1.csv) vergleichen (Skript wie die J5-Prüfung dieser Spezifikation).
-7. Erst danach BOM, Positionsdatei und Fertigungsdaten für PCBWay (Muster: `s100-bus-client/bom/`, `pcbway_production/`).
+Die Skripte sind die Quelle. **Nach einer Änderung im KiCad-Editor** weichen die Skripte ab; dann nur noch die KiCad-Dateien pflegen. Erneutes Ausführen von `tools/make_pcb.sh` erzeugt Schaltplan **und** Platine neu (alle Handänderungen gehen verloren). Freerouting (Java-Programm) liegt nicht im Repository, Aufruf über Umgebungsvariable `FREEROUTING`.
 
-Rolle der Datei [j5-profile-serial-v1.csv](j5-profile-serial-v1.csv): Quelle für VHDL-Portliste und XDC-Zeilen (zum Beispiel `exp[0]` = `TXD1`). Die XDC selbst gehört dem anderen Bearbeiter und wird hier nicht verändert.
+### 6.2 Schaltung (Rev. 1)
+
+- **J1** (Wannenstecker 2x20, wie Client-J5): Profil "serial v1" exakt nach [j5-profile-serial-v1.csv](j5-profile-serial-v1.csv), **geprüft** durch `tools/check_profile.py` (40 Pins, 0 Abweichungen). Pin 1 (`+5V`) und Pin 13 (`AUX_RSV`) sind nicht verbunden (Nicht-verbunden-Flagge), Pin 3 = `+3V3_J5`, gerade Pins sowie 37 und 39 = `0V`.
+- **FPGA-Seite:** `R1` bis `R9` 220 Ohm in Reihe an jedem Signal; Kanal-1-Ausgänge zum Puffer, Kanal-1-Eingänge vom Puffer; `ADP_OE*` über `R27` (220 Ohm) auf `BUF_OE*`, `R14` 10 kOhm Pull-up (Standard = Puffer gesperrt); `ADP_INT*` mit Pull-up `R18`.
+- **Puffer:** `U1` (FPGA nach PC) und `U2` (PC nach FPGA), jeweils 74LVC245A im SOIC-20W-Gehäuse, **beide mit DIR = 0V (Richtung B nach A)**; bei `U1` sind die B-Pins die FPGA-Seite und die A-Pins die PC-Seite, bei `U2` umgekehrt. Nicht benutzte Eingänge liegen auf `0V`, nicht benutzte Ausgänge bleiben offen. 100 nF je Baustein (`C3`, `C4`). Kanal 2 ist über U1/U2 bis `J3` durchverdrahtet.
+- **PC-Seite:** `J2` (Buchsenleiste 1x6, FTDI-Reihenfolge GND, CTS#, VCC, TXD, RXD, DTR#), ESD-Arrays `D5`, `D6` (PRTR5V0U2X, Versorgungspin offen), 1 kOhm (`R10`, `R11`) an den Modul-Eingängen, 330 Ohm (`R12`, `R13`) an den Modul-Ausgängen. **47 kOhm** Pull-ups (`R33` bis `R37`) an den PC-seitigen Puffereingängen, `R19`/`R32` 10 kOhm an den Modul-Eingangsleitungen.
+- **Wahl TTL oder RS-232 und DTR/RTS** mit 0-Ohm-Widerständen statt Lötbrücken: `R40` (TXD des Moduls nach `RXD1`, bestückt), `R44` (DTR# nach `DSR1*`, bestückt), `R45` (RTS# nach `CTS1*`, **nicht bestückt**), `R42`/`R43` (RS-232-Empfänger, nicht bestückt). **Nie `R40` und `R42` zusammen bestücken.**
+- **`VCC_HOST` (J2 Pin 3):** nur über `JP1` und Schottky-Diode `D1` (1N5819, Anode `+3V3_J5`, Kathode zu JP1) erreichbar, Standard **offen**. `+5V` des Client-J5 ist nirgends angeschlossen.
+- **ID-EEPROM:** `U3` 24LC02B (DIP-8, Adresse 0x50), 100 Ohm Reihenwiderstände `R25`/`R26`, **Pull-ups 4,7 kOhm auf der EEPROM-Seite** (`R23`/`R24`), `WP` über `R53` (0 Ohm, bestückt) auf `+3V3_J5` = schreibgeschützt; `R52` (0 Ohm, nicht bestückt) nach `0V` zum Programmieren.
+- **LEDs:** `D2` grün (`LED_TX`), `D3` gelb (`LED_RX`), `D4` rot (Betrieb), je 1 kOhm.
+- **Optionen (nicht bestückt):** `J3` (Kanal 2, 1x6), `D7`/`D8`, `R48` bis `R51`; RS-232 mit `U4` (MAX3232, SOIC-16), `C6` bis `C10`, `J4` (DB9 Stecker, abgewinkelt, an der Unterkante). Testpunkte `TP1` bis `TP7`.
+- Alle 3,3-V-Teile hängen an `+3V3_J5`; `C1` 10 uF Elektrolyt plus `C2` 100 nF am Eingang.
+
+### 6.3 Abweichungen von der Spezifikation in den Abschnitten 3 bis 4 und in `bom-candidates.md`
+
+Maßgeblich ist ab jetzt der Schaltplan; die Bezeichner in `bom-candidates.md` (zum Beispiel `R40`/`R41`, `SJ1`) sind **überholt**, die erzeugte Stückliste `output/s100-j5-serial-adapter-bom.csv` ersetzt Abschnitt 3 und 4 dort.
+
+1. **Gehäuse:** `U1`/`U2` SOIC-20W (nicht DIP-20), `U3` DIP-8, `U4` SOIC-16 (nicht DIP-16), Widerstände/Kondensatoren 0805. Grund: kleiner, handlötbar, vom Auftraggeber zugelassen (SOIC/TSSOP); ein DIP-20 wäre etwa 25 mm lang. 74LVC245A gibt es laut TI-Datenblatt SCAS218Y in DW (SOIC-20), PW (TSSOP-20) und N (PDIP-20); **gewählt DW (SOIC-20W)**, handlötbar. Die Stückliste der Client-Karte nennt einen DIP-20-LVC245: Gehäuse dort nicht vergleichbar.
+2. **Lötbrücken** (`SJ1`, `SJ2`) sind durch **0-Ohm-Widerstände** ersetzt (leichter zu ändern und in der Stückliste sichtbar).
+3. **Pull-ups:** Zusätzlich zu den 10 kOhm an den FPGA-seitigen Pins hat jede PC-seitige Eingangsleitung einen **47 kOhm** Pull-up nach `+3V3_J5` (statt eines einzelnen am Modul-TXD); die Pull-ups an den Modul-Eingängen sind 10 kOhm.
+4. **I2C-Pull-ups** (4,7 kOhm) liegen auf der EEPROM-Seite der 100-Ohm-Widerstände (Platzgründe), nicht am J1-Stecker.
+5. **ESD-Arrays** haben den Versorgungspin offen (`VCC` nicht beschaltet).
+6. **Platine:** statt der Skizze in 3.6 sitzt `J1` an der Oberkante, `J2` (Modul) am rechten Rand, `J3` am linken Rand, `J4` (DB9) an der Unterkante. Die Pin-1-Seite des Moduls liegt oben.
+
+### 6.4 Prüfergebnis (Rev. 1)
+
+- **ERC** (`kicad-cli sch erc --severity-all`): 0 Fehler, 0 Warnungen. Bewusst ausgeschaltet sind `four_way_junction`, `simulation_model_issue` und `footprint_filter` (Voreinstellung des Client-Projekts); `single_global_label` ist eingeschaltet.
+- **DRC** (`kicad-cli pcb drc --all-track-errors --severity-all --schematic-parity`): 0 Verstöße, 0 nicht verbundene Anschlüsse, 0 Abweichungen zwischen Schaltplan und Platine.
+- **Platine:** 557 Leiterbahnabschnitte (0,25 mm Signal, 0,4 mm Versorgung), 58 Signal-Vias plus 103 Masse-Vias (0,8/0,4 mm), 88 Bauteile, Masseflächen auf beiden Lagen mit Durchkontaktierungen im Raster 5 mm; Kupferflächen auf `0V` bilden ein zusammenhängendes Netz auf beiden Lagen (Skript geprüft, DRC meldet keine isolierten Inseln).
+- **Autorouter:** Die Leiterbahnführung stammt von Freerouting 2.6.0, Gesamtlänge **2009 mm** (mit `pcbnew` gemessen; viele Umwege), 58 Signal-Vias. Sie ist **elektrisch (DRC) in Ordnung, aber nicht von Hand optimiert**. Für UART mit höchstens 115200 Baud und I2C 100 kHz kein Problem; Abschlüsse/Impedanz sind nicht ausgelegt.
+- Fertigungsdaten (Gerber, Bohrdaten) liegen in `output/gerber/`. **Nicht bei PCBWay hochgeladen/geprüft** (deren Fertigungsgrenzen sind unverifiziert).
+
+### 6.5 Was noch geprüft werden muss (unverifiziert)
+
+1. **Pinbelegung und Reihenfolge des tatsächlichen USB-UART-Moduls** gegen J2 (Pin 1 oben, GND), sowie die Lage des Modul-USB-Steckers (J2 liegt am rechten Rand; passt das Modul nach außen oder liegt es über der Karte?).
+2. **PRTR5V0U2X** (SOT143B): Pinbelegung des Footprints (Pin 1 = GND, 2/3 = I/O, 4 = VCC) und Verhalten bei offenem Versorgungspin. Das Datenblatt wurde auf dieser VM **nicht** geprüft (heruntergeladene Datei war kein PDF).
+3. **MAX3232** (SOIC-16): Pinbelegung und Kondensatorwerte des TI-Datenblatts nochmals gegen den Schaltplan lesen.
+4. **Verfügbarkeit** der Teile (Stückliste, Spalte "Candidate part"): nicht geprüft.
+5. **SIO-2-/8251-Verhalten** (Abschnitt 5): weiter unverifiziert (Handbuch fehlt).
+6. 74LVC245A: **geprüft** im TI-Datenblatt SCAS218Y: Ioff-Strom höchstens 1 uA bei 25 Grad, 10 uA bis 85 Grad und 20 uA bis 125 Grad (5,5 V an Ein- oder Ausgang, VCC = 0 V), Eingangsspannung 0 bis 5,5 V im Betrieb (6,5 V absolut), VCC 1,65 bis 3,6 V, Eingang High ab 2 V bei 3,3 V Versorgung. Damit sind die Aussagen in 3.2 zu Ioff und 5-V-Toleranz jetzt **belegt** (nur für SN74LVC245A von TI; andere Hersteller nicht geprüft).
 
 ## 7. Offene Fragen an den Auftraggeber (nur echte Entscheidungen)
 
@@ -190,4 +237,6 @@ Rolle der Datei [j5-profile-serial-v1.csv](j5-profile-serial-v1.csv): Quelle fü
 5. **Client-Karte J5 jetzt ändern?** (a) Serienwiderstände 220 Ohm (C1), rechtwinkliger Stecker am Rand (C2) und PTC an Pin 1 und 3 (C3), (b) nur Serienwiderstände, (c) nichts ändern und alles am Adapter kompensieren. **Empfehlung (a)** vor der Bestellung von Rev 2. Mit dem Bearbeiter der Client-Karte abstimmen.
 6. **Kanal 2:** (a) nur Pins reservieren, (b) zusätzlich Buchsenleiste J3 (DNP) auf dem Adapter vorsehen. **Empfehlung (b)** (billig, aber ohne Funktion in v1).
 7. **Auswertung des DTR-Signals (`DSR1_N`):** (a) nur Statusbit, (b) zusätzlich Reset des Rechners (Arduino-Trick). **Empfehlung (a)**, weil das Öffnen eines COM-Ports DTR bewegt (Risiko A11).
-8. **Handbuch:** Bitte PDF im Repository ablegen (Pfad nennen). Davon hängen die Registerangaben in Abschnitt 5 und die Testfälle S1 bis S11 ab.
+8. **Rückspeisung über die 47-kOhm-Pull-ups (Risiko E1):** (a) so lassen (nur 5-V-Module betroffen, Strom unter 0,5 mA, Schätzung), (b) Pull-ups auf `VCC_HOST` legen (dann zusätzlich Modulspannung 5 V am Puffer, schlechter), (c) die 47-kOhm-Pull-ups weglassen (Eingänge schweben ohne Modul). **Empfehlung (a)**, später messen.
+9. **Modul-Ausrichtung am Rand (J2):** (a) wie jetzt am rechten Rand, Modul steht nach außen über, (b) J2 nach innen verschieben und Modul über der Karte liegen lassen. Hängt von der Pinreihenfolge des gekauften Moduls ab. **Empfehlung (a), erst Modul in die Hand nehmen.**
+10. **Handbuch:** Bitte PDF im Repository ablegen (Pfad nennen). Davon hängen die Registerangaben in Abschnitt 5 und die Testfälle S1 bis S11 ab.

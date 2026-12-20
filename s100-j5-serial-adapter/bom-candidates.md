@@ -1,5 +1,7 @@
 # Seriell-Adapter: Bauteilkandidaten und Netzlisten-Tabelle
 
+> **Stand Rev. 1 (20.12.2026):** Die Bezeichner und Gehäuse in diesem Dokument sind **überholt**. Maßgeblich sind `s100-j5-serial-adapter.kicad_sch` und die erzeugte Stückliste `output/s100-j5-serial-adapter-bom.csv`. Abweichungen: README, Abschnitt 6.3.
+
 Teil der Spezifikation, Übersicht in [README.md](README.md), Pinprofil in [pin-profile.md](pin-profile.md).
 
 Stand: Entwurf. **Alle Bauteileigenschaften sind aus dem Gedächtnis angegeben und vor der Bestellung am Datenblatt zu prüfen**, sofern nicht ausdrücklich "geprüft" steht. Geprüft ist nur: die Footprint-Namen und Symbolnamen (Abschnitt 4) existieren in der KiCad-10.0.9-Bibliothek auf dieser VM.

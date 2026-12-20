@@ -88,3 +88,17 @@ Adapterverbrauch aus `+3.3V` (Schätzung):
 | `+5V` | **0 mA** (Pin 1 nicht verbunden) |
 
 Fazit: Adapter v1 hält sich unter dem 100-mA-Budget, mit offenem JP1 unter 30 mA.
+
+## 5. Neue Risiken aus Schaltplan und Platine Rev. 1 (20.12.2026)
+
+Nur Befunde aus dem Entwurf; Einzelheiten und Prüfstand: [README.md](README.md), Abschnitt 6.
+
+| Nr | Befund | Beleg | Folge / Maßnahme |
+|---|---|---|---|
+| E1 | 47-kOhm-Pull-ups (`R33` bis `R37`) an den PC-seitigen Puffereingängen führen nach `+3V3_J5`. Ein 5-V-Modul bei ausgeschalteter Client-Karte speist darüber Strom in `+3V3_J5` zurück | Schaltplan; Strom **Schätzung** (etwa 0,1 mA je Leitung, 2 Leitungen) | Wirkung auf den Client-3,3-V-Regler nicht gemessen. Entscheidung offen (README Abschnitt 7) |
+| E2 | ESD-Arrays PRTR5V0U2X mit offenem Versorgungspin | Schaltplan | Datenblatt wurde nicht geprüft (heruntergeladene Datei war kein PDF) |
+| E3 | Modul-Ausrichtung an J2 (Platinenrand) und Pinreihenfolge | Platine | **unverifiziert**, vor Bestellung Modul im Maßstab prüfen |
+| E4 | Autorouter: lange Leiterbahnen (2009 mm gesamt), 58 Signal-Vias, ein Teil der Masseflächen ist durch Leiterbahnen zerschnitten (durch Vias verbunden) | `pcbnew`-Auswertung | DRC sauber; Rückstrompfade nicht untersucht, bei 115200 Baud unkritisch (Schätzung) |
+| E5 | Footprints in den Bibliotheken passen nicht automatisch zu den gekauften Teilen (Wannenstecker, Buchsenleiste, DB9 mit Gehäuse, LEDs) | nur KiCad-Standardfootprints | Maße gegen die Bauteile-Datenblätter prüfen, besonders DB9 (Gehäusekante bündig mit der Platinenkante angenommen) |
+| E6 | Kanal 2 (`J3`, `D7`/`D8`, `R48` bis `R51`) ist unbestückt; die Puffer-Pins von Kanal 2 sind dennoch verdrahtet (Ausgänge offen, Eingänge mit 47 kOhm hochgezogen) | Schaltplan | Kein Fehler, aber nie getestet |
+| E7 | Programmierung des ID-EEPROMs: `WP` liegt über `R53` fest auf `+3V3_J5` (schreibgeschützt), Schreiben nur mit `R53` entfernt und `R52` bestückt | Schaltplan | Programmiervorgang im Testplan noch nicht beschrieben |
