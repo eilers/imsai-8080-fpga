@@ -28,7 +28,27 @@ entity s100_client_main is
     ENABLE_PORT_FE : boolean := true;
     ENABLE_WP_INT  : boolean := true;
     DMA_CTRL_EN    : boolean := false;
-    UI_CLK_DIV     : positive := 20  -- 100 MHz / (2*UI_CLK_DIV) = 2.5 MHz 74HC595 clock
+    UI_CLK_DIV     : positive := 20; -- 100 MHz / (2*UI_CLK_DIV) = 2.5 MHz 74HC595 clock
+
+    -- Personality selection. The defaults give the RAM 4A-4 personality alone,
+    -- exactly as before. RAM, serial (SIO-2 style) and boot ROM can be combined.
+    ENABLE_RAM       : boolean := true;
+    ENABLE_SIO2      : boolean := false;
+    ENABLE_BOOTROM   : boolean := false;
+
+    -- Serial personality (J5 profile "serial v1", docs/sio2-personality.md).
+    SIO_BASE_PORT    : std_logic_vector(7 downto 0) := x"02";  -- data; control/status = +1
+    SIO_BAUD_DIV     : positive := 651;      -- clocks per baud tick, 9600 baud x16 at 100 MHz
+    SIO_FIFO_DEPTH   : positive := 16;
+    SIO_CTS_ENABLE   : boolean  := false;
+    SIO_INT_LINE     : natural range 0 to 7 := 0;
+    SIO_INT_ON_RX    : boolean  := false;
+    SIO_INT_ON_TX    : boolean  := false;
+    SIO_LED_STRETCH  : positive := 5_000_000;
+    ADP_FORCE_ENABLE : boolean  := false;    -- drive ADP_OE_N low (adapter buffers on)
+
+    -- Boot ROM personality.
+    BOOTROM_DRIVE_PHANTOM : boolean := false -- also pull the PHANTOM* bus line
   );
   port (
     clk_100mhz     : in    std_logic;
@@ -91,7 +111,7 @@ entity s100_client_main is
     f_pdbin_o      : out   std_logic;
     f_pwr_n_o      : out   std_logic;
 
-    -- 3.3 V expansion header J5 (16 pins, unassigned in RAM 4A-4 personality)
+    -- 3.3 V expansion header J5 (16 pins; profile "serial v1" when ENABLE_SIO2)
     exp            : inout std_logic_vector(15 downto 0)
   );
 end entity s100_client_main;
@@ -162,7 +182,26 @@ architecture rtl of s100_client_main is
   signal act_wr      : std_logic;
   signal wp_active   : std_logic;
 
-  -- Combined slave read mux (RAM / port FEh + optional DMA status port FAh/FBh).
+  -- Serial and boot ROM personality signals.
+  signal sio_rd_req     : std_logic := '0';
+  signal sio_rdata      : std_logic_vector(7 downto 0) := (others => '0');
+  signal sio_int_req    : std_logic_vector(7 downto 0) := (others => '0');
+  signal sio_txd1       : std_logic := '1';
+  signal sio_rts1_n     : std_logic := '1';
+  signal sio_rxd1_i     : std_logic := '1';
+  signal sio_cts1_n_i   : std_logic := '1';
+  signal sio_dsr1_n_i   : std_logic := '1';
+  signal sio_led_tx     : std_logic := '0';
+  signal sio_led_rx     : std_logic := '0';
+  signal rom_rd_req     : std_logic := '0';
+  signal rom_rdata      : std_logic_vector(7 downto 0) := (others => '0');
+  signal rom_phantom_ovl   : std_logic := '0';
+  signal rom_phantom_drive : std_logic := '0';
+  signal ram_phantom_n  : std_logic;
+  signal adp_oe_r       : std_logic := '0';
+  constant INT_ON_ANY   : boolean := SIO_INT_ON_RX or SIO_INT_ON_TX;
+
+  -- Combined slave read mux (RAM, serial, boot ROM + optional DMA status port FAh/FBh).
   signal slave_rd_req : std_logic;
   signal slave_rdata  : std_logic_vector(7 downto 0);
 
@@ -210,6 +249,11 @@ architecture rtl of s100_client_main is
   signal unused_clk_pinte : std_logic;
 
 begin
+  assert not (ENABLE_SIO2 and ENABLE_RAM and ENABLE_PORT_FE and SIO_BASE_PORT(7 downto 1) = "1111111")
+    report "SIO_BASE_PORT collides with RAM port FEh" severity failure;
+  assert not (ENABLE_SIO2 and DMA_CTRL_EN and SIO_BASE_PORT(7 downto 2) = "111110")
+    report "SIO_BASE_PORT collides with the DMA test ports F8h..FBh" severity failure;
+
   clk <= clk_100mhz;
   unused_clk_pinte <= to_x01(f_clock) xor to_x01(f_pinte) xor swo_n_i;
 
@@ -326,37 +370,137 @@ begin
   ---------------------------------------------------------------------------
   -- 64 KiB RAM 4A-4 personality
   ---------------------------------------------------------------------------
-  u_ram : entity work.personality_ram4a4
-    generic map (
-      ENABLE_PORT_FE => ENABLE_PORT_FE,
-      ENABLE_WP_INT  => ENABLE_WP_INT
-    )
-    port map (
-      clk          => clk,
-      rst          => ram_rst,
-      slave_ok     => slave_ok,
-      bus_rx_valid => bus_rx_valid,
-      do_rx_valid  => do_rx_valid,
-      a_i          => a_i,
-      d_i          => d_i,
-      smemr_i      => smemr_i,
-      sout_i       => sout_i,
-      sinp_i       => sinp_i,
-      sinta_i      => sinta_i,
-      pdbin_i      => pdbin_i,
-      pwr_n_i      => pwr_n_i,
-      mwrt_i       => mwrt_i,
-      phantom_n_i  => phantom_i,
-      slave_rd_req => ram_rd_req,
-      slave_rdata  => ram_rdata,
-      int_req      => ram_int_req,
-      act_rd       => act_rd,
-      act_wr       => act_wr,
-      wp_active    => wp_active
-    );
+  ram_phantom_n <= phantom_i and not rom_phantom_ovl;
 
-  slave_rd_req <= ram_rd_req or dma_io_rd_req;
-  slave_rdata  <= dma_io_rdata when dma_io_rd_req = '1' else ram_rdata;
+  gen_ram : if ENABLE_RAM generate
+    u_ram : entity work.personality_ram4a4
+      generic map (
+        ENABLE_PORT_FE => ENABLE_PORT_FE,
+        ENABLE_WP_INT  => ENABLE_WP_INT
+      )
+      port map (
+        clk          => clk,
+        rst          => ram_rst,
+        slave_ok     => slave_ok,
+        bus_rx_valid => bus_rx_valid,
+        do_rx_valid  => do_rx_valid,
+        a_i          => a_i,
+        d_i          => d_i,
+        smemr_i      => smemr_i,
+        sout_i       => sout_i,
+        sinp_i       => sinp_i,
+        sinta_i      => sinta_i,
+        pdbin_i      => pdbin_i,
+        pwr_n_i      => pwr_n_i,
+        mwrt_i       => mwrt_i,
+        phantom_n_i  => ram_phantom_n,
+        slave_rd_req => ram_rd_req,
+        slave_rdata  => ram_rdata,
+        int_req      => ram_int_req,
+        act_rd       => act_rd,
+        act_wr       => act_wr,
+        wp_active    => wp_active
+      );
+  end generate;
+
+  gen_no_ram : if not ENABLE_RAM generate
+    ram_rd_req  <= '0';
+    ram_rdata   <= (others => '0');
+    ram_int_req <= '0';
+    act_rd      <= '0';
+    act_wr      <= '0';
+    wp_active   <= '0';
+  end generate;
+
+  ---------------------------------------------------------------------------
+  -- Serial personality (IMSAI SIO-2 style USART, channel 1) on J5 "serial v1"
+  ---------------------------------------------------------------------------
+  gen_sio2 : if ENABLE_SIO2 generate
+    u_sio2 : entity work.personality_sio2
+      generic map (
+        BASE_PORT   => SIO_BASE_PORT,
+        BAUD_DIV    => SIO_BAUD_DIV,
+        FIFO_DEPTH  => SIO_FIFO_DEPTH,
+        CTS_ENABLE  => SIO_CTS_ENABLE,
+        INT_LINE    => SIO_INT_LINE,
+        INT_ON_RX   => SIO_INT_ON_RX,
+        INT_ON_TX   => SIO_INT_ON_TX,
+        LED_STRETCH => SIO_LED_STRETCH
+      )
+      port map (
+        clk          => clk,
+        rst          => ram_rst,  -- RESET*, POC* and SLAVE_CLR*
+        slave_ok     => slave_ok,
+        bus_rx_valid => bus_rx_valid,
+        do_rx_valid  => do_rx_valid,
+        a_i          => a_i,
+        d_i          => d_i,
+        smemr_i      => smemr_i,
+        sout_i       => sout_i,
+        sinp_i       => sinp_i,
+        sinta_i      => sinta_i,
+        pdbin_i      => pdbin_i,
+        pwr_n_i      => pwr_n_i,
+        slave_rd_req => sio_rd_req,
+        slave_rdata  => sio_rdata,
+        int_req      => sio_int_req,
+        txd1         => sio_txd1,
+        rxd1         => sio_rxd1_i,
+        rts1_n       => sio_rts1_n,
+        cts1_n       => sio_cts1_n_i,
+        dsr1_n       => sio_dsr1_n_i,
+        led_tx       => sio_led_tx,
+        led_rx       => sio_led_rx
+      );
+
+    sio_rxd1_i   <= to_x01(exp(1));
+    sio_cts1_n_i <= to_x01(exp(3));
+    sio_dsr1_n_i <= to_x01(exp(5));
+
+    process (clk)
+    begin
+      if rising_edge(clk) then
+        adp_oe_r <= '1' when (ADP_FORCE_ENABLE and bus_rst = '0') else '0';
+      end if;
+    end process;
+  end generate;
+
+  ---------------------------------------------------------------------------
+  -- Boot ROM personality (hex loader overlay selected by PHANTOM*)
+  ---------------------------------------------------------------------------
+  gen_bootrom : if ENABLE_BOOTROM generate
+    u_bootrom : entity work.personality_bootrom
+      generic map (
+        DRIVE_BUS_PHANTOM => BOOTROM_DRIVE_PHANTOM
+      )
+      port map (
+        clk           => clk,
+        rst           => bus_rst,  -- RESET* and POC* only
+        slave_ok      => slave_ok,
+        bus_rx_valid  => bus_rx_valid,
+        do_rx_valid   => do_rx_valid,
+        a_i           => a_i,
+        d_i           => d_i,
+        smemr_i       => smemr_i,
+        sout_i        => sout_i,
+        sinp_i        => sinp_i,
+        sinta_i       => sinta_i,
+        pdbin_i       => pdbin_i,
+        pwr_n_i       => pwr_n_i,
+        phantom_n_i   => phantom_i,
+        slave_rd_req  => rom_rd_req,
+        slave_rdata   => rom_rdata,
+        phantom_ovl   => rom_phantom_ovl,
+        phantom_drive => rom_phantom_drive,
+        boot_active   => open
+      );
+  end generate;
+
+  slave_rd_req <= ram_rd_req or sio_rd_req or rom_rd_req or dma_io_rd_req;
+  slave_rdata  <= dma_io_rdata when dma_io_rd_req = '1' else
+                  sio_rdata    when sio_rd_req    = '1' else
+                  rom_rdata    when rom_rd_req    = '1' else
+                  ram_rdata;
 
   ---------------------------------------------------------------------------
   -- Optional I/O-triggered DMA test controller (ports F8h..FBh)
@@ -472,13 +616,49 @@ begin
   f_reset_n     <= 'Z';
   f_slave_clr_n <= 'Z';
   f_poc_n       <= 'Z';
-  f_phantom_n   <= 'Z';
-  f_vi_n        <= (others => 'Z');
+
+  gen_phantom_drive : if ENABLE_BOOTROM and BOOTROM_DRIVE_PHANTOM generate
+    f_phantom_n <= od(rom_phantom_drive);
+  end generate;
+  gen_no_phantom_drive : if not (ENABLE_BOOTROM and BOOTROM_DRIVE_PHANTOM) generate
+    f_phantom_n <= 'Z';
+  end generate;
+
+  gen_vi : for i in 0 to 7 generate
+    gen_vi_on : if ENABLE_SIO2 and (INT_ON_ANY and i = SIO_INT_LINE) generate
+      f_vi_n(i) <= od(sio_int_req(i));
+    end generate;
+    gen_vi_off : if not (ENABLE_SIO2 and (INT_ON_ANY and i = SIO_INT_LINE)) generate
+      f_vi_n(i) <= 'Z';
+    end generate;
+  end generate;
 
   ---------------------------------------------------------------------------
-  -- Expansion header J5 (unassigned in RAM 4A-4 personality)
+  -- Expansion header J5. Profile "serial v1" (s100-j5-serial-adapter/pin-profile.md):
+  -- EXP0 TXD1, EXP1 RXD1, EXP2 RTS1_N, EXP3 CTS1_N, EXP5 DSR1_N, EXP6 ADP_OE_N,
+  -- EXP7 ADP_INT_N, EXP8 SCL, EXP9 SDA, EXP10 LED_TX, EXP11 LED_RX. Everything else
+  -- (EXP4, EXP12..15 reserved) and all pins without the serial personality are Hi-Z.
+  -- ADP_OE_N, SCL and SDA are released (Hi-Z, the adapter pull-ups win) unless
+  -- ADP_FORCE_ENABLE pulls ADP_OE_N low; I2C ID EEPROM handling is not implemented.
   ---------------------------------------------------------------------------
-  exp <= (others => 'Z');
+  gen_exp_sio : if ENABLE_SIO2 generate
+    exp(0)  <= sio_txd1;
+    exp(1)  <= 'Z';
+    exp(2)  <= sio_rts1_n;
+    exp(3)  <= 'Z';
+    exp(4)  <= 'Z';
+    exp(5)  <= 'Z';
+    exp(6)  <= '0' when adp_oe_r = '1' else 'Z';
+    exp(7)  <= 'Z';
+    exp(8)  <= 'Z';
+    exp(9)  <= 'Z';
+    exp(10) <= sio_led_tx;
+    exp(11) <= sio_led_rx;
+    exp(15 downto 12) <= (others => 'Z');
+  end generate;
+  gen_exp_idle : if not ENABLE_SIO2 generate
+    exp <= (others => 'Z');
+  end generate;
 
   ---------------------------------------------------------------------------
   -- Heartbeat LED and minimal 74HC595 status LED shift-register driver (U17)
