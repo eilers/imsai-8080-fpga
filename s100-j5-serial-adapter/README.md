@@ -39,7 +39,7 @@ Volle Tabelle mit Ball, Pull-ups und Begründung: [pin-profile.md](pin-profile.m
 | `RXD1` | 7 | EXP1 | in | Kanal 1 Empfangen |
 | `RTS1_N` | 9 | EXP2 | out | Kanal 1 "kann empfangen" |
 | `CTS1_N` | 11 | EXP3 | in | Kanal 1 "darf senden" (Firmware darf ignorieren) |
-| `AUX_RSV` | 13 | EXP4 | z | Reserve (taktfähiger Pin), unverbunden |
+| `AUX_RSV` | 13 | EXP4 | z | Reserve (taktfähiger Pin), unverbunden; Name für später `DCD1_N` (Port 08h, Abschnitt 3.7) |
 | `DSR1_N` | 15 | EXP5 | in | Host-Terminal bereit (DTR des PCs) |
 | `ADP_OE_N` | 17 | EXP6 | out | Kern: Puffer freigeben (Pull-up am Adapter = gesperrt) |
 | `ADP_INT_N` | 19 | EXP7 | in | Attention vom Adapter (Open Drain), v1 ungenutzt |
@@ -141,6 +141,17 @@ MAX3232-Treiber (3,3 V-Typ, in Rev. 1 SOIC-16) `U4` und D-Sub-9-Stecker `J4`. An
 ```
 
 - **Strombudget** (Zahlen und Herleitung: [risks-and-client-board.md](risks-and-client-board.md), Abschnitt 4): Das 3,3-V-Netz kommt aus dem 5-V-Netz: `+8V` -> Polyfuse 3 A -> L7805 -> `+5V` -> LM1117T-3.3 -> `+3.3V` (aus `power.kicad_sch`, geprüft). Verfügbarer Strom für J5 grob 0,2 bis 0,5 A (Schätzung, der Verbrauch des TE0725-Moduls ist im Repository nicht belegt). Adapterstrom: etwa 10 mA Grundlast, höchstens etwa 30 mA mit RS-232, 0 mA aus `+5V`. Budget für jeden J5-Adapter: **100 mA je Schiene**, bis der Modulstrom gemessen ist.
+
+### 3.7 Port 08h der SIO-2: nicht implementiert, Hardware vorbereitet
+
+**Port 08h** ist der Steuerport der SIO-2-Karte (Adressbit A3, bei Board-Adresse 00h also Adresse 08h; Handbuch S. 9-21, 9-22): Interrupt-Freigabe, Lesen von CTS (Clear To Send, Sendeerlaubnis) und Carrier Detect (DCD, Data Carrier Detect, Träger erkannt). Die VHDL-Personality und die Simulation implementieren ihn **nicht** (Entscheidung des Auftraggebers: vorerst weglassen). Die Hardware hält die Signale erreichbar, damit er später ergänzt werden kann; EXP bezeichnet dabei die J5-Erweiterungsleitung, VI einen Vectored-Interrupt-Bus-Pin (`VI0*..VI7*`), DNP "do not place" (nicht bestückt). Stand, Prüfung und Seitenangaben: [pin-profile.md](pin-profile.md), Abschnitt 7.
+
+| Signal | Stand | Pin/Netz |
+|---|---|---|
+| Interrupt | erreichbar, **nicht** über J5: FPGA-Port `f_vi_n[7:0]` auf der Client-Karte über Open-Collector-Stufe `Q5..Q12` auf die Bus-Leitungen `VI0*..VI7*`; `ADP_INT_N` (EXP7) ist ein anderes Signal (Adapter zu FPGA) | `F_VI0*..F_VI7*` (J3-48, 47, 43, 41, 38, 39, 42, 40), Bus-Pins 4 bis 11 |
+| CTS | erreichbar | `CTS1_N` = EXP3 = J5-Pin 11, Eingang, aktiv Low |
+| Carrier Detect | in v1 **nicht verdrahtet**: `J4` (DB9, DNP) Pin 1 unbelegt, MAX3232 `U4` (DNP) hat keinen freien Empfänger; EXP4 ist als `DCD1_N` (Eingang, aktiv Low) vorgemerkt, auf dem Adapter noch ohne Verbindung (`U2` hat einen freien Kanal) | `AUX_RSV` = EXP4 = J5-Pin 13 |
+| Freie EXP-Pins | keiner mehr; EXP12..15 bleiben für Kanal 2 reserviert | - |
 
 ## 4. Risiken (Kurzfassung, Details in [risks-and-client-board.md](risks-and-client-board.md))
 
