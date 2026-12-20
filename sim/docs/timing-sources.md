@@ -115,7 +115,7 @@ Alle Konstanten mit Normbezug heißen jetzt wie der Eintrag in Table 8
 | Breite von `pWR*` tief | nicht geprüft | 450 ns (`T_IEEE_TWR`), Monitor `pwr_width_mon`, alle Schreibzyklen (Master und DMA) | `tWR` min 0,9 tCY = 450 ns | Master-Schreiben jetzt 640 ns, siehe Abschnitt 5.4 (war bis zum Commit `fix(master): assert IEEE 696 tWR ...` ein Befund mit 390 ns) | **ja** (immer; `STRICT_TWR` und der Befundlauf sind entfallen) |
 | `DO` stabil vor `pWR*` fallend | nicht geprüft | 50 ns (`T_IEEE_TDWR`) und `pSYNC` tief beim Fallen von `pWR*` (`DO` trägt vorher das Statuswort), Monitor `wr_setup_mon`, alle Schreibzyklen | `tDWR` min 0,1 tCY = 50 ns | neu; gemessen min. 239,6 ns (Master), 488,6 ns (DMA) | **ja** |
 | `pSTVAL*` tief bis `pWR*` tief (nur Master) | nicht geprüft | 30 ns (`T_IEEE_TSTWR`), Monitor `wr_setup_mon` | `tSTWR` min 30 ns | neu; gemessen min. 510 ns | **ja** |
-| Genau ein Fallen von `pWR*` je Buszyklus | nicht geprüft | Monitor `wr_setup_mon` (zweite fallende Flanke vor dem nächsten `pSYNC` steigend = Fehler) | Abschn. 2.7.3 / 2.7.5.2: Strobes bleiben in Wait States stabil | neu (Wait-State-Fall in Szenario 4d, auch 4a) | **ja** |
+| Genau ein Fallen von `pWR*` je Buszyklus; Start 250 ns nach `pSYNC` fallend; `pWR*` beim ersten Wait-State-Takt schon tief und nicht hoch, solange `PWAIT` hoch ist | nicht geprüft | Monitor `wr_setup_mon` (zweite fallende Flanke vor dem nächsten `pSYNC` steigend = Fehler; Start außerhalb 250 ns ± 40 ns = Fehler; `pWR*` hoch bei `PWAIT` steigend oder `pWR*` steigend bei `PWAIT` hoch = Fehler) | Abschn. 2.7.3 / 2.7.5.2, S. 26: Strobes bleiben in Wait States wahr und stabil | neu (Wait-State-Fall in Szenario 4d, auch 4a) | **ja** |
 
 Unverändert und **ohne** Normeintrag (Projektannahmen): `T_MEM_HOLD = 10 ns`
 (Adresse/Daten nach `MWRT` fallend, Speicherplatinen mit Hinterkanten-Latch),
@@ -203,10 +203,12 @@ die davon abhängige Vorderflanke von `MWRT` ändern sich:
 | 1500 | nächste T1 | $\phi$ steigt; `pHLDA` steigt hier, wenn `HOLD*` ansteht | | |
 | **1510** | nächste T1 | Adresse, Status und `DO` wechseln (Hold nach `pWR*` hoch = **110 ns**), `pSYNC` hoch | | |
 
-Breite von `pWR*` tief: vorher 390 ns (1010 … 1400), **nachher 640 ns** (760 … 1400).
-Mit einem Wait State (T1, T2, TW, T3) rutscht der Start auf die zweite Hälfte von TW
-(1260 ns), das Ende auf 1900 ns, das nächste T1 beginnt bei 2000 ns; die Breite bleibt
-640 ns (Szenario 4d, Abschnitt 5.4).
+Breite von `pWR*` tief (ohne Wait State): vorher 390 ns (1010 … 1400), **nachher 640 ns** (760 … 1400).
+Wait States ändern den Start nicht (Stand nach der Angleichung an das Original, Abschnitt 5.4):
+Mit einem Wait State (T1, T2, TW, T3) fällt `pWR*` ebenfalls bei 760 ns, bleibt durch das
+TW tief, steigt bei 1900 ns (`HOLD_NS` vor Zyklusende), das nächste T1 beginnt bei
+2000 ns; die Breite ist 1140 ns (Szenario 4d). Vor der Angleichung fiel `pWR*` erst
+bei 1260 ns (nach `RDY` hoch) und war nur 640 ns breit.
 
 Die Zykluslänge ändert sich nicht (T1, T2, [TW], T3 zu je 500 ns). Die simulierte
 Gesamtzeit der Szenarien stieg von 159,075 µs auf 163,575 µs nur, weil Szenario 4d
@@ -358,7 +360,8 @@ Back-to-Back-Schreibzyklus (`ST_T3 → ST_T1`) wechseln Adresse `A[15:0]` und Da
 
 *\* Min enthält die Annahme 3 ns je `7400`/`74LS00`-Stufe (im Datenblatt nicht spezifiziert).*
 
-**Nach der Verlegung des `pWR*`-Starts in T2 (Abschnitt 5.4) unverändert:** Die
+**Nach der Verlegung des `pWR*`-Starts in T2 und der Angleichung der Wait-State-Zyklen
+(Abschnitt 5.4) unverändert:** Die
 steigende Flanke von `pWR*` (1400 ns) und damit die fallende Flanke von `MWRT` und
 der Adress-/Datenwechsel (1510 ns) liegen wie zuvor; die Back-to-Back-Reserve hängt nur
 von `HOLD_NS − t_CPA` ab. Neu gemessen (`b2b_ad_margin`, gleiche Läufe vor und nach der
@@ -389,14 +392,16 @@ Strobe muss also vor T3 beginnen. Zu Wait States (Abschn. 2.7.5.2, S. 26, und 2.
 > data buses are allowed to change."* und *"Data output, address, status, and the read
 > and write strobes are held stable during wait states."*
 
-**Umsetzung (`s100_master.vhdl`):** `pWR*` fällt mit dem fallenden $\phi$-Rand von T2,
-mit dem auch `RDY`/`XRDY` abgetastet werden, **sofern beide hoch sind**; bei einem
-Wait State bleibt `pWR*` hoch und fällt am fallenden $\phi$-Rand des letzten TW (der
-`RDY` hoch sieht). Danach fällt `pWR*` nie wieder, bis es `HOLD_NS` = 110 ns vor dem Ende
-von T3 steigt. Ohne Wait State: Start 760 ns, Ende 1400 ns, Breite **640 ns**. `DO`
-trägt das Schreibdatum seit 510 ns (10 ns nach Beginn von T2); nach `tDWR` wäre der früheste
-Start 60 ns nach Beginn von T2, tatsächlich sind es 260 ns. Der späteste zulässige Start
-für 450 ns Breite wäre 940 ns (440 ns nach Beginn von T2).
+**Umsetzung (`s100_master.vhdl`):** `pWR*` fällt in jedem Schreibzyklus mit dem fallenden
+$\phi$-Rand von T2 (760 ns nach Beginn von T1, 250 ns nach `pSYNC` fallend), **unabhängig**
+davon, ob `RDY`/`XRDY` an diesem Rand hoch oder tief sind. `RDY`/`XRDY` werden an
+demselben Rand abgetastet; ist eines tief, folgt ein Wait State (TW), und `pWR*` bleibt
+durch alle TW tief. Es wird nie freigegeben und erneut gesetzt. Es steigt `HOLD_NS` =
+110 ns vor dem Ende von T3. Ohne Wait State: Start 760 ns, Ende 1400 ns, Breite
+**640 ns**; mit *n* Wait States Breite 640 ns + *n* · 500 ns. `DO` trägt das
+Schreibdatum seit 510 ns (10 ns nach Beginn von T2), also vor dem Start von `pWR*` auch
+im Wait-State-Zyklus (`tDWR`: 250 ns statt min. 50 ns). Der späteste zulässige Start für
+450 ns Breite wäre 940 ns (440 ns nach Beginn von T2).
 
 | Größe | Norm | vorher | nachher (gemessen, min. über alle 60 gating-TIMING-Läufe) | Reserve |
 |---|---|---|---|---|
@@ -405,19 +410,56 @@ für 450 ns Breite wäre 940 ns (440 ns nach Beginn von T2).
 | `tDWR` `DO` stabil vor `pWR*` (Master / DMA) | 50 ns | nicht geprüft (≈ 500 ns) | 239,6 ns / 488,6 ns (`SETUP_WC`) | +190 ns |
 | `tSTWR` `pSTVAL*` bis `pWR*` (Master) | 30 ns | nicht geprüft (760 ns) | 510 ns | +480 ns |
 | `tWRASD` Hold nach `pWR*` hoch (Master / DMA) | 100 ns | 110 / 129,7 ns | 110 / 129,7 ns (`HOLD_WC`: 99,6 ns, Befund) | +10 / +29,7 ns |
-| Start von `pWR*` nach `pSYNC` fallend | | 500 ns | 250 ns (ohne Wait State) | |
+| Start von `pWR*` nach `pSYNC` fallend | | 500 ns | 250 ns (mit und ohne Wait State) | |
 
-**Wait State (Szenario 4d, und 4a mit drei Wait States):** `pWR*` bleibt in T2 und im
-ersten TW hoch (`RDY` tief), fällt genau einmal 750 ns nach dem Fallen von `pSYNC`, ist
-640 ns breit und steigt 1390 ns nach `pSYNC` fallend (Zyklus 2000 ns lang). Der
-Monitor `wr_setup_mon` meldet jede zweite fallende Flanke im selben Zyklus.
+**Wait State (Szenario 4d, und 4a mit drei Wait States):** `pWR*` fällt genau einmal,
+250 ns nach dem Fallen von `pSYNC` (also bei 760 ns nach Beginn von T1, wie ohne Wait
+State), ist beim ersten Wait-State-Takt (`PWAIT` steigt) schon tief, bleibt durch den
+Wait State tief, ist 1140 ns breit und steigt 1390 ns nach `pSYNC` fallend (Zyklus
+2000 ns lang, Ende bei 1900 ns nach Beginn von T1). Der Monitor `wr_setup_mon` meldet
+jede zweite fallende Flanke im selben Zyklus, einen Start außerhalb von 250 ns ± 40 ns
+nach `pSYNC` fallend, `pWR*` noch hoch beim ersten Wait-State-Takt und `pWR*` hoch
+während `PWAIT` hoch ist.
 
-**Abweichung vom Wortlaut der Norm:** Der Standard sagt, der Strobe sei *während*
-eingefügter Wait States wahr. Dieser Master startet ihn erst im letzten Wait State
-(nach `RDY` hoch), damit ein langsamer Slave den Strobe nicht vor seiner Bereitschaft
-sieht; `pWR*` fällt in keinem Fall wieder ab, sobald es gefallen ist. Zusätzlich tastet
-der Master `RDY` an der fallenden $\phi$-Flanke ab, früher als die Norm („steigende
-Flanke von $\phi$ in T2“), mit mehr als der nötigen `tRDYφ` von 70 ns. Das ist unverändert.
+Zeitleiste von T1-Beginn (ns), Master-FPGA-Ausgang, ohne Platinenverzögerung:
+
+| Ereignis | ohne Wait State | ein Wait State, vorher | ein Wait State, **jetzt** |
+|---|---|---|---|
+| `pSTVAL*` tief | 250 | 250 | 250 |
+| `DO` und `pSYNC` tief | 510 | 510 | 510 |
+| `pWR*` tief | 760 | 1260 | **760** |
+| `pWR*` hoch | 1400 | 1900 | 1900 |
+| `MWRT` tief (CP-A, 12 … 65 ns nach `pWR*` hoch) | 1412 … 1465 | 1912 … 1965 | 1912 … 1965 |
+| nächstes T1, Adresse/`DO` wechseln | 1500 / 1510 | 2000 / 2010 | 2000 / 2010 |
+| Breite `pWR*` | 640 | 640 | **1140** |
+
+**Angleichung an das Original und die Norm (Entscheidung nach dem Recherchebericht):**
+Die originale IMSAI-Prozessorkarte (MPU-A) führt `/WR` des 8080A nur über einen
+Bustreiber (8T97) auf Pin 77. Nach den Herstellertexten (Intel MCS-80 User's Manual
+1977, National Series 8000 Handbook 1978, INS8080A Abschn. 3.2.6.2) fällt `/WR` mit der
+steigenden $\phi_1$-Flanke des Zustands nach T2 und bleibt durch alle eingefügten Wait
+States tief. IEEE 696-1983 Abschn. 2.7.5.2 (gedruckte Seite 26) verlangt dasselbe
+("held true during any inserted wait states"). Der Master folgt jetzt beidem; er
+startet den Strobe nicht mehr erst nach `RDY` hoch. Quelle und Herleitung:
+`internal/imsai-pwr-wait-state.md` im Projektspeicher (Recherchebericht, 20.12.2026).
+
+**CP-A:** Das CP-A liest `pWR*` nur als Pegel am `MWRT`-Gatter `U25A` und am Mode-Pin
+des Ausgabelatches `U5` (8212); keine Wait-/XRDY-Logik liest `pWR*`. Bei Wait States
+verschiebt sich nur die **fallende** Flanke von `pWR*` (und damit die Vorderflanke von
+`MWRT`) um bis zu 500 ns je Wait State nach vorn; die steigende Flanke von `pWR*` und die
+Reserven in Abschnitt 5.3 bleiben unverändert. Das CP-A-Verhalten ist aus Dokumenten
+(Schaltplan-Neuzeichnung, Datenblätter, Recherchebericht) und der Simulation abgeleitet,
+**nicht an einem echten CP-A gemessen**.
+
+**Abkürzungen:** IEEE = Institute of Electrical and Electronics Engineers (Norm 696-1983
+für den S-100-Bus); IMSAI = Hersteller des IMSAI 8080; MPU-A = IMSAI-Prozessorkarte;
+CP-A = IMSAI-Frontpanel (Control Panel A); MWRT = Memory Write (S-100 Pin 68); RDY, XRDY =
+Ready-Leitungen (Pin 72, Pin 3); DMA = Direct Memory Access (Busübergabe an den Client).
+
+**Rest-Abweichung von der Norm:** Der Master tastet `RDY` an der fallenden $\phi$-Flanke
+ab, früher als die Norm („steigende Flanke von $\phi$ in T2“), mit mehr als der nötigen
+`tRDYφ` von 70 ns. Das ist unverändert. Der Wortlaut der Norm zu den Wait States ist
+seit der Angleichung erfüllt.
 
 ---
 

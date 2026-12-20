@@ -76,10 +76,11 @@ Table 8, printed page 36, at 2 MHz; the PDF location is in `../docs/references/R
 | `T_IEEE_TSTDB` (tSTDB) | 20 ns | `pSTVAL*` low before `pDBIN` high (master cycles) |
 | `T_IEEE_TAPHI` (tAphi) | 80 ns | address stable before the rising edge of phi that ends T1 (master and DMA) |
 | `T_IEEE_TWRASD` (tWRASD) | 100 ns | address, all status lines and DO stay valid after `pWR*` rising, **every** write cycle (memory, I/O, DMA) |
-| `T_IEEE_TWR` (tWR) | 450 ns | `pWR*` low pulse width, **every** write cycle (master and DMA); master 640 ns, DMA 469 ns |
+| `T_IEEE_TWR` (tWR) | 450 ns | `pWR*` low pulse width, **every** write cycle (master and DMA); master 640 ns without wait state (1140 ns with one), DMA 469 ns |
 | `T_IEEE_TDWR` (tDWR) | 50 ns | DO stable before `pWR*` falls, and `pSYNC` already low (DO carries the status word while `pSYNC` is high); every write cycle |
 | `T_IEEE_TSTWR` (tSTWR) | 30 ns | `pSTVAL*` low before `pWR*` low (master cycles only) |
 | one `pWR*` fall per cycle | - | a second falling edge of `pWR*` before the next `pSYNC` rising (strobe dropping in a wait state) is an error |
+| `pWR*` start (IEEE 696 2.7.5.2) | 250 ns +- 40 ns | master writes: `pWR*` falls 250 ns after `pSYNC` fell (falling `phi` edge of T2), with and without wait states; already low when `PWAIT` rises (first wait-state clock edge); not released while `PWAIT` is high |
 | `T_DMA_ADDR_BEFORE_PSYNC` | 80 ns | DMA address stable before `pSYNC` rising; **project limit**, no IEEE 696 entry (tAphi refers to phi) |
 
 The former limit of 200 ns (address stable before `pSYNC` falling) had no documented
@@ -89,9 +90,16 @@ slowest corner). Details and the full old/new table: `docs/timing-sources.md` se
 
 ### Write strobe of the master (`HOLD_NS = 110 ns`, `pWR*` starts in T2)
 
+Abbreviations: IEEE = Institute of Electrical and Electronics Engineers (standard 696-1983
+for the S-100 bus); IMSAI = maker of the IMSAI 8080; MPU-A = the IMSAI processor card;
+CP-A = the IMSAI front panel (Control Panel A); MWRT = memory write, S-100 pin 68;
+RDY, XRDY = ready lines (pins 72 and 3); TW = wait state; DMA = direct memory access
+(the client FPGA borrows the bus).
+
 `s100-bus-master-fpga/s100_master.vhdl` (one file for the simulation and the real
-master FPGA) lowers `pWR*` at the falling `phi` edge of T2 (or of the last wait state
-TW, if RDY or XRDY held the cycle) and releases it `HOLD_NS` before the end of T3. Address,
+master FPGA) lowers `pWR*` at the falling `phi` edge of T2 in every write cycle, whether
+or not RDY or XRDY is low, keeps it low through all wait states TW and releases it
+`HOLD_NS` before the end of T3. Address,
 status and data change 110 ns after `pWR*` rises (100 ns tWRASD plus one 10 ns `clk`
 cycle). Timeline of a write without wait state (ns after the start of T1, no board delays):
 
@@ -106,19 +114,37 @@ cycle). Timeline of a write without wait state (ns after the start of T1, no boa
 | 1412 ... 1465 | T3 | `MWRT` low (CP-A 12 ... 65 ns after `pWR*` high) | same | same |
 | 1510 | next T1 | address, status and DO change (110 ns hold) | same | same |
 
-`pWR*` is now **640 ns** wide (was 390 ns), 190 ns above tWR (450 ns); the latest start
-that would still give 450 ns is 940 ns. With one wait state `pWR*` falls at 1260 ns
-(second half of TW), rises at 1900 ns and the next T1 starts at 2000 ns; the width is
-still 640 ns (scenario 4d). `pWR*` is not started while RDY or XRDY is low and never
-drops once it has fallen; the cycle length is unchanged. The strobe is not
-asserted *during* the earlier wait states, which differs from the wording of IEEE 696
-section 2.7.5.2 ("held true during any inserted wait states"): see
-`docs/timing-sources.md` section 5.4.
+Without wait state `pWR*` is **640 ns** wide (was 390 ns), 190 ns above tWR (450 ns); the
+latest start that would still give 450 ns is 940 ns. With one wait state `pWR*` still
+falls at 760 ns, stays low through the TW, rises at 1900 ns and the next T1 starts at
+2000 ns; the width is 1140 ns (scenario 4d). Before the alignment `pWR*` fell only after
+RDY was high (1260 ns with one wait state, 640 ns wide). A strobe that has fallen is never
+released and asserted again, and the cycle length is unchanged.
+
+| Event (ns after the start of T1) | no wait state | one wait state, before | one wait state, now |
+|---|---|---|---|
+| `pWR*` low | 760 | 1260 | **760** |
+| `pWR*` high | 1400 | 1900 | 1900 |
+| next T1 | 1500 | 2000 | 2000 |
+| width | 640 | 640 | **1140** |
+
+Why: this is what the original IMSAI MPU-A does (its 8080A `/WR` output goes through an
+8T97 bus driver to pin 77; the 8080A lowers `/WR` at the start of the state after T2 and
+holds it through wait states) and what IEEE 696-1983 section 2.7.5.2 (printed page 26)
+asks for: the write strobe "is held true during any inserted wait states". See
+`docs/timing-sources.md` section 5.4 and the research report
+`internal/imsai-pwr-wait-state.md` in the project store (20 Dec 2026).
+
+CP-A behaviour is derived from documents (re-drawn schematic, data sheets, the report) and
+from this simulation. It was **not measured on a real CP-A**. The CP-A reads `pWR*` only
+as a level (MWRT gate `U25A`, mode pin of the 8212 output latch `U5`); with wait states
+only the falling edge of `pWR*`, and with it the leading edge of MWRT, moves earlier.
 
 Back-to-back CP-A margin (hold minus CP-A delay `pWR*` to `MWRT`, simulated with
 `CPA_MODE=CORNER` / `CORNER_LS` at `MIN` / `TYP` / `MAX`). `pWR*` rises at the same time
-as before, so the numbers are identical before and after the `pWR*` change; only the
-rising edge of `MWRT` moves about 250 ns earlier (the `MWRT` pulse is about 640 ns wide):
+as before, so the numbers are identical before and after the `pWR*` changes (start in T2,
+strobe held through wait states); only the rising edge of `MWRT` moves earlier (the `MWRT`
+pulse is about 640 ns wide, 1140 ns with one wait state):
 
 | CP-A variant | min / typ / max delay | hold margin at 110 ns | at 60 ns (old) |
 |---|---|---|---|
