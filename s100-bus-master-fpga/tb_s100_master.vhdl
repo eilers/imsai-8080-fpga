@@ -19,6 +19,10 @@
 -- must stay unchanged (and the bus must not be handed over) for at least
 -- 100 ns (IEEE 696-1983 tWRASD = 0.2 tCY); the CP-A front panel ends MWRT
 -- 12..65 ns after pWR*.
+-- Read hold: after every falling edge of pDBIN, address and status must stay
+-- unchanged (and the bus must not be handed over) for at least 50 ns
+-- (IEEE 696-1983 Table 8 tDBAS), also between back-to-back reads with
+-- different addresses and when pHLDA is granted at the end of a read.
 -- Write strobe: pWR* must be at least 450 ns wide (IEEE 696-1983 tWR = 0.9 tCY),
 -- DO must be valid at least 50 ns before pWR* falls (tDWR = 0.1 tCY), and
 -- pWR* falls at the falling PHI edge of T2, 250 ns after pSYNC fell, whether
@@ -32,6 +36,7 @@
 -------------------------------------------------------------------------------
 library ieee;
 use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
 use work.s100_pkg.all;
 
 entity tb_s100_master is
@@ -52,12 +57,16 @@ architecture sim of tb_s100_master is
   signal hold_n   : std_logic := '1';
   signal pwr_hold_checks : natural := 0;
   signal pwr_width_checks : natural := 0;
+  signal dbas_checks : natural := 0;
+  signal addr_s   : std_logic_vector(23 downto 0) := x"001234";
+  signal addr_inc : boolean := false;
   signal rdy_in   : std_logic := '1';
   signal xrdy_in  : std_logic := '1';
   signal pwr_falls : natural := 0;
   signal pwr_rises : natural := 0;
 
   constant T_PWR_HOLD     : time := 100 ns;   -- IEEE 696-1983 tWRASD = 0.2 tCY (Table 8); CP-A MWRT ends 12..65 ns after pWR*
+  constant T_DBAS         : time := 50 ns;    -- IEEE 696-1983 tDBAS (Table 8): address and status hold after pDBIN falls
   constant T_PWR_WIDTH    : time := 450 ns;   -- IEEE 696-1983 tWR = 0.9 tCY (Table 8)
   constant T_DWR          : time := 50 ns;    -- IEEE 696-1983 tDWR = 0.1 tCY (Table 8)
   constant T_HOLD_ACK_MAX : time := 1550 ns;  -- one bus cycle (3 x 500 ns) + synchronizer
@@ -88,7 +97,7 @@ begin
       clk => clk, bus_in => bus_in, bus_out => bus_out,
       reset => reset, phi_tick => open,
       cyc_req => req, cyc_kind => kind, cyc_m1 => m1, cyc_stack => stack,
-      cyc_addr => x"001234", cyc_wdata => x"A5",
+      cyc_addr => addr_s, cyc_wdata => x"A5",
       cyc_rdata => rdata, cyc_ack => ack,
       halt => '0', inte => '0',
       int_req => open, nmi_req => open, in_hold => open);
@@ -124,6 +133,40 @@ begin
       report "address/data/bus changed only " & time'image(now - t_rise) &
              " after pWR* rose (IEEE 696 tWRASD; CP-A MWRT ends 12..65 ns after pWR*)" severity failure;
     pwr_hold_checks <= pwr_hold_checks + 1;
+  end process;
+
+  -- Next address while the core keeps a read request pending: the address
+  -- changes after every acknowledge (like an advancing program counter), so a
+  -- back-to-back start shows up as an address change at the end of T3.
+  addr_step : process (clk)
+  begin
+    if rising_edge(clk) and addr_inc and ack = '1' then
+      addr_s <= std_logic_vector(unsigned(addr_s) + 1);
+    end if;
+  end process;
+
+  -- IEEE 696-1983 tDBAS: after pDBIN falls (end of every read type cycle) the
+  -- address, all status lines and the driver enable must not change for
+  -- T_DBAS. An event at the instant of the falling edge counts as a change.
+  dbas_chk : process
+    variable q : time;
+  begin
+    wait until falling_edge(bus_out.pdbin);
+    wait for T_DBAS - 1 ps;
+    q := bus_out.a'last_event;
+    q := minimum(q, bus_out.sm1'last_event);
+    q := minimum(q, bus_out.sout'last_event);
+    q := minimum(q, bus_out.sinp'last_event);
+    q := minimum(q, bus_out.smemr'last_event);
+    q := minimum(q, bus_out.shlta'last_event);
+    q := minimum(q, bus_out.sinta'last_event);
+    q := minimum(q, bus_out.swo_n'last_event);
+    q := minimum(q, bus_out.sstack'last_event);
+    q := minimum(q, bus_out.bus_enable'last_event);
+    assert q >= T_DBAS
+      report "address/status/bus enable changed less than " & time'image(T_DBAS) &
+             " after pDBIN fell (IEEE 696 tDBAS)" severity failure;
+    dbas_checks <= dbas_checks + 1;
   end process;
 
   -- pWR* pulse width (tWR), data and address setup before pWR* falls (tDWR)
@@ -265,6 +308,21 @@ begin
     wait_write(2, false);
     wait_write(1, true);
 
+    -- back-to-back reads with a new address each time (T3 straight into T1):
+    -- tDBAS is checked by dbas_chk on every pDBIN fall
+    kind <= CYC_MEM_READ; m1 <= '1'; stack <= '0';
+    addr_inc <= true;
+    wait until rising_edge(clk);
+    req <= '1';
+    for k in 0 to 5 loop
+      wait until rising_edge(bus_out.psync) for 3 us;
+      assert bus_out.psync = '1' report "back-to-back reads: no pSYNC" severity failure;
+    end loop;
+    req <= '0';
+    addr_inc <= false;
+    wait until bus_out.pdbin = '0' for 2 us;
+    wait for 2 us;
+
     -- HOLD* during back-to-back cycles, at offsets that sweep T1, T2, T3
     -- and the T3 -> T1 edge; reads and writes alternate
     for k in 0 to 31 loop
@@ -308,6 +366,7 @@ begin
       wait for 2 us;
     end loop;
     assert pwr_hold_checks >= 16 report "too few pWR* hold checks" severity failure;
+    assert dbas_checks >= 25 report "too few pDBIN hold checks (tDBAS)" severity failure;
     assert pwr_width_checks >= 17 report "too few pWR* width checks" severity failure;
 
     report "ALL OK";

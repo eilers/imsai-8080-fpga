@@ -30,8 +30,11 @@
 --       (34..65 ns later). Without wait state pWR* is 640 ns wide, with
 --       n wait states 640 + n * 500 ns (IEEE 696 tWR = 0.9 tCY = 450 ns
 --       minimum);
---       read: data sampled at the falling PHI edge, pDBIN high until the
---       end of T3. cyc_ack is pulsed at the falling PHI edge of T3.
+--       read: data sampled at the falling PHI edge; pDBIN ends RD_HOLD_NS
+--       (70 ns) before the end of T3, so address and status stay valid for
+--       70 ns after pDBIN falls (IEEE 696-1983 Table 8 tDBAS = 50 ns minimum),
+--       also when the next cycle follows at once or the bus is handed to a
+--       DMA master. cyc_ack is pulsed at the falling PHI edge of T3.
 --
 -- The IMSAI CP-A front panel stops the processor by taking XRDY low while
 -- pSYNC and the M1 status bit are active; the cycle then waits in TW with
@@ -109,6 +112,20 @@ architecture rtl of s100_master is
   -- Rounded up to whole clk cycles (11 at 100 MHz).
   constant HOLD_NS   : positive := 110;
   constant HOLD_CLKS : positive := (HOLD_NS * (CLK_HZ / 1_000_000) + 999) / 1000;
+  -- pDBIN is released RD_HOLD_NS before the end of T3. Address and status
+  -- change one clk cycle after the rising PHI edge (next T1) or are released
+  -- there (bus hand-over), so RD_HOLD_NS is also the hold time after pDBIN
+  -- falls.
+  --   * IEEE 696-1983 Table 8 tDBAS = 50 ns minimum, every read type cycle
+  --     (memory read, op-code fetch, input, interrupt acknowledge).
+  --   * 70 ns = 50 ns + 20 ns reserve for the quantization to whole clk
+  --     cycles and for the board path skew of strobe and address/status lines
+  --     (10.4 ns in the HOLD_WC corner of sim/, where 60 ns would fall 0.4 ns
+  --     short of tDBAS, as the write hold of 110 ns does for tWRASD).
+  --   * pDBIN is still 930 ns wide (tDB minimum 0.9 tCY = 450 ns); the data
+  --     is sampled at the falling PHI edge of T3, 190 ns before pDBIN falls.
+  constant RD_HOLD_NS   : positive := 70;
+  constant RD_HOLD_CLKS : positive := (RD_HOLD_NS * (CLK_HZ / 1_000_000) + 999) / 1000;
   constant CLOCK_DIV : positive := CLK_HZ / CLOCK_HZ;
 
   -- PHI generator. The T state starts with the rising PHI edge (count 0).
@@ -118,6 +135,7 @@ architecture rtl of s100_master is
   signal phi_rise  : std_logic := '0';   -- clk pulse in the cycle where phi goes high
   signal phi_fall  : std_logic := '0';
   signal phi_pre   : std_logic := '0';   -- clk pulse HOLD_CLKS cycles before phi_rise
+  signal phi_pre_rd : std_logic := '0';  -- clk pulse RD_HOLD_CLKS cycles before phi_rise
   signal clock_cnt : integer range 0 to CLOCK_DIV - 1 := 0;
   signal clock_q   : std_logic := '0';
 
@@ -185,8 +203,12 @@ begin
       phi_rise <= '0';
       phi_fall <= '0';
       phi_pre  <= '0';
+      phi_pre_rd <= '0';
       if phi_cnt = PHI_DIV - 1 - HOLD_CLKS then
         phi_pre <= '1';
+      end if;
+      if phi_cnt = PHI_DIV - 1 - RD_HOLD_CLKS then
+        phi_pre_rd <= '1';
       end if;
       if phi_cnt = PHI_DIV - 1 then
         phi_cnt  <= 0;
@@ -348,6 +370,9 @@ begin
             end if;
             if phi_pre = '1' then
               pwr_n_r <= '1';         -- trailing edge with address/data hold
+            end if;
+            if phi_pre_rd = '1' then
+              pdbin_r <= '0';         -- trailing edge with address/status hold (tDBAS)
             end if;
             if phi_rise = '1' then
               pdbin_r   <= '0';
