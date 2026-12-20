@@ -131,16 +131,39 @@ set_property -dict {PACKAGE_PIN T4  IOSTANDARD LVCMOS33 SLEW FAST DRIVE 12} [get
 ## Expansion header (3.3 V only, 16 pins), order exp[0] to exp[15]
 ## ---------------------------------------------------------------------------
 
+## PROPOSAL, UNVERIFIED (no Vivado run, not checked on hardware): internal weak pull-ups
+## on the J5 profile "serial v1" lines that float when no adapter is plugged in.
+## Source: s100-j5-serial-adapter/pin-profile.md section 3.2 and
+## s100-bus-client-fpga/docs/sio2-personality.md ("XDC-Vorschlaege"). PACKAGE_PIN and
+## IOSTANDARD are unchanged. Pull-ups added on:
+##   exp[1]  RXD1      idle high (mark), the adapter has a 10 kOhm pull-up as well
+##   exp[3]  CTS1_N    high = inactive
+##   exp[5]  DSR1_N    high = inactive
+##   exp[7]  ADP_INT_N high = no event (open drain at the adapter)
+##   exp[8]  SCL       I2C idle high, the FPGA only drives 0 or Z (adapter: 4.7 kOhm)
+##   exp[9]  SDA       I2C idle high, the FPGA only drives 0 or Z (adapter: 4.7 kOhm)
+## No pull-up on:
+##   exp[6]  ADP_OE_N  the adapter holds it high (10 kOhm); an additional FPGA pull-up
+##                     would only parallel it and does not help without an adapter
+##                     (nothing is connected to OE then). sio2-personality.md also says avoid it.
+##   exp[0] TXD1, exp[2] RTS1_N, exp[10] LED_TX, exp[11] LED_RX  outputs (driven)
+##   exp[4] AUX_RSV, exp[12]..exp[15] channel 2  reserved, not read by the design
+## Not added: set_input_delay/set_output_delay for these asynchronous serial lines;
+## they stay covered by the set_false_path statements at the end of this file.
+## The pin state before the end of configuration is not controlled by these
+## properties (PUDC_B of the module is not checked).
+## DRIVE/SLEW are not set (Vivado default); open point, see vivado/USER_RUN_CHECKLIST.md.
+
 set_property -dict {PACKAGE_PIN K2  IOSTANDARD LVCMOS33} [get_ports {exp[0]}] ;# J4-4  B35_L23_P
-set_property -dict {PACKAGE_PIN H2  IOSTANDARD LVCMOS33} [get_ports {exp[1]}] ;# J4-8  B35_L15_P
+set_property -dict {PACKAGE_PIN H2  IOSTANDARD LVCMOS33 PULLUP true} [get_ports {exp[1]}] ;# J4-8  B35_L15_P
 set_property -dict {PACKAGE_PIN K1  IOSTANDARD LVCMOS33} [get_ports {exp[2]}] ;# J4-3  B35_L23_N
-set_property -dict {PACKAGE_PIN F4  IOSTANDARD LVCMOS33} [get_ports {exp[3]}] ;# J4-10  B35_L13_P MRCC
+set_property -dict {PACKAGE_PIN F4  IOSTANDARD LVCMOS33 PULLUP true} [get_ports {exp[3]}] ;# J4-10  B35_L13_P MRCC
 set_property -dict {PACKAGE_PIN E3  IOSTANDARD LVCMOS33} [get_ports {exp[4]}] ;# J4-12  B35_L12_P MRCC
-set_property -dict {PACKAGE_PIN G2  IOSTANDARD LVCMOS33} [get_ports {exp[5]}] ;# J4-7  B35_L15_N
+set_property -dict {PACKAGE_PIN G2  IOSTANDARD LVCMOS33 PULLUP true} [get_ports {exp[5]}] ;# J4-7  B35_L15_N
 set_property -dict {PACKAGE_PIN F3  IOSTANDARD LVCMOS33} [get_ports {exp[6]}] ;# J4-9  B35_L13_N
-set_property -dict {PACKAGE_PIN D3  IOSTANDARD LVCMOS33} [get_ports {exp[7]}] ;# J4-11  B35_L12_N
-set_property -dict {PACKAGE_PIN J3  IOSTANDARD LVCMOS33} [get_ports {exp[8]}] ;# J4-13  B35_L22_P,
-set_property -dict {PACKAGE_PIN G1  IOSTANDARD LVCMOS33} [get_ports {exp[9]}] ;# J4-15  B35_L17_N,
+set_property -dict {PACKAGE_PIN D3  IOSTANDARD LVCMOS33 PULLUP true} [get_ports {exp[7]}] ;# J4-11  B35_L12_N
+set_property -dict {PACKAGE_PIN J3  IOSTANDARD LVCMOS33 PULLUP true} [get_ports {exp[8]}] ;# J4-13  B35_L22_P,
+set_property -dict {PACKAGE_PIN G1  IOSTANDARD LVCMOS33 PULLUP true} [get_ports {exp[9]}] ;# J4-15  B35_L17_N,
 set_property -dict {PACKAGE_PIN E1  IOSTANDARD LVCMOS33} [get_ports {exp[10]}] ;# J4-17  B35_L18_N,
 set_property -dict {PACKAGE_PIN D2  IOSTANDARD LVCMOS33} [get_ports {exp[11]}] ;# J4-19  B35_L14_N
 set_property -dict {PACKAGE_PIN C2  IOSTANDARD LVCMOS33} [get_ports {exp[12]}] ;# J4-21  B35_L16_P
