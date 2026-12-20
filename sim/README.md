@@ -76,6 +76,7 @@ Table 8, printed page 36, at 2 MHz; the PDF location is in `../docs/references/R
 | `T_IEEE_TSTDB` (tSTDB) | 20 ns | `pSTVAL*` low before `pDBIN` high (master cycles) |
 | `T_IEEE_TAPHI` (tAphi) | 80 ns | address stable before the rising edge of phi that ends T1 (master and DMA) |
 | `T_IEEE_TWRASD` (tWRASD) | 100 ns | address, all status lines and DO stay valid after `pWR*` rising, **every** write cycle (memory, I/O, DMA) |
+| `T_IEEE_TDBAS` (tDBAS) | 50 ns | address (`A[15:0]`) and all status lines stay valid after `pDBIN` falls, **every** read type cycle (memory read, M1 fetch, input, interrupt acknowledge; master and DMA); releasing a line counts as a change; monitor `rd_hold_mon`; master 70 ns |
 | `T_IEEE_TWR` (tWR) | 450 ns | `pWR*` low pulse width, **every** write cycle (master and DMA); master 640 ns without wait state (1140 ns with one), DMA 469 ns |
 | `T_IEEE_TDWR` (tDWR) | 50 ns | DO stable before `pWR*` falls, and `pSYNC` already low (DO carries the status word while `pSYNC` is high); every write cycle |
 | `T_IEEE_TSTWR` (tSTWR) | 30 ns | `pSTVAL*` low before `pWR*` low (master cycles only) |
@@ -152,6 +153,32 @@ pulse is about 640 ns wide, 1140 ns with one wait state):
 | 3x SN74LS00 + N8T97 (ECO 24-0001) | 12 / 38 / 58 ns | 98 / 72 / 52 ns | 48 / 22 / 2 ns |
 
 The monitor requires 10 ns, so the reserve is +35 ns (7400) and +42 ns (74LS00).
+
+### Read strobe of the master (`RD_HOLD_NS = 70 ns`, tDBAS)
+
+IEEE (Institute of Electrical and Electronics Engineers) 696-1983 Table 8 (printed page 36)
+defines `tDBAS`, the hold time for addresses and status **after `pDBIN` falls**, as 50 ns
+minimum (also section 2.7.2, printed page 26: address and status stay valid until a
+specified time after the trailing edge of the data strobe, `pDBIN` in a read). It applies
+to every read type cycle, to address and status only (not to DO), and the Table 8 entry
+`tWRASD` is its counterpart for writes. Before the fix `s100_master.vhdl` let `pDBIN` fall
+with the rising `phi` edge that ends T3 and changed address and status (next cycle without
+idle state) or released them (DMA hand-over, `pHLDA`) in the same `clk` cycle: **0 ns hold**.
+Now `pDBIN` falls `RD_HOLD_NS` = 70 ns before that change (at 1440 ns instead of 1510 ns
+after the start of T1, the next T1 starts at 1500 ns, address and status change at 1510 ns).
+`pDBIN` is 930 ns wide instead of 1000 ns (tDB minimum 450 ns); the data is sampled at 1250 ns
+and is not affected. The cycle length, `pWR*` and `HOLD_NS` are unchanged. 70 ns keeps the
+non-gating `HOLD_WC` corner (strobe path 10.4 ns late) at 59.6 ns; 60 ns would give 49.6 ns there.
+
+Measured by `rd_hold_mon`: master min 70 ns (`HOLD_WC`: 59.6 ns), DMA reads of the client min
+150 ns (end of the measurement window, no change inside it). The monitor must make at least
+25 measurements (reference run 36), of which at least 2 reads must be followed at once by
+another cycle (scenario 2 has a read-read and a read-write back-to-back pair); otherwise the run
+fails with `COVERAGE FAIL`. `s100-bus-master-fpga/tb_s100_master.vhdl` checks the same at the
+master outputs (back-to-back reads with changing addresses, reads followed by a hand-over).
+The "about 10 ns" quoted for PHANTOM* in `s100-bus-client-fpga/docs/sio2-personality.md` was the
+distance from the strobe end to the next `PHANTOM*` edge (`min_edge_after_strobe`), not the
+address hold; details in `docs/timing-sources.md` section 3a.
 
 ## Known findings (reported, not gating)
 

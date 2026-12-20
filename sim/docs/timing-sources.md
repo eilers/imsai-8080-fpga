@@ -32,7 +32,7 @@ Jede Abkürzung wird hier vorab definiert und bei Erstverwendung im Text erklär
 | `tSTDB` | Verzögerung von `pSTVAL*` tief bis `pDBIN` hoch |
 | `tSTWR` | Verzögerung von `pSTVAL*` tief bis `pWR*` tief |
 | `tSST` | Status Setup Time: Statusleitungen stabil vor `pSTVAL*` tief während `pSYNC` hoch |
-| `tDBAS` | Hold Time (Haltezeit) für Adressen und Status nach fallender Flanke von `pDBIN` |
+| `tDBAS` | Hold Time (Haltezeit) für Adressen und Status nach fallender Flanke von `pDBIN` (Ende des Lesestrobes; nur Lesezyklen, nicht `DO`) |
 | `tDBZ` | Verzögerung von `pDBIN` hoch/tief bis Slave-`DI`-Treiber aktiv bzw. hochohmig (`Hi-Z`) |
 | `tWRASD` | Write Address, Status, and Data Hold Time: Haltezeit für Adressen, Status und `DO` nach steigender Flanke von `pWR*` (jeder Schreibzyklus) |
 | `tWRMR` | Verzögerung von `pWR*` fallend/steigend bis `MWRT` steigend/fallend |
@@ -87,7 +87,7 @@ Sekundäre Referenz (Entwurf 1979 bzw. Fachbuch mit Abdruck der Entwurfstabellen
 | `tSTφ` (Status) | Status stabil vor $\phi$ steigend während `pSYNC` hoch | 50 | — | min 50 ns | ANSI/IEEE Std 696-1983, Table 8, S. 36 | [IEEE_696_1983.pdf](https://www.s100computers.com/General%20Images/IEEE_696_1983.pdf) | Primär (Norm) |
 | `tSTDB` | `pSTVAL*` tief bis `pDBIN` hoch | 20 | — | min 20 ns | ANSI/IEEE Std 696-1983, Table 8, S. 36; Fig. 12, S. 35 | [IEEE_696_1983.pdf](https://www.s100computers.com/General%20Images/IEEE_696_1983.pdf) | Primär (Norm) |
 | `tSTWR` | `pSTVAL*` tief bis `pWR*` tief | 30 | — | min 30 ns | ANSI/IEEE Std 696-1983, Table 8, S. 36; Fig. 13, S. 35 | [IEEE_696_1983.pdf](https://www.s100computers.com/General%20Images/IEEE_696_1983.pdf) | Primär (Norm) |
-| `tDBAS` | Haltezeit Adressen und Status nach `pDBIN` tief | 50 | — | min 50 ns | ANSI/IEEE Std 696-1983, Table 8, S. 36 | [IEEE_696_1983.pdf](https://www.s100computers.com/General%20Images/IEEE_696_1983.pdf) | Primär (Norm) |
+| `tDBAS` | Haltezeit Adressen und Status nach `pDBIN` tief | 50 | — | min 50 ns | ANSI/IEEE Std 696-1983, Table 8, S. 36 (Zeile *HOLD TIME FOR ADDRESSES AND STATUS AFTER pDBIN LOW*); Abschn. 2.7.2, S. 26; Fig. 12, S. 35 | [IEEE_696_1983.pdf](https://www.s100computers.com/General%20Images/IEEE_696_1983.pdf) | Primär (Norm) |
 | `tDBZ` (aktiv) | `pDBIN` hoch bis Slave-`DI`-Treiber aktiv | 10 | 70 | 10–70 ns | ANSI/IEEE Std 696-1983, Table 8, S. 36 | [IEEE_696_1983.pdf](https://www.s100computers.com/General%20Images/IEEE_696_1983.pdf) | Primär (Norm) |
 | `tDBZ` (Hi-Z) | `pDBIN` tief bis Slave-`DI`-Treiber hochohmig | — | 70 | max 70 ns | ANSI/IEEE Std 696-1983, Table 8, S. 36 | [IEEE_696_1983.pdf](https://www.s100computers.com/General%20Images/IEEE_696_1983.pdf) | Primär (Norm) |
 | `tDWR` | Setup-Zeit `DO` gültig vor `pWR*` tief | $0{,}1\,t_{\text{CY}}$ | — | min 50 ns | ANSI/IEEE Std 696-1983, Table 8, S. 36 | [IEEE_696_1983.pdf](https://www.s100computers.com/General%20Images/IEEE_696_1983.pdf) | Primär (Norm) |
@@ -111,6 +111,7 @@ Alle Konstanten mit Normbezug heißen jetzt wie der Eintrag in Table 8
 | Adresse stabil vor `pSTVAL*` tief (nur Master) | 70 ns (`T_AST`, vom Vorgänger ergänzt) | 70 ns (`T_IEEE_TAST`), unverändert | `tAST` min 70 ns | nur umbenannt | ja |
 | `pSTVAL*` tief bis `pDBIN` hoch (nur Master) | 20 ns (`T_STDB`) | 20 ns (`T_IEEE_TSTDB`), unverändert | `tSTDB` min 20 ns | nur umbenannt | ja |
 | Adresse stabil vor `pSYNC` **steigend** (nur DMA, Client) | **80 ns** (Herkunft undokumentiert) | 80 ns, unverändert, aber als **Projektgrenze** `T_DMA_ADDR_BEFORE_PSYNC` benannt | **kein Eintrag**: `tAφ` (ebenfalls 80 ns) bezieht sich auf $\phi$ und auf das Ende von T1, nicht auf die steigende Flanke von `pSYNC` | Die Übereinstimmung der Zahl 80 ist Zufall; die Prüfung wurde nicht abgeschwächt und nicht entfernt. Der Client treibt kein `pSTVAL*`, daher gibt es für DMA keine `tAST`-Prüfung | ja |
+| Adresse und Status nach `pDBIN` fallend (jeder Lesezyklus) | nicht geprüft (Master: 0 ns bei Folgezyklus ohne Pause oder Busübergabe) | 50 ns (`T_IEEE_TDBAS`), `A[15:0]` und alle acht Statusleitungen, **jeder** Lesezyklus (Speicher, M1, Eingabe, Interrupt-Acknowledge; Master und DMA), neuer Monitor `rd_hold_mon`; das Loslassen einer Leitung zählt als Änderung | `tDBAS` min 50 ns | siehe Abschnitt 3a; Master jetzt min. 70 ns (`RD_HOLD_NS`), DMA-Lesen des Clients min. 150 ns (Messfenster) | **ja** (immer) |
 | Adresse/Status/`DO` nach `pWR*` steigend | 100 ns (`T_MEM_HOLD_IEEE`, nur `A` und `DO`, nur Speicherschreiben, nur mit `--strict`) | 100 ns (`T_IEEE_TWRASD`), `A[15:0]`, **alle acht Statusleitungen** und `DO`, **jeder** Schreibzyklus (Speicher, I/O, DMA), neuer Monitor `wr_hold_mon` | `tWRASD` min 0,2 tCY = 100 ns | Der alte Monitor sah I/O-Schreibzyklen nicht (kein `MWRT`); 39 statt 15 Zyklen im Referenzlauf | **ja** (immer) |
 | Breite von `pWR*` tief | nicht geprüft | 450 ns (`T_IEEE_TWR`), Monitor `pwr_width_mon`, alle Schreibzyklen (Master und DMA) | `tWR` min 0,9 tCY = 450 ns | Master-Schreiben jetzt 640 ns, siehe Abschnitt 5.4 (war bis zum Commit `fix(master): assert IEEE 696 tWR ...` ein Befund mit 390 ns) | **ja** (immer; `STRICT_TWR` und der Befundlauf sind entfallen) |
 | `DO` stabil vor `pWR*` fallend | nicht geprüft | 50 ns (`T_IEEE_TDWR`) und `pSYNC` tief beim Fallen von `pWR*` (`DO` trägt vorher das Statuswort), Monitor `wr_setup_mon`, alle Schreibzyklen | `tDWR` min 0,1 tCY = 50 ns | neu; gemessen min. 239,6 ns (Master), 488,6 ns (DMA) | **ja** |
@@ -218,6 +219,73 @@ Watchdog des Testbenches (500 µs) bleibt unberührt. Die Datenbus-Umschaltpause
 und ist vom Schreib-Hold unabhängig (unverändert 50 ns). Bei der DMA-Übergabe steigt
 `pHLDA` mit der $\phi$-Flanke, die T3 beendet; die Treiber werden dann 110 ns nach
 `pWR*` hoch freigegeben (≥ `tDH` = 100 ns).
+
+### 3a. `tDBAS`: Haltezeit nach dem Lesestrobe `pDBIN` (Stand: gating, Master behoben)
+
+**Definition (Primärquelle ANSI/IEEE Std 696-1983, IEEE = Institute of Electrical and
+Electronics Engineers; FPGA = Field-Programmable Gate Array):**
+Table 8, gedruckte Seite 36 (PDF-Seite 34), Eintrag `tDBAS`:
+*"HOLD TIME FOR ADDRESSES AND STATUS AFTER pDBIN LOW"*, **min 50 ns, kein Maximum**.
+Bezugsflanke ist die **fallende Flanke von `pDBIN`** (Ende des Lesestrobes), nicht
+`pSTVAL*` und nicht `pSYNC`. Abschn. 2.7.2 (gedruckte S. 26): Adresse und Status bleiben
+stabil *"until a specified period after the trailing edge of the data strobe (`pDBIN` in
+the read case, `pWR*` in the write case)"*; Fig. 12 (S. 35) zeigt `A0`–`A23` und `STATUS`
+bis `tDBAS` nach `pDBIN` fallend gültig. Folgerungen:
+
+- gilt für **alle vier Lesezyklusarten** (Op-Code-Fetch M1, Speicherlesen, Eingabe,
+  Interrupt-Acknowledge; Abschn. 2.7.4.1, S. 26) und für jeden Master (permanent oder
+  temporär/DMA = Direct Memory Access);
+- gilt **nur für Adresse und Status**, nicht für `DO` (im Lesezyklus liest der Master
+  `DI`);
+- im **Schreibzyklus** gilt stattdessen `tWRASD` (100 ns nach `pWR*` steigend, Abschnitt 3);
+- Busübergabe: Table 9 `tDH` (S. 37, Abschn. 2.8.2.4.4) betrifft den temporären Master
+  (Strobe-Ende bis `CDSB*` steigend). Für den permanenten Master, der den Bus abgibt,
+  nennt die Norm nur `tSET` (`pHLDA` bis `ADSB*`/`SDSB*`/`DODSB*` tief, min 0 ns). Die
+  Norm sagt nicht ausdrücklich, dass `tDBAS` bei der Übergabe weiter gilt. **Auslegung
+  (keine Normaussage):** Adresse und Status sollen auch dann 50 ns nach `pDBIN` fallend
+  anliegen; der Monitor zählt das Loslassen (Hi-Z bzw. Pull-up) als Änderung.
+
+**Vorher (Master, `s100_master.vhdl` vor dem Fix):** `pDBIN` fiel mit der steigenden
+$\phi$-Flanke, die T3 beendet (Zeit 1510 ns nach T1-Beginn). Folgte ein Zyklus ohne Pause
+(T3 direkt in T1) oder eine Busübergabe (`pHLDA`), wechselte die Adresse bzw. wurde
+losgelassen im **selben Takt**: **Hold 0 ns** (Simulation BEHAV, STRUCT, TIMING TYP; der
+Monitor fand es in Szenario 6a). Ohne Folgezyklus blieb die Adresse bis zum nächsten T1
+stehen (gemessen mindestens im 150-ns-Messfenster).
+
+**Nachher:** `pDBIN` endet `RD_HOLD_NS` = 70 ns vor dem Wechsel der Adresse:
+
+| Zeit (ns nach T1-Beginn) | Ereignis | vorher | nachher |
+|---|---|---|---|
+| 10 | T1: `pSYNC` hoch, Adresse und Status gültig | | |
+| 510 | T2: `pSYNC` tief, `pDBIN` hoch | | |
+| 1250 | T3: $\phi$ fällt, `DI` wird abgetastet | | |
+| **1440** (vorher 1510) | T3: **`pDBIN` tief** | 1510 | **1440** |
+| 1500 | nächste T1: $\phi$ steigt | | |
+| 1510 | Adresse und Status wechseln oder werden freigegeben (Busübergabe) | Hold **0 ns** | Hold **70 ns** |
+
+- `pDBIN` ist jetzt 930 ns statt 1000 ns breit (Norm `tDB` min 0,9 tCY = 450 ns); die
+  Daten werden bereits bei 1250 ns abgetastet, 190 ns vor dem Strobe-Ende.
+- Die Zykluslänge (1500 ns), `pWR*` (ohne Wait State Start 760 ns, Ende 1400 ns, Breite
+  640 ns; mit Wait States unverändert gegenüber dem Stand davor), `HOLD_NS` = 110 ns
+  und die CP-A-Reserven am steigenden `pWR*` sind **unverändert**.
+- `RD_HOLD_NS` = 70 ns statt 60 ns: In der Ecke `HOLD_WC` (Strobepfad 10,4 ns später als die
+  Adress-/Statusleitungen, nicht gating) ergeben sich 59,6 ns; 60 ns hätten dort 49,6 ns
+  und damit 0,4 ns unter `tDBAS` ergeben (wie bei `tWRASD` mit 99,6 ns, Abschnitt 3).
+- Gemessen (Monitor `rd_hold_mon`, alle gating-Läufe): Master min. 70 ns (`HOLD_WC`:
+  59,6 ns), DMA-Lesen des Clients min. 150 ns (Messfenster, kein Wechsel
+  im Fenster). Das Standalone-Testbench `s100-bus-master-fpga/tb_s100_master.vhdl` prüft
+  dasselbe an den Master-Ausgängen (Lesen ohne Pause mit wechselnder Adresse, Lesen mit
+  anschließender Busübergabe).
+
+**Die „etwa 10 ns“ aus dem PHANTOM\*-Bericht** (`s100-bus-client-fpga/docs/sio2-personality.md`)
+waren nicht der Adress-Hold: Die Messgröße `min_edge_after_strobe` in `tb_s100_sio2.vhdl`
+(Szenario P) ist der Abstand zwischen Strobe-Ende und der **nächsten Flanke von
+`PHANTOM*`** (10 ns in BEHAV und STRUCT, 26 ns in TIMING TYP). Sie ergibt sich, weil der
+Master die Adresse beim Strobe-Ende selbst wechselte (Hold 0 ns) und die einzige
+Registerstufe des Clients `PHANTOM*` 10 ns später umschaltet. Nach dem Fix gibt es in
+keinem Lauf mehr eine `PHANTOM*`-Flanke innerhalb von `tPOV` = 30 ns nach dem Strobe-Ende.
+Das Strobe-Halten in `personality_bootrom.vhdl` bleibt auf Anweisung bestehen, bis am
+Aufbau gemessen ist.
 
 ---
 
