@@ -80,6 +80,12 @@ architecture sim of tb_s100_sio2 is
   constant P_CTL  : std_logic_vector(7 downto 0) := x"03";
   constant P_ROM_OFF : std_logic_vector(7 downto 0) := x"FD";
 
+  type slv8_arr_t is array (natural range <>) of std_logic_vector(7 downto 0);
+  constant MANUAL_CHARS : slv8_arr_t(0 to 1) := (x"41", x"7E");
+  function sample_cnt return natural is   -- REAL_BAUD frames last 1 ms: keep one character there
+  begin
+    if cfg_full then return 2; else return 1; end if;
+  end function;
   constant MODE_8N1  : std_logic_vector(7 downto 0) := x"4E";  -- x16, 8 bits, no parity, 1 stop
   constant CMD_RUN   : std_logic_vector(7 downto 0) := x"37";  -- TxEN DTR RxE ER RTS
   constant CMD_RUN_NER : std_logic_vector(7 downto 0) := x"27";  -- same without error reset
@@ -904,6 +910,28 @@ begin
       tb_dsr_n <= '0';
       wait for 200 ns;
 
+      -- IMSAI SIO-2 manual p. 9-36 (sample program): after RESET* no software reset
+      -- sequence, mode CAh (7 data bits, no parity, 2 stop bits, x16), command 27h
+      -- (TxEN, DTR, RxE, RTS), loop: IN 03h, ANI 02h (RxRDY), IN 02h, OUT 02h.
+      term_cfg(7, PAR_NONE, 2);
+      io_out(P_CTL, x"CA");
+      io_out(P_CTL, x"27");
+      check(exp(2) = '0', "S2 manual sample: command 27h must activate RTS1_N");
+      for i in 0 to sample_cnt - 1 loop
+        term.send(MANUAL_CHARS(i));
+        rx_byte(rd);
+        check(rd = MANUAL_CHARS(i), "S2 manual sample: received " & to_hstring(rd) & ", expected " &
+              to_hstring(MANUAL_CHARS(i)));
+        io_out(P_DATA, rd);
+        wait_term_rx(1, 3 * 10 * BIT_T, s_good);
+        check(s_good, "S2 manual sample: echo frame missing");
+        expect_frame(MANUAL_CHARS(i), 0, "S2 manual sample echo (7N2)");
+      end loop;
+      check(term.timing_errors = 0, "S2 manual sample: echo edges off the 7N2 bit grid");
+      io_in(P_CTL, st);
+      check(st(3) = '0' and st(4) = '0' and st(5) = '0', "S2 manual sample: no error flags, got " & to_hstring(st));
+      term_cfg(8, PAR_NONE, 1);
+
       -- data written before the command instruction is held, nothing is sent
       io_out(P_CTL, x"00");
       io_out(P_CTL, x"00");
@@ -1056,6 +1084,23 @@ begin
       term.send(x"43");
       rx_byte(rd);
       check(rd = x"43", "S5: RxE=1 again: received " & to_hstring(rd));
+      -- 8251A datasheet: the RxRDY status bit has the same definition as the RxRDY pin,
+      -- which RxE=0 holds at 0; the received character itself stays readable.
+      term.send(x"44");
+      wait_status(x"02", x"02", 40 * BIT_T * 10, st, s_good);
+      check(s_good, "S5: RxRDY must be 1 with RxE=1 and a character waiting");
+      io_out(P_CTL, x"33");
+      io_in(P_CTL, st);
+      check(st(1) = '0', "S5: RxRDY status must read 0 while RxE=0, got " & to_hstring(st));
+      io_out(P_CTL, CMD_RUN_NER);
+      io_in(P_CTL, st);
+      check(st(1) = '1', "S5: RxRDY status must return with RxE=1 (character not lost), got " & to_hstring(st));
+      io_out(P_CTL, x"33");
+      io_in(P_DATA, rd);
+      check(rd = x"44", "S5: character received before RxE=0 must stay readable, got " & to_hstring(rd));
+      io_in(P_CTL, st);
+      check(st(1) = '0', "S5: RxRDY must be 0 after the read with RxE=0, got " & to_hstring(st));
+      io_out(P_CTL, CMD_RUN);
       end_scenario("S5: RX, RxRDY timing, empty-port read, RxE gating, LED_RX", sc_fail);
 
       -------------------------------------------------------------------------
@@ -1127,6 +1172,19 @@ begin
       io_out(P_CTL, CMD_RUN);
       io_in(P_CTL, st);
       check(st(5) = '0', "S7: error reset must clear FE, got " & to_hstring(st));
+      -- low for 18 bit times (framing error and a stored 00h, but shorter than two
+      -- 10-bit frames): no BRKDET, neither during nor after the low phase
+      -- (8251A: break needs two consecutive frames low)
+      term.send(x"00", K_BREAK, 6);
+      rx_byte(rd);
+      wait for 2 * BIT_T;
+      io_in(P_CTL, st);
+      check(rd = x"00" and st(5) = '1' and st(6) = '0',
+            "S7: 18-bit low must give FE but not BRKDET, data/status " & to_hstring(rd) & "/" & to_hstring(st));
+      wait for 10 * BIT_T;
+      io_in(P_CTL, st);
+      check(st(6) = '0', "S7: no BRKDET after a 18-bit low, got " & to_hstring(st));
+      io_out(P_CTL, CMD_RUN);
       -- break: FE and BRKDET while the line is low, BRKDET ends with the line
       term.send(x"00", K_BREAK, 30);
       wait_status(x"40", x"40", 60 * BIT_T, st, s_good);
