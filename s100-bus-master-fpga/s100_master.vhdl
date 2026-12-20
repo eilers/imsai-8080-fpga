@@ -162,6 +162,11 @@ architecture rtl of s100_master is
   signal ready_r   : std_logic := '1';
   signal rdata_r   : std_logic_vector(7 downto 0) := (others => '0');
   signal ack_r     : std_logic := '0';
+  -- DO keeps the status word until pSYNC has fallen. Two clk cycles cover the
+  -- 10.4 ns HOLD_WC skew (strobe path late, data path early).
+  constant STATUS_HOLD_CLKS : positive := 2;
+  signal t1_hold_pend : std_logic := '0';
+  signal t1_hold_cnt  : integer range 0 to STATUS_HOLD_CLKS := 0;
 
   signal poc_cnt   : integer range 0 to POC_CLKS := 0;
   signal poc_r     : std_logic := '1';
@@ -305,7 +310,24 @@ begin
         di_en_r   <= '0';
         d_drive_r <= '1';
         status_r  <= (others => '0');
+        t1_hold_pend <= '0';
+        t1_hold_cnt  <= 0;
       else
+        if t1_hold_pend = '1' then
+          if t1_hold_cnt = 1 then
+            t1_hold_pend <= '0';
+            t1_hold_cnt  <= 0;
+            if is_read = '1' then
+              d_drive_r <= '0';   -- release DO after pSYNC has fallen
+              di_en_r   <= '1';
+            else
+              d_r <= wdata_r;     -- write data replaces the status word
+            end if;
+          else
+            t1_hold_cnt <= t1_hold_cnt - 1;
+          end if;
+        end if;
+
         start_cycle := phi_rise = '1' and cyc_req = '1' and hold_s(1) = '1' and
                        (state = ST_IDLE or state = ST_T3);
         start_halt  := phi_rise = '1' and cyc_req = '0' and halt = '1' and
@@ -330,12 +352,11 @@ begin
             if phi_rise = '1' then
               state   <= ST_T2;
               psync_r <= '0';
+              -- Status stays on DO for STATUS_HOLD_CLKS after pSYNC falls.
+              t1_hold_pend <= '1';
+              t1_hold_cnt  <= STATUS_HOLD_CLKS;
               if is_read = '1' then
-                pdbin_r   <= '1';
-                d_drive_r <= '0';   -- release the data port for DI / cable
-                di_en_r   <= '1';
-              else
-                d_r <= wdata_r;     -- write data replaces the status word
+                pdbin_r <= '1';
               end if;
             end if;
 

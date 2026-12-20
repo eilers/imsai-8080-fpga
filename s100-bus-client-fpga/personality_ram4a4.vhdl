@@ -90,6 +90,11 @@ architecture rtl of personality_ram4a4 is
   -- Edge latches so each strobe performs exactly one write or port action.
   signal write_seen : std_logic := '0';
   signal io_wr_seen : std_logic := '0';
+  -- After synchronized MWRT, wait two clocks so PHANTOM* can pass the same
+  -- two-flop synchronizer before the write decision. 100 MHz, so 20 ns.
+  constant PHANTOM_WAIT_CLKS : positive := 2;
+  signal wr_pend : std_logic := '0';
+  signal wr_wait : integer range 0 to PHANTOM_WAIT_CLKS := 0;
 
   -- RAM 4A-4 style write protection: 64 blocks of 1 KiB (A15..A10).
   signal protected_blocks : std_logic_vector(63 downto 0) := (others => '0');
@@ -184,26 +189,43 @@ begin
         fe_inp_seen      <= '0';
         write_seen       <= '0';
         io_wr_seen       <= '0';
+        wr_pend          <= '0';
+        wr_wait          <= 0;
       else
         -- Memory write on pin 68 MWRT (CP-A active-high memory write pulse).
         -- Intentionally does not check pWR* or sOUT: CP-A suppresses MWRT when
         -- sOUT is active. Latch write_seen on any MWRT pulse (even when
         -- PHANTOM* suppresses it) so releasing PHANTOM* near MWRT falling
         -- cannot cause a spurious trailing-edge write.
+        -- The write decision waits PHANTOM_WAIT_CLKS after synchronized MWRT,
+        -- so a PHANTOM* that is asserted with the strobe has passed the synchronizer.
         mem_wr_en := (slave_ok = '1') and (mwrt_s = '1') and (do_rx_valid = '1');
-        if mwrt_s = '0' or slave_ok = '0' then
+        if slave_ok = '0' then
           write_seen <= '0';
-        elsif mem_wr_en and write_seen = '0' then
-          write_seen <= '1';
-          if phantom_s = '1' then
-            blk_idx := to_integer(unsigned(a_q(15 downto 10)));
-            if protected_blocks(blk_idx) = '0' then
-              ram(to_integer(unsigned(a_q))) <= d_q;
-              act_wr <= '1';
-            elsif ENABLE_WP_INT then
-              wp_int_r <= '1';
+          wr_pend    <= '0';
+          wr_wait    <= 0;
+        elsif wr_pend = '1' then
+          if wr_wait > 1 then
+            wr_wait <= wr_wait - 1;
+          else
+            wr_pend    <= '0';
+            wr_wait    <= 0;
+            write_seen <= '1';
+            if phantom_s = '1' then
+              blk_idx := to_integer(unsigned(a_q(15 downto 10)));
+              if protected_blocks(blk_idx) = '0' then
+                ram(to_integer(unsigned(a_q))) <= d_q;
+                act_wr <= '1';
+              elsif ENABLE_WP_INT then
+                wp_int_r <= '1';
+              end if;
             end if;
           end if;
+        elsif mwrt_s = '0' then
+          write_seen <= '0';
+        elsif mem_wr_en and write_seen = '0' then
+          wr_pend <= '1';
+          wr_wait <= PHANTOM_WAIT_CLKS;
         end if;
 
         -- RAM 4A-4 Port FEh OUT handling (sOUT = '1', pWR* = '0').

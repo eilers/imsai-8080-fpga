@@ -108,9 +108,10 @@ cycles). Timeline of a write without wait state (ns after the start of T1, no bo
 |---|---|---|---|---|
 | 10 | T1 | `pSYNC` high, address and status valid | | |
 | 250 | T1 | `pSTVAL*` low | | |
-| 510 | T2 | `pSYNC` low, DO changes from status word to write data | | |
+| 510 | T2 | `pSYNC` low, status word stays on DO | | |
+| 530 | T2 | DO changes from status word to write data (20 ns after `pSYNC` fell) | | |
 | 750 | T2 | `phi` falls, RDY/XRDY sampled | | |
-| **760** | T2 | **`pWR*` low** (tDWR: DO stable 250 ns, minimum 50) | 1010 (T3) | **760 (T2)** |
+| **760** | T2 | **`pWR*` low** (tDWR: DO stable 230 ns, minimum 50) | 1010 (T3) | **760 (T2)** |
 | 1390 | T3 | `pWR*` high | 1400 | 1390 |
 | 1402 ... 1455 | T3 | `MWRT` low (CP-A 12 ... 65 ns after `pWR*` high) | same | same |
 | 1510 | next T1 | address, status and DO change (120 ns hold) | same | same |
@@ -182,16 +183,13 @@ address hold; details in `docs/timing-sources.md` section 3a.
 
 ## Known findings (reported, not gating)
 
-These runs fail or report in the cases listed at the end of the `run_cosim.sh` output
-and stay non-gating until the design or the assumptions are decided; `--strict` makes
-them gating. They show real design margins, not simulator errors:
+These runs stay non-gating; `--strict` makes them gating. The last full run passed
+all seven finding runs.
 
-1. `HOLD_WC`: the T1 status on DO changes up to 10.4 ns before `pSYNC` falls
-   (strobe path late, data path early). IEEE 696 defines no status hold, 0 ns is an
-   assumption. The write hold in the same corner is 109.6 ns, above tWRASD.
-2. `CPA_MODE=CORNER` at `SETUP_WC` (`CORNER_LS` behaves the same when run by hand): with a 12 ns CP-A the external
-   `PHANTOM*` model asserts `PHANTOM*` only with the strobe and the client RAM is
-   overwritten (scenario 7). Not related to the write hold.
+The master and the client DMA cycle keep the status word on DO for two 10 ns clocks
+after `pSYNC` falls. That covers the 10.4 ns `HOLD_WC` skew. The client RAM waits two
+clocks after synchronized `MWRT` before it writes, so `PHANTOM*` can pass the same
+two-flop synchronizer. Scenario 7 then keeps the overlay byte.
 
 ## SIO-2 serial personality and boot ROM (`tb/tb_s100_sio2.vhdl`)
 

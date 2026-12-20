@@ -98,7 +98,7 @@ Sekundäre Referenz (Entwurf 1979 bzw. Fachbuch mit Abdruck der Entwurfstabellen
 | `tDH` | Haltezeit Adressen, Status und `DO` vom Strobe-Ende bis `CDSB*` steigend (nur Busübergabe) | $0{,}2\,t_{\text{CY}}$ | — | **min 100 ns** | ANSI/IEEE Std 696-1983, Table 9, S. 36; Abschn. 2.8.2.4.4, S. 28 | [IEEE_696_1983.pdf](https://www.s100computers.com/General%20Images/IEEE_696_1983.pdf) | Primär (Norm) |
 | `tOV` | Überlappung beider Master auf Steuerleitungen (Übergabe) | $0{,}4\,t_{\text{CY}}$ | — | min 200 ns (Entwurf 1979: $0{,}5\,t_{\text{CY}} = 250\text{ ns}$) | ANSI/IEEE Std 696-1983, Table 9, S. 37 | [IEEE_696_1983.pdf](https://www.s100computers.com/General%20Images/IEEE_696_1983.pdf) | Primär (Norm) |
 | `tSET` | `pHLDA` bis `ADSB*`/`SDSB*`/`DODSB*` tief | 0 | — | min 0 ns (Entwurf 1979: 30 ns) | ANSI/IEEE Std 696-1983, Table 9, S. 37 | [IEEE_696_1983.pdf](https://www.s100computers.com/General%20Images/IEEE_696_1983.pdf) | Primär (Norm) |
-| Status-Hold auf `DO` vor `pSYNC` fallend | In IEEE 696-1983 **nicht definiert** | — | — | Annahme `0 ns` in `tb_s100_system.vhdl` | IEEE 696 nutzt getrennte Statusleitungen (`tSST = 40 ns` vor `pSTVAL*`); `DO`-Multiplexing ist 8080/IMSAI-spezifisch | — | Annahme |
+| Status-Hold auf `DO` vor `pSYNC` fallend | In IEEE 696-1983 **nicht definiert** | — | — | Annahme `0 ns` in `tb_s100_system.vhdl`; Master und DMA-Zyklus halten das Statuswort zwei Takte (20 ns) nach `pSYNC` fallend | IEEE 696 nutzt getrennte Statusleitungen (`tSST = 40 ns` vor `pSTVAL*`); `DO`-Multiplexing ist 8080/IMSAI-spezifisch. Die Stoppschaltung des CP-A liest `DO5` | — | Annahme, Lauf besteht |
 
 ### Monitor-Grenzen im Testbench (`sim/tb/tb_s100_system.vhdl`): alt und neu
 
@@ -114,7 +114,7 @@ Alle Konstanten mit Normbezug heißen jetzt wie der Eintrag in Table 8
 | Adresse und Status nach `pDBIN` fallend (jeder Lesezyklus) | nicht geprüft (Master: 0 ns bei Folgezyklus ohne Pause oder Busübergabe) | 50 ns (`T_IEEE_TDBAS`), `A[15:0]` und alle acht Statusleitungen, **jeder** Lesezyklus (Speicher, M1, Eingabe, Interrupt-Acknowledge; Master und DMA), neuer Monitor `rd_hold_mon`; das Loslassen einer Leitung zählt als Änderung | `tDBAS` min 50 ns | siehe Abschnitt 3a; Master jetzt min. 70 ns (`RD_HOLD_NS`), DMA-Lesen des Clients min. 150 ns (Messfenster) | **ja** (immer) |
 | Adresse/Status/`DO` nach `pWR*` steigend | 100 ns (`T_MEM_HOLD_IEEE`, nur `A` und `DO`, nur Speicherschreiben, nur mit `--strict`) | 100 ns (`T_IEEE_TWRASD`), `A[15:0]`, **alle acht Statusleitungen** und `DO`, **jeder** Schreibzyklus (Speicher, I/O, DMA), neuer Monitor `wr_hold_mon` | `tWRASD` min 0,2 tCY = 100 ns | Der alte Monitor sah I/O-Schreibzyklen nicht (kein `MWRT`); 39 statt 15 Zyklen im Referenzlauf | **ja** (immer) |
 | Breite von `pWR*` tief | nicht geprüft | 450 ns (`T_IEEE_TWR`), Monitor `pwr_width_mon`, alle Schreibzyklen (Master und DMA) | `tWR` min 0,9 tCY = 450 ns | Master-Schreiben jetzt 630 ns, siehe Abschnitt 5.4 (war bis zum Commit `fix(master): assert IEEE 696 tWR ...` ein Befund mit 390 ns) | **ja** (immer; `STRICT_TWR` und der Befundlauf sind entfallen) |
-| `DO` stabil vor `pWR*` fallend | nicht geprüft | 50 ns (`T_IEEE_TDWR`) und `pSYNC` tief beim Fallen von `pWR*` (`DO` trägt vorher das Statuswort), Monitor `wr_setup_mon`, alle Schreibzyklen | `tDWR` min 0,1 tCY = 50 ns | neu; gemessen min. 239,6 ns (Master), 488,6 ns (DMA) | **ja** |
+| `DO` stabil vor `pWR*` fallend | nicht geprüft | 50 ns (`T_IEEE_TDWR`) und `pSYNC` tief beim Fallen von `pWR*` (`DO` trägt vorher das Statuswort), Monitor `wr_setup_mon`, alle Schreibzyklen | `tDWR` min 0,1 tCY = 50 ns | neu; gemessen min. 219,6 ns (Master), 468,6 ns (DMA) | **ja** |
 | `pSTVAL*` tief bis `pWR*` tief (nur Master) | nicht geprüft | 30 ns (`T_IEEE_TSTWR`), Monitor `wr_setup_mon` | `tSTWR` min 30 ns | neu; gemessen min. 510 ns | **ja** |
 | Genau ein Fallen von `pWR*` je Buszyklus; Start 250 ns nach `pSYNC` fallend; `pWR*` beim ersten Wait-State-Takt schon tief und nicht hoch, solange `PWAIT` hoch ist | nicht geprüft | Monitor `wr_setup_mon` (zweite fallende Flanke vor dem nächsten `pSYNC` steigend = Fehler; Start außerhalb 250 ns ± 40 ns = Fehler; `pWR*` hoch bei `PWAIT` steigend oder `pWR*` steigend bei `PWAIT` hoch = Fehler) | Abschn. 2.7.3 / 2.7.5.2, S. 26: Strobes bleiben in Wait States wahr und stabil | neu (Wait-State-Fall in Szenario 4d, auch 4a) | **ja** |
 
@@ -165,9 +165,10 @@ in `HOLD_WC`). Der Monitor `wr_hold_mon` gated immer, nicht erst mit `--strict`.
 `--strict` schaltet jetzt nur noch die ausdrücklich als **Befund** geführten Läufe
 scharf (`HOLD_WC`, `CPA_MODE=CORNER`/`CORNER_LS`); `tWR` ist seit der Verlegung des
 `pWR*`-Starts in die zweite Hälfte von T2 kein Befund mehr (Abschnitt 5.4).
-Der Status-Hold-Befund (`HOLD_WC`: Status ändert sich bis zu 10,4 ns vor `pSYNC`
-fallend) bleibt nicht gating, bis eine Status-Hold-Spezifikation dokumentiert ist;
-IEEE 696 definiert keine, siehe Tabelle in Abschnitt 2.
+Der Status-Hold bleibt eine Projektannahme von 0 ns. Master und DMA-Zyklus halten
+das Statuswort zwei Takte nach `pSYNC` fallend. Im letzten Lauf hat `HOLD_WC`
+keinen Wechsel von `DO` vor dem Fallen von `pSYNC` gemeldet. IEEE 696 definiert
+diese Haltezeit nicht, siehe Tabelle in Abschnitt 2.
 
 ### Wahl von `HOLD_NS`: 120 ns
 
@@ -193,9 +194,10 @@ die davon abhängige Vorderflanke von `MWRT` ändern sich:
 | 10 | T1 | `pSYNC` hoch, Adresse und Status gültig (ein `clk` nach $\phi$) | | |
 | 250 | T1 | $\phi$ fällt, `pSTVAL*` tief (`tAST` = 240 ns, Norm 70) | | |
 | 500 | T2 beginnt | $\phi$ steigt | | |
-| 510 | T2 | `pSYNC` tief, `DO` wechselt vom Statuswort auf das Schreibdatum | `tDWR`-Bezug | `tDWR`-Bezug |
+| 510 | T2 | `pSYNC` tief, Statuswort bleibt auf `DO` | | |
+| 530 | T2 | `DO` wechselt vom Statuswort auf das Schreibdatum (20 ns nach `pSYNC` tief) | `tDWR`-Bezug | `tDWR`-Bezug |
 | 750 | T2 | $\phi$ fällt, `RDY`/`XRDY` werden abgetastet | | |
-| **760** | T2 | **`pWR*` tief** (zweite Hälfte von T2; `DO` seit 250 ns stabil, `tDWR` min 50) | 1010 (T3) | **760 (T2)** |
+| **760** | T2 | **`pWR*` tief** (zweite Hälfte von T2; `DO` seit 230 ns stabil, `tDWR` min 50) | 1010 (T3) | **760 (T2)** |
 | ≈ 796 (typ.), ≤ 831 (max) | T2 | `MWRT` hoch (CP-A, steigende Flanke 36 / 71 ns) | ≈ 1046 … 1081 | ≈ 796 … 831 |
 | 1000 | T3 beginnt | $\phi$ steigt | | |
 | **1390** | T3 | **`pWR*` hoch** (Hold 120 ns bis zum Wechsel bei 1510 ns) | 1400 | 1390 |
@@ -431,11 +433,10 @@ Daten wechseln weiter bei 1510 ns. Die Back-to-Back-Reserve ist `HOLD_NS − t_C
 also 10 ns größer als bei 110 ns. Der `MWRT`-Impuls ist etwa 630 ns breit.
 
 In der pessimistischen Ecke `HOLD_WC` (Strobe 10,4 ns später als die Datenleitungen)
-bleiben als Reserve **+44,6 ns** (A, Max) und **+51,6 ns** (B, Max). Die verbleibenden
-Befunde sind unabhängig vom Hold: `HOLD_WC` scheitert am Status-Hold (Abschnitt 3),
-`SETUP_WC` mit CP-A 12 ns am Szenario 7
-(`PHANTOM*`-Fremdgerätemodell setzt `PHANTOM*` erst mit dem Strobe, der Client-RAM
-wird überschrieben).
+bleiben als Reserve **+44,6 ns** (A, Max) und **+51,6 ns** (B, Max). Die Befundläufe
+`HOLD_WC` und `SETUP_WC` mit CP-A-Ecke bestehen im letzten Lauf. Das Statuswort
+bleibt zwei Takte nach `pSYNC` auf `DO`. Der Client-RAM wartet nach synchronisiertem
+`MWRT` zwei Takte, bevor er schreibt.
 
 ### 5.4 Breite von `pWR*` gegen `tWR`: `pWR*` beginnt in der zweiten Hälfte von T2
 
@@ -459,15 +460,15 @@ demselben Rand abgetastet; ist eines tief, folgt ein Wait State (TW), und `pWR*`
 durch alle TW tief. Es wird nie freigegeben und erneut gesetzt. Es steigt so, dass
 Adresse und Daten noch 120 ns gehalten werden. Ohne Wait State: Start 760 ns, Ende 1390 ns, Breite
 **630 ns**; mit *n* Wait States Breite 630 ns + *n* · 500 ns. `DO` trägt das
-Schreibdatum seit 510 ns (10 ns nach Beginn von T2), also vor dem Start von `pWR*` auch
-im Wait-State-Zyklus (`tDWR`: 250 ns statt min. 50 ns). Der späteste zulässige Start für
+Schreibdatum seit 530 ns (20 ns nach `pSYNC` fallend), also vor dem Start von `pWR*` auch
+im Wait-State-Zyklus (`tDWR`: 230 ns statt min. 50 ns). Der späteste zulässige Start für
 450 ns Breite wäre 940 ns (440 ns nach Beginn von T2).
 
 | Größe | Norm | vorher | nachher (gemessen, min. über alle 60 gating-TIMING-Läufe) | Reserve |
 |---|---|---|---|---|
 | `tWR` Breite `pWR*` (Master) | 450 ns | 390 ns (−60 ns, Befund) | **630 ns** | **+180 ns** |
 | `tWR` Breite `pWR*` (DMA, Client, unverändert) | 450 ns | 469 ns | 469,1 ns (`TYP`, ppm = 2000) | +19 ns |
-| `tDWR` `DO` stabil vor `pWR*` (Master / DMA) | 50 ns | nicht geprüft (≈ 500 ns) | 239,6 ns / 488,6 ns (`SETUP_WC`) | +190 ns |
+| `tDWR` `DO` stabil vor `pWR*` (Master / DMA) | 50 ns | nicht geprüft (≈ 500 ns) | 219,6 ns / 468,6 ns (`SETUP_WC`) | +170 ns / +419 ns |
 | `tSTWR` `pSTVAL*` bis `pWR*` (Master) | 30 ns | nicht geprüft (760 ns) | 510 ns | +480 ns |
 | `tWRASD` Hold nach `pWR*` hoch (Master / DMA) | 100 ns | 110 / 129,7 ns | 120 / 129,7 ns (`HOLD_WC`: 109,6 / 119,6 ns) | +20 / +29,7 ns |
 | Start von `pWR*` nach `pSYNC` fallend | | 500 ns | 250 ns (mit und ohne Wait State) | |

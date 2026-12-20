@@ -274,6 +274,10 @@ begin
       assert bus_out.d_drive = '1' report "status word not driven during pSYNC" severity failure;
       assert bus_out.d = status
         report s100_cycle_t'image(k) & ": wrong status word on DO" severity failure;
+      wait until falling_edge(bus_out.psync) for 2 us;
+      assert bus_out.psync = '0' report "pSYNC stuck high" severity failure;
+      assert bus_out.d = status and bus_out.d_drive = '1'
+        report s100_cycle_t'image(k) & ": status word left DO before pSYNC fell" severity failure;
       in_cycle <= true;
       wait until rising_edge(clk) and ack = '1' for 2 us;
       assert ack = '1' report "no acknowledge for " & s100_cycle_t'image(k) severity failure;

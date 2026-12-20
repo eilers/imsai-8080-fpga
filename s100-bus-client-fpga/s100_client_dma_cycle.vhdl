@@ -18,7 +18,9 @@
 -- Cycle shape (the same as the permanent bus master of this project):
 --   setup   address and status stable, DO carries the status word, 100 ns
 --   T1      pSYNC high, status word on DO0..DO7
---   T2      pSYNC low. Write: data on DO. Read: DO off, DI received, pDBIN high.
+--   T2      pSYNC low. Two clocks later: write data on DO, or DO off and DI
+--           received. Then pDBIN high on a read. The status word stays on DO
+--           until pSYNC has fallen.
 --           At the end of T2 RDY and XRDY are sampled. Low means wait ticks.
 --   T3      Write: pWR* low, rises 30 ns before the end. Read: pDBIN high,
 --           DI is sampled 10 ns before the end, pDBIN falls at the end.
@@ -86,6 +88,8 @@ architecture rtl of s100_client_dma_cycle is
   signal ready_s : std_logic_vector(1 downto 0) := (others => '1');
   signal di_req  : std_logic := '0';
   signal psync   : std_logic := '0';
+  -- Status stays on DO for two clocks after pSYNC falls (20 ns at 100 MHz).
+  signal t1_hold : integer range 0 to 2 := 0;
   signal pdbin   : std_logic := '0';
   signal pwr_n   : std_logic := '1';
   signal d_r     : std_logic_vector(7 downto 0) := (others => '0');
@@ -107,7 +111,19 @@ begin
         pdbin  <= '0';
         pwr_n  <= '1';
         di_req <= '0';
+        t1_hold <= 0;
       else
+        if t1_hold = 1 then
+          t1_hold <= 0;
+          if wr_r = '1' then
+            d_r <= wdata_r;
+          else
+            di_req <= '1';
+          end if;
+        elsif t1_hold > 1 then
+          t1_hold <= t1_hold - 1;
+        end if;
+
         case state is
           when C_IDLE =>
             cnt <= 0;
@@ -136,11 +152,7 @@ begin
             if cnt = TICK_CLKS - 1 then
               psync <= '0';
               cnt   <= 0;
-              if wr_r = '1' then
-                d_r <= wdata_r;
-              else
-                di_req <= '1';
-              end if;
+              t1_hold <= 2;
               state <= C_T2;
             end if;
 
