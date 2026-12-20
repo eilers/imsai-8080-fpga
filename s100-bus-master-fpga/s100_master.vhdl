@@ -14,13 +14,19 @@
 --       pSTVAL* low in the second half of T1
 --   T2  pSYNC low; read: pDBIN high. RDY and XRDY are sampled at the
 --       falling PHI edge. If either is low the cycle continues with TW.
---   TW  wait state, PWAIT high, RDY/XRDY sampled again every TW
---   T3  write: pWR* low, write data on DO (already valid since T2); pWR*
---       ends HOLD_NS (110 ns) before the end of T3, so address, status and
+--       Write: write data on DO from the start of T2; if RDY and XRDY are
+--       high at that falling PHI edge, pWR* goes low with it (second half
+--       of T2, 250 ns after the start of T2 at 2 MHz).
+--   TW  wait state, PWAIT high, RDY/XRDY sampled again every TW; a write
+--       strobe is not started while a slave holds the cycle: pWR* goes low
+--       at the falling PHI edge of the last TW (the one that sees RDY high).
+--   T3  write: pWR* stays low (it never drops once it has fallen); it ends
+--       HOLD_NS (110 ns) before the end of T3, so address, status and
 --       data stay valid for 110 ns after the rising edge of pWR*
 --       (IEEE 696-1983 tWRASD = 0.2 tCY = 100 ns minimum) and still
 --       outlast the MWRT pulse that the CP-A forms from pWR*
---       (34..65 ns later);
+--       (34..65 ns later). pWR* is then 640 ns wide (IEEE 696 tWR
+--       = 0.9 tCY = 450 ns minimum);
 --       read: data sampled at the falling PHI edge, pDBIN high until the
 --       end of T3. cyc_ack is pulsed at the falling PHI edge of T3.
 --
@@ -94,8 +100,9 @@ architecture rtl of s100_master is
   --   * 110 ns = 100 ns + one clk cycle (10 ns at 100 MHz): the hold is
   --     quantized to whole clk cycles, and the board paths of the strobe and
   --     the address/data lines differ by a few ns (sim/docs/timing-sources.md).
-  --   * Costs pWR* width: it is low for 500 ns - HOLD_NS = 390 ns, below the
-  --     IEEE 696 tWR minimum of 0.9 tCY = 450 ns (see sim/README.md).
+  --   * pWR* starts at the falling PHI edge of T2 (or of the last TW), so
+  --     the hold does not cost pulse width: 640 ns against the IEEE 696 tWR
+  --     minimum of 0.9 tCY = 450 ns (see sim/README.md).
   -- Rounded up to whole clk cycles (11 at 100 MHz).
   constant HOLD_NS   : positive := 110;
   constant HOLD_CLKS : positive := (HOLD_NS * (CLK_HZ / 1_000_000) + 999) / 1000;
@@ -311,14 +318,18 @@ begin
           when ST_T2 | ST_TW =>
             if phi_fall = '1' then
               ready_r <= rdy_s(1) and xrdy_s(1);
+              -- Write strobe: DO has carried the write data since the start
+              -- of T2 (tDWR = 50 ns minimum) and the slave is ready, so
+              -- pWR* starts now and stays low until HOLD_NS before the end
+              -- of T3 (IEEE 696 2.7.3: strobes are stable in wait states).
+              if is_read = '0' and rdy_s(1) = '1' and xrdy_s(1) = '1' then
+                pwr_n_r <= '0';
+              end if;
             end if;
             if phi_rise = '1' then
               if ready_r = '1' then
                 state   <= ST_T3;
                 pwait_r <= '0';
-                if is_read = '0' then
-                  pwr_n_r <= '0';
-                end if;
               else
                 state   <= ST_TW;
                 pwait_r <= '1';
