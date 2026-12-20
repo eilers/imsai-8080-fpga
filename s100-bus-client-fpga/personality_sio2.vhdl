@@ -9,7 +9,11 @@
 -- the FIFO head after pDBIN falls, and only if the FIFO was not empty when the
 -- byte was frozen. Writes act once per cycle on pWR* low.
 --
--- The port addresses are UNVERIFIED from memory (see docs/sio2-personality.md).
+-- Port map: IMSAI SIO-2 manual (not in the repository) p. 9-20/9-21 and the sample
+-- program on p. 9-36: channel A data = board address + 02h, control/status = +03h
+-- (A1 selects channel A, A0 = C/D); with board address 00h that is ports 02h/03h.
+-- Channel B (+04h/+05h) and the board control port (+08h: interrupt enable, CTS and
+-- carrier detect) are NOT implemented. See docs/sio2-personality.md.
 -- Port FEh (RAM 4A-4 write protect) is not decoded here. INTA is never answered.
 -------------------------------------------------------------------------------
 library ieee;

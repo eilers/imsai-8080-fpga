@@ -2,8 +2,12 @@
 -- usart8251.vhdl - behavioural model of an Intel 8251(A)-style USART
 -- (asynchronous mode only) with a receive FIFO and RTS/CTS flow control.
 --
--- Register behaviour (all UNVERIFIED from memory, see
--- s100-bus-client-fpga/docs/sio2-personality.md for the sources that verify it):
+-- Register behaviour. Sources (details and page numbers in
+-- s100-bus-client-fpga/docs/sio2-personality.md):
+--   * Intel 8251A datasheet (order no. 205222-002, Nov 1986, mark-ogden.uk):
+--     Figures 8, 12, 13 (mode, command, status), pins DSR/CTS/RxRDY/TxRDY, BRKDET.
+--   * IMSAI SIO-2 manual (not in the repository): the sample program on p. 9-36
+--     uses mode CAh and command 27h and tests RxRDY with ANI 02h on the status port.
 --   * After reset the first control write is the mode instruction, later control
 --     writes are command instructions (IR in the command returns to the mode
 --     instruction). Synchronous mode (mode bits 1:0 = 00) is NOT implemented:
@@ -13,7 +17,12 @@
 --   * Command: b0 TxEN, b1 DTR, b2 RxE, b3 send break, b4 error reset, b5 RTS,
 --             b6 internal reset, b7 enter hunt (ignored, sync mode only).
 --   * Status : b0 TxRDY, b1 RxRDY, b2 TxEMPTY, b3 PE, b4 OE, b5 FE,
---             b6 BRKDET (SYNDET in sync mode), b7 DSR.
+--             b6 BRKDET (SYNDET in sync mode), b7 DSR (1 = DSR pin low).
+--             As in the 8251A the RxRDY status bit follows the RxRDY pin and is
+--             therefore held at 0 while RxE (command bit 2) is 0; the TxRDY
+--             status bit is the buffer-empty state only (no TxEN/CTS masking).
+--   * BRKDET : set when RxD stays low for two consecutive frame times (8251A:
+--             "two consecutive stop bit sequences"), cleared when RxD returns to 1.
 --
 -- Deviations from a real 8251 (by design):
 --   * The receiver has a FIFO of FIFO_DEPTH bytes (RxRDY = FIFO not empty). When
@@ -50,7 +59,7 @@ entity usart8251 is
     wdata      : in  std_logic_vector(7 downto 0);
     rd_pop     : in  std_logic;      -- remove the FIFO head (after a data read)
     rdata_head : out std_logic_vector(7 downto 0);
-    rx_avail   : out std_logic;      -- FIFO not empty (same as status bit 1)
+    rx_avail   : out std_logic;      -- FIFO not empty (status bit 1 is additionally gated by RxE)
     status     : out std_logic_vector(7 downto 0);
 
     -- Serial side (3.3 V logic levels, no RS-232 inversion).
@@ -102,6 +111,7 @@ architecture rtl of usart8251 is
 
   signal pe_f, oe_f, fe_f, brk_f : std_logic := '0';
   signal rx_hold   : std_logic := '0';
+  signal low_cnt   : natural range 0 to 2 * 11 * 64 * BAUD_DIV := 0;
 
   signal rxd_m, rxd_s, rxd_p : std_logic := '1';
   signal cts_m, cts_s        : std_logic := '1';
@@ -165,6 +175,8 @@ begin
     variable chr       : std_logic_vector(7 downto 0);
     variable ch_pe, ch_fe : std_logic;
     variable do_reset  : boolean;
+    variable brk_thr   : natural range 0 to 2 * 11 * 64 * BAUD_DIV;
+    variable frame_b   : natural range 0 to 11;
   begin
     if rising_edge(clk) then
       rxd_m <= rxd;   rxd_s <= rxd_m;   rxd_p <= rxd_s;
@@ -379,9 +391,6 @@ begin
                 if ch_pe = '1' then pe_f <= '1'; end if;
                 if ch_fe = '1' then
                   fe_f <= '1';
-                  if rx_sh = x"00" then
-                    brk_f <= '1';
-                  end if;
                 end if;
                 if v_count >= FIFO_DEPTH then
                   oe_f <= '1';
@@ -397,8 +406,25 @@ begin
           end case;
         end if;
 
-        if rxd_s = '1' and rx_state = RX_IDLE then
-          brk_f <= '0';
+        -- Break: RxD low for two frames (start + data + parity + one stop bit
+        -- each, second stop bit sampled at its centre); ends with RxD = 1.
+        if mode_reg(4) = '1' then
+          frame_b := 2 + nb;
+        else
+          frame_b := 1 + nb;
+        end if;
+        brk_thr := 2 * (frame_b + 1) * bit_clks - bit_clks / 2;
+        if rxd_s = '1' then
+          brk_f   <= '0';
+          low_cnt <= 0;
+        elsif cmd_reg(2) = '1' and async_on = '1' then
+          if low_cnt < brk_thr then
+            low_cnt <= low_cnt + 1;
+          else
+            brk_f <= '1';
+          end if;
+        else
+          low_cnt <= 0;
         end if;
 
         wr_idx <= v_wr;
@@ -418,7 +444,7 @@ begin
   rx_avail   <= '1' when count > 0 else '0';
 
   status(0) <= not tx_full;
-  status(1) <= '1' when count > 0 else '0';
+  status(1) <= '1' when count > 0 and cmd_reg(2) = '1' else '0';
   status(2) <= '1' when tx_state = TX_IDLE and tx_full = '0' else '0';
   status(3) <= pe_f;
   status(4) <= oe_f;
