@@ -15590,6 +15590,12 @@
 		)
 		(uuid "e9d2788c-728b-4f93-a081-805361da0782")
 	)
+	(junction
+		(at 162.56 30.48)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "2e8cd7d1-bf16-4c41-8c7e-c80404f22ea0")
+	)
 	(symbol
 		(lib_id "Device:Polyfuse")
 		(at 172.72 30.48 90)
@@ -15600,7 +15606,7 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "2e8cd7d1-bf16-4c41-8c7e-c80404f22ea0")
+		(uuid "8cab2bb9-b0ef-4a28-b12b-333f136b2cc0")
 		(property "Reference" "F2"
 			(at 168.91 26.67 0)
 			(show_name no)
@@ -15660,10 +15666,10 @@
 			)
 		)
 		(pin "1"
-			(uuid "8cab2bb9-b0ef-4a28-b12b-333f136b2cc0")
+			(uuid "5440c532-779d-452d-bbd6-ccabae0ab2c1")
 		)
 		(pin "2"
-			(uuid "5440c532-779d-452d-bbd6-ccabae0ab2c1")
+			(uuid "3a62c45e-c1eb-4442-8c2e-d0278d411b7f")
 		)
 		(instances
 			(project "s100-bus-client"
@@ -15683,12 +15689,6 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "3a62c45e-c1eb-4442-8c2e-d0278d411b7f")
-	)
-	(junction
-		(at 190.5 30.48)
-		(diameter 0)
-		(color 0 0 0 0)
 		(uuid "6a1abd2f-1340-4adf-b464-ca62374e3a28")
 	)
 	(global_label "J5_5V"
@@ -15717,8 +15717,8 @@
 	)
 	(wire
 		(pts
-			(xy 190.5 30.48)
-			(xy 190.5 31.75)
+			(xy 162.56 30.48)
+			(xy 162.56 31.75)
 		)
 		(stroke
 			(width 0)
@@ -15728,7 +15728,7 @@
 	)
 	(symbol
 		(lib_id "Device:C")
-		(at 190.5 35.56 0)
+		(at 162.56 35.56 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -15738,7 +15738,7 @@
 		(dnp no)
 		(uuid "924827ef-110e-4771-a30c-ff52e8c8676f")
 		(property "Reference" "C32"
-			(at 192.4 33.68 0)
+			(at 164.9 33.68 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -15749,7 +15749,7 @@
 			)
 		)
 		(property "Value" "100nF"
-			(at 192.4 37.38 0)
+			(at 164.9 37.38 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -15760,7 +15760,7 @@
 			)
 		)
 		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
-			(at 190.5 35.56 0)
+			(at 162.56 35.56 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -15772,7 +15772,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 190.5 35.56 0)
+			(at 162.56 35.56 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -15783,8 +15783,8 @@
 				(justify left)
 			)
 		)
-		(property "Description" "100nF X7R 0603, HF decoupling at J5 +5V pin"
-			(at 190.5 35.56 0)
+		(property "Description" "100nF X7R 0603, decoupling behind the J5 PTC fuse (+5V)"
+			(at 162.56 35.56 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -15812,8 +15812,8 @@
 	)
 	(wire
 		(pts
-			(xy 190.5 39.37)
-			(xy 198.12 39.37)
+			(xy 162.56 39.37)
+			(xy 171.45 39.37)
 		)
 		(stroke
 			(width 0)
@@ -15823,7 +15823,7 @@
 	)
 	(global_label "0V"
 		(shape input)
-		(at 198.12 39.37 0)
+		(at 171.45 39.37 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -15833,7 +15833,7 @@
 		)
 		(uuid "385900ad-2ccd-4699-96e1-7afc9c7814d0")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 198.12 39.37 0)
+			(at 171.45 39.37 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -15880,6 +15880,12 @@
 		)
 		(uuid "a447bdf6-5a90-401a-a9c1-201712120f06")
 	)
+	(junction
+		(at 162.56 45.72)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "9e191213-2b50-4b74-95b9-0108b5822a45")
+	)
 	(symbol
 		(lib_id "Device:Polyfuse")
 		(at 172.72 45.72 90)
@@ -15890,7 +15896,7 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "9e191213-2b50-4b74-95b9-0108b5822a45")
+		(uuid "9db8e794-a7f4-4406-8c61-f1e04f249613")
 		(property "Reference" "F3"
 			(at 168.91 41.91 0)
 			(show_name no)
@@ -15950,10 +15956,10 @@
 			)
 		)
 		(pin "1"
-			(uuid "9db8e794-a7f4-4406-8c61-f1e04f249613")
+			(uuid "3d11df75-856c-48b6-adff-b97ede13de5f")
 		)
 		(pin "2"
-			(uuid "3d11df75-856c-48b6-adff-b97ede13de5f")
+			(uuid "86661c52-ce5a-44f6-ab71-fa7bb5717515")
 		)
 		(instances
 			(project "s100-bus-client"
@@ -15973,12 +15979,6 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "86661c52-ce5a-44f6-ab71-fa7bb5717515")
-	)
-	(junction
-		(at 190.5 45.72)
-		(diameter 0)
-		(color 0 0 0 0)
 		(uuid "8b1b92d1-52da-4c4d-8542-a2fb6885eaee")
 	)
 	(global_label "J5_3V3"
@@ -16007,8 +16007,8 @@
 	)
 	(wire
 		(pts
-			(xy 190.5 45.72)
-			(xy 190.5 46.99)
+			(xy 162.56 45.72)
+			(xy 162.56 46.99)
 		)
 		(stroke
 			(width 0)
@@ -16018,7 +16018,7 @@
 	)
 	(symbol
 		(lib_id "Device:C")
-		(at 190.5 50.8 0)
+		(at 162.56 50.8 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -16028,7 +16028,7 @@
 		(dnp no)
 		(uuid "4bdcc99e-dc60-496c-9cf1-816d42c649b3")
 		(property "Reference" "C33"
-			(at 192.4 48.92 0)
+			(at 164.9 48.92 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -16039,7 +16039,7 @@
 			)
 		)
 		(property "Value" "100nF"
-			(at 192.4 52.62 0)
+			(at 164.9 52.62 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -16050,7 +16050,7 @@
 			)
 		)
 		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
-			(at 190.5 50.8 0)
+			(at 162.56 50.8 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -16062,7 +16062,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 190.5 50.8 0)
+			(at 162.56 50.8 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -16073,8 +16073,8 @@
 				(justify left)
 			)
 		)
-		(property "Description" "100nF X7R 0603, HF decoupling at J5 +3.3V pin"
-			(at 190.5 50.8 0)
+		(property "Description" "100nF X7R 0603, decoupling behind the J5 PTC fuse (+3.3V)"
+			(at 162.56 50.8 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -16102,8 +16102,8 @@
 	)
 	(wire
 		(pts
-			(xy 190.5 54.61)
-			(xy 198.12 54.61)
+			(xy 162.56 54.61)
+			(xy 171.45 54.61)
 		)
 		(stroke
 			(width 0)
@@ -16113,7 +16113,7 @@
 	)
 	(global_label "0V"
 		(shape input)
-		(at 198.12 54.61 0)
+		(at 171.45 54.61 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -16123,7 +16123,7 @@
 		)
 		(uuid "88ea7058-2f59-4cdd-8bae-dcc0b8c99741")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 198.12 54.61 0)
+			(at 171.45 54.61 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
