@@ -1,0 +1,33 @@
+Synthetic sample, NOT produced by Vivado.
+Hand-written in the layout of Vivado report_timing output to test
+vivado/parse_timing_reports.py. The numbers are invented.
+
+Slack (MET) :             3.000ns  (required time - arrival time)
+  Source:                 f_ssw_dsb_n
+                            (input port)
+  Destination:            f_d[0]
+                            (inout port)
+  Path Group:             (none)
+  Path Type:              Max at Slow Process Corner
+  Data Path Delay:        7.000ns  (logic 6.000ns (86%)  route 1.000ns (14%))
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+    C7                   IBUF (Prop_ibuf_I_O)         1.100     1.100 r  f_ssw_dsb_n_IBUF_inst/O
+    K1                   OBUFT (Prop_obuft_T_O)       3.800     4.900 r  f_d_IOBUF[0]_inst/OBUFT/O
+  -------------------------------------------------------------------
+
+Slack (MET) :             5.000ns  (required time - arrival time)
+  Source:                 f_ssw_dsb_n
+                            (input port)
+  Destination:            f_d[0]
+                            (inout port)
+  Path Group:             (none)
+  Path Type:              Min at Fast Process Corner
+  Data Path Delay:        3.000ns  (logic 2.500ns (83%)  route 0.500ns (17%))
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+    C7                   IBUF (Prop_ibuf_I_O)         0.600     0.600 r  f_ssw_dsb_n_IBUF_inst/O
+    K1                   OBUFT (Prop_obuft_T_O)       1.700     2.300 r  f_d_IOBUF[0]_inst/OBUFT/O
+  -------------------------------------------------------------------

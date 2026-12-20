@@ -28,7 +28,7 @@
 -- FPGA pin is forced high-Z immediately. A two-stage synchronizer then keeps
 -- it high-Z for one further clk after that synchronized signal goes high, so
 -- the cable driver has released before the FPGA drives again.
--- The 29 open-collector lines use TN0702 open-drain translators and need no
+-- The 28 open-collector lines use TN0702 open-drain translators and need no
 -- control line; the FPGA drives them with '0' or 'Z'. MWRT and SSW_DSB* are
 -- inputs only.
 --
@@ -37,8 +37,8 @@
 -- sequenced over clk_100mhz cycles (10 ns each):
 --   to bus : shifter direction to bus, then FPGA outputs on
 --   to FPGA: FPGA outputs off, then shifter direction to FPGA
--- On the shared data port the current driver is switched off one cycle
--- before the next one is switched on.
+-- On the shared data port the current driver is switched off D_GAP_CLKS
+-- cycles before the next one is switched on (see data_sequencer).
 -------------------------------------------------------------------------------
 library ieee;
 use ieee.std_logic_1164.all;
@@ -89,7 +89,7 @@ entity main is
     f_hold_n      : inout std_logic;
     f_mwrt        : in    std_logic;
     f_pwrfail_n   : inout std_logic;
-    f_error_n     : inout std_logic;
+    f_sstack      : inout std_logic;  -- STACK status, pin 98 (push-pull via U9, like f_sm1)
     f_vi_n        : inout std_logic_vector(7 downto 0);
     f_tma_n       : inout std_logic_vector(3 downto 0);
     f_sdsb_n      : inout std_logic;
@@ -154,6 +154,13 @@ architecture rtl of main is
   signal di_en       : std_logic := '0';
   signal tgt_do, tgt_di : std_logic;
   signal d_r         : std_logic_vector(7 downto 0) := (others => '0');
+  -- Dead time on f_d between one driver going off and the next going on.
+  -- ls_di_oe_n reaches the DI transceiver U13 (74LVC245A, disable up to
+  -- 7.5 ns) through U16 (74HCT32, 12 ns typical, about 30 ns worst case over
+  -- temperature), so the DI driver can stay on for up to ~38 ns; 5 cycles
+  -- (50 ns) leave room for that and for FPGA output skew.
+  constant D_GAP_CLKS : positive := 5;
+  signal d_gap       : integer range 0 to D_GAP_CLKS - 1 := 0;
   -- synchronized SSW_DSB* (active low). Index 0 is the newest sample.
   -- '1' means the panel has released the cable.
   signal ssw_sync    : std_logic_vector(1 downto 0) := (others => '0');
@@ -204,6 +211,7 @@ begin
   f_shlta    <= bus_out.shlta    when bus_oe = '1' else 'Z';
   f_sinta    <= bus_out.sinta    when bus_oe = '1' else 'Z';
   f_swo_n    <= bus_out.swo_n    when bus_oe = '1' else 'Z';
+  f_sstack   <= bus_out.sstack   when bus_oe = '1' else 'Z';
   f_psync    <= bus_out.psync    when bus_oe = '1' else 'Z';
   f_pstval_n <= bus_out.pstval_n when bus_oe = '1' else 'Z';
   f_pdbin    <= bus_out.pdbin    when bus_oe = '1' else 'Z';
@@ -222,6 +230,7 @@ begin
   bus_in.shlta    <= f_shlta;
   bus_in.sinta    <= f_sinta;
   bus_in.swo_n    <= f_swo_n;
+  bus_in.sstack   <= f_sstack;
   bus_in.psync    <= f_psync;
   bus_in.pstval_n <= f_pstval_n;
   bus_in.pdbin    <= f_pdbin;
@@ -265,6 +274,9 @@ begin
     variable src_now, src_tgt : std_logic_vector(2 downto 0);  -- (fpga, di, do) drivers
   begin
     if rising_edge(clk) then
+      if d_gap /= 0 then
+        d_gap <= d_gap - 1;
+      end if;
       if data_master /= bus_out.data_master then
         -- orientation change: everything off, then update ls_data_dir.
         -- This board straps the transceiver direction in hardware, so that
@@ -273,6 +285,7 @@ begin
           do_en <= '0';
           di_en <= '0';
           d_oe  <= '0';
+          d_gap <= D_GAP_CLKS - 1;
         else
           data_master <= bus_out.data_master;
         end if;
@@ -284,6 +297,13 @@ begin
           d_oe  <= '0';
           di_en <= di_en and not data_master;
           do_en <= do_en and data_master;
+          d_gap <= D_GAP_CLKS - 1;
+        elsif src_now = "000" and d_gap /= 0 then
+          -- dead time: nothing that drives f_d goes on yet; a transceiver
+          -- pointing away from f_d may follow its target
+          d_oe  <= '0';
+          di_en <= tgt_di and not data_master;
+          do_en <= tgt_do and data_master;
         else
           d_oe  <= fpga_drive;
           di_en <= tgt_di;
@@ -323,7 +343,6 @@ begin
   f_nmi_n       <= od(bus_out.nmi_pull);
   f_hold_n      <= od(bus_out.hold_pull);
   f_pwrfail_n   <= od(bus_out.pwrfail_pull);
-  f_error_n     <= od(bus_out.error_pull);
   f_vi_n        <= od(bus_out.vi_pull);
   f_tma_n       <= od(bus_out.tma_pull);
   f_sdsb_n      <= od(bus_out.sdsb_pull);
@@ -341,7 +360,6 @@ begin
   bus_in.nmi_n       <= f_nmi_n;
   bus_in.hold_n      <= f_hold_n;
   bus_in.pwrfail_n   <= f_pwrfail_n;
-  bus_in.error_n     <= f_error_n;
   bus_in.vi_n        <= f_vi_n;
   bus_in.tma_n       <= f_tma_n;
   bus_in.sdsb_n      <= f_sdsb_n;

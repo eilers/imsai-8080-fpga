@@ -16,8 +16,11 @@
 --       falling PHI edge. If either is low the cycle continues with TW.
 --   TW  wait state, PWAIT high, RDY/XRDY sampled again every TW
 --   T3  write: pWR* low, write data on DO (already valid since T2); pWR*
---       ends 30 ns before the end of T3 so address, status and data are
---       held after its trailing edge (MWRT follows pWR*);
+--       ends HOLD_NS (110 ns) before the end of T3, so address, status and
+--       data stay valid for 110 ns after the rising edge of pWR*
+--       (IEEE 696-1983 tWRASD = 0.2 tCY = 100 ns minimum) and still
+--       outlast the MWRT pulse that the CP-A forms from pWR*
+--       (34..65 ns later);
 --       read: data sampled at the falling PHI edge, pDBIN high until the
 --       end of T3. cyc_ack is pulsed at the falling PHI edge of T3.
 --
@@ -29,12 +32,17 @@
 -- data pins while SSW_DSB* is low and for one clock after a synchronizer
 -- has seen it high again. The core then simply reads the forced byte.
 --
--- Timing of the core interface: cyc_req, cyc_kind, cyc_m1, cyc_addr and
--- cyc_wdata must be stable from the clock in which cyc_req is first seen
--- until cyc_ack. After cyc_ack the core has half a T state (at least 25
+-- Timing of the core interface: cyc_req, cyc_kind, cyc_m1, cyc_stack,
+-- cyc_addr and cyc_wdata must be stable from the clock in which cyc_req is
+-- first seen until cyc_ack. After cyc_ack the core has half a T state (at least 25
 -- clk cycles at 2 MHz PHI) to drop cyc_req or to present the next request;
 -- a request that is still pending at the end of T3 starts the next T1
 -- immediately (back-to-back cycles).
+--
+-- HOLD* is checked at the end of every bus cycle, also between back-to-back
+-- cycles (like the 8080, which acknowledges a hold after T3): if it is low
+-- at the rising PHI edge that ends T3 (or in idle), pHLDA goes high with
+-- that edge and the next cycle waits until HOLD* is released.
 -------------------------------------------------------------------------------
 library ieee;
 use ieee.std_logic_1164.all;
@@ -60,6 +68,8 @@ entity s100_master is
     cyc_req   : in  std_logic;
     cyc_kind  : in  s100_cycle_t;
     cyc_m1    : in  std_logic;                      -- op-code fetch (sets sM1)
+    cyc_stack : in  std_logic := '0';               -- stack access, memory cycles only
+                                                    -- (sets sSTACK, pin 98, and D2 of the status word)
     cyc_addr  : in  std_logic_vector(23 downto 0);
     cyc_wdata : in  std_logic_vector(7 downto 0);
     cyc_rdata : out std_logic_vector(7 downto 0);   -- valid from cyc_ack on
@@ -75,9 +85,20 @@ end entity s100_master;
 architecture rtl of s100_master is
 
   constant PHI_DIV   : positive := CLK_HZ / PHI_HZ;
-  -- pWR* is released this many clk cycles before the end of T3 so that
-  -- address, status and data stay valid after its trailing edge
-  constant HOLD_CLKS : positive := 3;
+  -- pWR* is released HOLD_NS before the end of T3; address, status and data
+  -- change one clk cycle after the rising PHI edge, so HOLD_NS is also the
+  -- hold time after the rising edge of pWR*.
+  --   * IEEE 696-1983 Table 8 tWRASD = 0.2 tCY = 100 ns minimum, every write.
+  --   * CP-A: MWRT ends 12..65 ns after pWR* (calculated, SN7400 + N8T97);
+  --     the memory needs address and data a little after MWRT.
+  --   * 110 ns = 100 ns + one clk cycle (10 ns at 100 MHz): the hold is
+  --     quantized to whole clk cycles, and the board paths of the strobe and
+  --     the address/data lines differ by a few ns (sim/docs/timing-sources.md).
+  --   * Costs pWR* width: it is low for 500 ns - HOLD_NS = 390 ns, below the
+  --     IEEE 696 tWR minimum of 0.9 tCY = 450 ns (see sim/README.md).
+  -- Rounded up to whole clk cycles (11 at 100 MHz).
+  constant HOLD_NS   : positive := 110;
+  constant HOLD_CLKS : positive := (HOLD_NS * (CLK_HZ / 1_000_000) + 999) / 1000;
   constant CLOCK_DIV : positive := CLK_HZ / CLOCK_HZ;
 
   -- PHI generator. The T state starts with the rising PHI edge (count 0).
@@ -126,12 +147,12 @@ architecture rtl of s100_master is
   constant SB_INP   : integer := 6;
   constant SB_MEMR  : integer := 7;
 
-  function status_word(kind : s100_cycle_t; m1 : std_logic) return std_logic_vector is
+  function status_word(kind : s100_cycle_t; m1 : std_logic; stack : std_logic) return std_logic_vector is
     variable s : std_logic_vector(7 downto 0) := (others => '0');
   begin
     case kind is
-      when CYC_MEM_READ  => s(SB_MEMR) := '1'; s(SB_WO_N) := '1'; s(SB_M1) := m1;
-      when CYC_MEM_WRITE => null;
+      when CYC_MEM_READ  => s(SB_MEMR) := '1'; s(SB_WO_N) := '1'; s(SB_M1) := m1; s(SB_STACK) := stack;
+      when CYC_MEM_WRITE => s(SB_STACK) := stack;
       when CYC_IO_READ   => s(SB_INP)  := '1'; s(SB_WO_N) := '1';
       when CYC_IO_WRITE  => s(SB_OUT)  := '1';
       when CYC_INT_ACK   => s(SB_INTA) := '1'; s(SB_WO_N) := '1'; s(SB_M1) := '1';
@@ -252,8 +273,8 @@ begin
         d_drive_r <= '1';
         status_r  <= (others => '0');
       else
-        start_cycle := phi_rise = '1' and cyc_req = '1' and
-                       ((state = ST_IDLE and hold_s(1) = '1') or state = ST_T3);
+        start_cycle := phi_rise = '1' and cyc_req = '1' and hold_s(1) = '1' and
+                       (state = ST_IDLE or state = ST_T3);
         start_halt  := phi_rise = '1' and cyc_req = '0' and halt = '1' and
                        state = ST_IDLE and hold_s(1) = '1';
 
@@ -316,7 +337,13 @@ begin
               pdbin_r   <= '0';
               di_en_r   <= '0';
               d_drive_r <= '1';
-              state     <= ST_IDLE;   -- overridden below for back-to-back cycles
+              if hold_s(1) = '0' then
+                -- end of the cycle: hand the bus over before the next T1
+                state   <= ST_HOLD;
+                phlda_r <= '1';
+              else
+                state   <= ST_IDLE;   -- overridden below for back-to-back cycles
+              end if;
             end if;
 
           -- HLT: one status cycle, then wait with PWAIT high until an
@@ -339,8 +366,8 @@ begin
         if start_cycle then
           state    <= ST_T1;
           a_r      <= cyc_addr;
-          status_r <= status_word(cyc_kind, cyc_m1);
-          d_r      <= status_word(cyc_kind, cyc_m1);
+          status_r <= status_word(cyc_kind, cyc_m1, cyc_stack);
+          d_r      <= status_word(cyc_kind, cyc_m1, cyc_stack);
           wdata_r  <= cyc_wdata;
           psync_r  <= '1';
           if cyc_kind = CYC_MEM_WRITE or cyc_kind = CYC_IO_WRITE then
@@ -376,6 +403,7 @@ begin
   bus_out.shlta <= status_r(SB_HLTA);
   bus_out.sinta <= status_r(SB_INTA);
   bus_out.swo_n <= status_r(SB_WO_N);
+  bus_out.sstack <= status_r(SB_STACK);
 
   bus_out.psync    <= psync_r;
   bus_out.pstval_n <= phi1 when PIN25_PHI1 else pstval_n_r;
@@ -400,7 +428,6 @@ begin
   bus_out.nmi_pull       <= '0';
   bus_out.hold_pull      <= '0';
   bus_out.pwrfail_pull   <= '0';
-  bus_out.error_pull     <= '0';
   bus_out.vi_pull        <= (others => '0');
   bus_out.tma_pull       <= (others => '0');
   bus_out.sdsb_pull      <= '0';

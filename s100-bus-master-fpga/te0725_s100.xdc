@@ -1,5 +1,5 @@
-## te0725_s100.xdc - generated from the pin plan (pinplan.py); do not edit by hand
-## Trenz TE0725 (Artix-7 XC7A35T/100T CSG324), S-100 CPU-replacement board
+## te0725_s100.xdc - first generated from a pin plan (pinplan.py, not in this repository), edited by hand since
+## Trenz TE0725 (Artix-7 XC7A15T-1CSG324C), S-100 CPU-replacement board
 set_property CFGBVS VCCO [current_design]
 set_property CONFIG_VOLTAGE 3.3 [current_design]
 
@@ -73,7 +73,7 @@ set_property -dict {PACKAGE_PIN H1 IOSTANDARD LVCMOS33 PULLUP true} [get_ports {
 set_property -dict {PACKAGE_PIN E1 IOSTANDARD LVCMOS33 PULLUP true} [get_ports {f_hold_n}]  ;# F_HOLD* = J4-17 B35_L18_N
 set_property -dict {PACKAGE_PIN F1 IOSTANDARD LVCMOS33 PULLUP true} [get_ports {f_mwrt}]  ;# F_MWRT = J4-18 B35_L18_P
 set_property -dict {PACKAGE_PIN D2 IOSTANDARD LVCMOS33 PULLUP true} [get_ports {f_pwrfail_n}]  ;# F_PWRFAIL* = J4-19 B35_L14_N
-set_property -dict {PACKAGE_PIN E2 IOSTANDARD LVCMOS33 PULLUP true} [get_ports {f_error_n}]  ;# F_ERROR* = J4-20 B35_L14_P SRCC
+set_property -dict {PACKAGE_PIN E2 IOSTANDARD LVCMOS33} [get_ports {f_sstack}]  ;# F_sSTACK = J4-20 B35_L14_P SRCC
 set_property -dict {PACKAGE_PIN C2 IOSTANDARD LVCMOS33 PULLUP true} [get_ports {f_vi_n[0]}]  ;# F_VI0* = J4-21 B35_L16_P
 set_property -dict {PACKAGE_PIN C1 IOSTANDARD LVCMOS33 PULLUP true} [get_ports {f_vi_n[1]}]  ;# F_VI1* = J4-22 B35_L16_N
 set_property -dict {PACKAGE_PIN A1 IOSTANDARD LVCMOS33 PULLUP true} [get_ports {f_vi_n[2]}]  ;# F_VI2* = J4-23 B35_L9_N
@@ -101,3 +101,23 @@ set_property -dict {PACKAGE_PIN F6 IOSTANDARD LVCMOS33} [get_ports {ls_bus_oe_n}
 set_property -dict {PACKAGE_PIN C7 IOSTANDARD LVCMOS33 PULLUP true} [get_ports {f_ssw_dsb_n}]  ;# F_SSW_DSB* = J4-47 B35_L4_N
 set_property -dict {PACKAGE_PIN D8 IOSTANDARD LVCMOS33 PULLUP true} [get_ports {spare0}]  ;# SPARE0 = J4-48 B35_L4_P
 
+## ---------------------------------------------------------------------------
+## Timing proposals
+## PROPOSAL, UNVERIFIED: not run through Vivado. Numbers need review before use.
+## ---------------------------------------------------------------------------
+## The synchronizer flops of f_ssw_dsb_n. ASYNC_REG keeps the two flops together
+## and stops synthesis from merging or moving them; it also makes report_cdc treat
+## the chain as a proper synchronizer.
+foreach sig {ssw_sync} {
+    set cells [get_cells -quiet -hierarchical -filter "NAME =~ *${sig}_reg*"]
+    if {[llength $cells] > 0} {
+        set_property ASYNC_REG TRUE $cells
+    }
+}
+
+## f_ssw_dsb_n -> f_d: the raw pin switches the FPGA data driver off when the front
+## panel takes over the cable (main.vhdl, fpga_drive). Without a limit the delay
+## depends on placement. 12.000 ns is the planning value of the client card
+## (same order as the 74LVC245A enable time of the cable driver); it is not derived
+## from a master budget.
+set_max_delay -from [get_ports f_ssw_dsb_n] -to [get_ports {f_d[*]}] 12.000
