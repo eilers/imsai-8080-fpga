@@ -107,7 +107,7 @@ them gating. They show real design margins, not simulator errors:
    (strobe path late, data path early). IEEE 696 defines no status hold, 0 ns is an
    assumption. In the same corner the write hold is 99.6 ns, 0.4 ns below tWRASD
    (110 ns minus the 10.4 ns skew; 120 ns would give 109.6 ns).
-2. `CPA_MODE=CORNER_LS`/`CORNER` at `SETUP_WC`: with a 12 ns CP-A the external
+2. `CPA_MODE=CORNER` at `SETUP_WC` (`CORNER_LS` behaves the same when run by hand): with a 12 ns CP-A the external
    `PHANTOM*` model asserts `PHANTOM*` only with the strobe and the client RAM is
    overwritten (scenario 7). Not related to the write hold.
 3. **`pWR*` pulse width against tWR (450 ns)**: `pWR*` is low for 500 ns minus
