@@ -20,10 +20,13 @@
 -- 100 ns (IEEE 696-1983 tWRASD = 0.2 tCY); the CP-A front panel ends MWRT
 -- 12..65 ns after pWR*.
 -- Write strobe: pWR* must be at least 450 ns wide (IEEE 696-1983 tWR = 0.9 tCY),
--- DO must be valid at least 50 ns before pWR* falls (tDWR = 0.1 tCY), pWR*
--- falls in the second half of T2 (or of the last wait state), and a write
--- with one wait state keeps pWR* high until the slave has shown RDY and then
--- never drops it before the end of the cycle.
+-- DO must be valid at least 50 ns before pWR* falls (tDWR = 0.1 tCY), and
+-- pWR* falls at the falling PHI edge of T2, 250 ns after pSYNC fell, whether
+-- or not RDY/XRDY is low (IEEE 696-1983 2.7.5.2, printed page 26: the write
+-- strobe is "held true during any inserted wait states"). Writes with one
+-- and two wait states (RDY or XRDY low) check that pWR* is already low at the
+-- first wait-state clock edge, stays low for the whole wait period, falls
+-- once and rises once, and is (cycle end - 110 ns) - 760 ns wide.
 --
 -- Run with simulate.sh. The bench ends with "ALL OK" or stops with a failure.
 -------------------------------------------------------------------------------
@@ -50,6 +53,9 @@ architecture sim of tb_s100_master is
   signal pwr_hold_checks : natural := 0;
   signal pwr_width_checks : natural := 0;
   signal rdy_in   : std_logic := '1';
+  signal xrdy_in  : std_logic := '1';
+  signal pwr_falls : natural := 0;
+  signal pwr_rises : natural := 0;
 
   constant T_PWR_HOLD     : time := 100 ns;   -- IEEE 696-1983 tWRASD = 0.2 tCY (Table 8); CP-A MWRT ends 12..65 ns after pWR*
   constant T_PWR_WIDTH    : time := 450 ns;   -- IEEE 696-1983 tWR = 0.9 tCY (Table 8)
@@ -69,7 +75,7 @@ begin
     swo_n => '1', sstack => '0',
     psync => '0', pstval_n => '1', pdbin => '0', pwr_n => '1',
     phlda => '0', phi => '0', clock => '0', pwait => '0', pinte => '0',
-    mwrt => '0', rdy => rdy_in, xrdy => '1', int_n => '1', nmi_n => '1',
+    mwrt => '0', rdy => rdy_in, xrdy => xrdy_in, int_n => '1', nmi_n => '1',
     hold_n => hold_n, pwrfail_n => '1',
     vi_n => (others => '1'), tma_n => (others => '1'),
     sdsb_n => '1', cdsb_n => '1', adsb_n => '1', dodsb_n => '1',
@@ -134,16 +140,85 @@ begin
              " after DO/address changed (IEEE 696 tDWR 50 ns)" severity failure;
     assert bus_out.phi = '0' and bus_out.psync = '0'
       report "pWR* must fall in the second half of T2 (PHI low, pSYNC low)" severity failure;
+    assert bus_out.psync'last_event >= 240 ns and bus_out.psync'last_event <= 290 ns
+      report "pWR* fell " & time'image(bus_out.psync'last_event) &
+             " after pSYNC fell (expected 250 ns, with and without wait states)" severity failure;
     wait until rising_edge(bus_out.pwr_n) for 2 us;
     assert bus_out.pwr_n = '1' report "pWR* stuck low" severity failure;
     assert now - t_fall >= T_PWR_WIDTH
       report "pWR* only " & time'image(now - t_fall) & " wide (IEEE 696 tWR 450 ns)" severity failure;
+    assert (((now - t_fall) - 630 ns) / 1 ns) mod 500 <= 20
+      report "pWR* width " & time'image(now - t_fall) &
+             " is not 640 ns plus a whole number of wait states (500 ns each)" severity failure;
     pwr_width_checks <= pwr_width_checks + 1;
+  end process;
+
+  pwr_edge_cnt : process (bus_out.pwr_n)
+  begin
+    if falling_edge(bus_out.pwr_n) then
+      pwr_falls <= pwr_falls + 1;
+    elsif rising_edge(bus_out.pwr_n) then
+      pwr_rises <= pwr_rises + 1;
+    end if;
   end process;
 
   stim : process
     variable t_hold : time;
-    variable t_t2, t_wr : time;
+    variable t_t2, t_wr, t_rise, t_w1 : time;
+    variable falls0, rises0 : natural;
+
+    -- Memory write with n wait states. The slave holds RDY (or XRDY) low from
+    -- the start of T2. The master samples it at the falling PHI edges 250,
+    -- 750, ... ns after the start of T2; the slave releases it at
+    -- n * 500 + 50 ns, so exactly n TW states are inserted.
+    procedure wait_write(n : positive; use_xrdy : boolean) is
+    begin
+      wait until rising_edge(clk);
+      kind <= CYC_MEM_WRITE; m1 <= '0'; stack <= '0'; req <= '1';
+      wait until falling_edge(bus_out.psync) for 2 us;
+      t_t2 := now;
+      falls0 := pwr_falls; rises0 := pwr_rises;
+      if use_xrdy then xrdy_in <= '0'; else rdy_in <= '0'; end if;
+      assert bus_out.pwr_n = '1' report "wait state: pWR* low before the falling PHI edge of T2" severity failure;
+      wait until falling_edge(bus_out.pwr_n) for 400 ns;
+      assert bus_out.pwr_n = '0' report "wait state: pWR* did not fall in T2 although RDY/XRDY is low" severity failure;
+      assert now - t_t2 >= 240 ns and now - t_t2 <= 290 ns
+        report "wait state: pWR* fell " & time'image(now - t_t2) & " after T2 start (expected 250 ns)"
+        severity failure;
+      t_wr := now;
+      assert bus_out.pwait = '0' report "wait state: PWAIT already high in T2" severity failure;
+      -- first wait-state clock edge: PWAIT rises with the rising PHI edge
+      wait until rising_edge(bus_out.pwait) for 400 ns;
+      assert bus_out.pwait = '1' report "wait state: no PWAIT after RDY/XRDY low in T2" severity failure;
+      assert bus_out.pwr_n = '0'
+        report "wait state: pWR* not yet low at the first wait-state clock edge" severity failure;
+      -- pWR* must stay low for the whole wait period (until RDY/XRDY is released)
+      while now - t_t2 < n * 500 ns + 50 ns loop
+        assert bus_out.pwr_n = '0' and bus_out.pwait = '1'
+          report "wait state: pWR* released or PWAIT low during the wait period (" &
+                 time'image(now - t_t2) & " after T2 start)" severity failure;
+        wait for 25 ns;
+      end loop;
+      if use_xrdy then xrdy_in <= '1'; else rdy_in <= '1'; end if;
+      wait until rising_edge(clk) and ack = '1' for 2 us;
+      assert ack = '1' report "wait state write: no acknowledge" severity failure;
+      req <= '0';
+      wait until rising_edge(bus_out.pwr_n) for 1 us;
+      t_rise := now;
+      assert bus_out.pwr_n = '1' report "wait state: pWR* stuck low" severity failure;
+      assert t_rise - t_wr >= n * 500 ns + 630 ns and t_rise - t_wr <= n * 500 ns + 650 ns
+        report "wait state: pWR* width " & time'image(t_rise - t_wr) & " (expected " &
+               time'image(n * 500 ns + 640 ns) & " = cycle end - 110 ns - 760 ns)" severity failure;
+      wait for 200 ns;
+      assert pwr_falls - falls0 = 1 and pwr_rises - rises0 = 1
+        report "wait state: pWR* fell " & integer'image(pwr_falls - falls0) & " and rose " &
+               integer'image(pwr_rises - rises0) & " times in one cycle (expected once each)" severity failure;
+      report "write with " & integer'image(n) & " wait state(s), XRDY=" & boolean'image(use_xrdy) &
+             ": pWR* fell " & integer'image((t_wr - t_t2) / 1 ns) & " ns after T2 start, " &
+             integer'image((t_rise - t_wr) / 1 ns) & " ns wide, rose " &
+             integer'image((t_rise - t_t2) / 1 ns) & " ns after T2 start";
+      wait for 1 us;
+    end procedure;
     procedure cycle(k : s100_cycle_t; m1_in, stack_in : std_logic;
                     status : std_logic_vector(7 downto 0)) is
     begin
@@ -184,35 +259,11 @@ begin
     cycle(CYC_IO_WRITE,  '0', '1', x"10");
     cycle(CYC_INT_ACK,   '1', '1', x"23");
 
-    -- memory write with one wait state: RDY low from the start of T2, high
-    -- again in the first half of TW. pWR* must stay high in T2, fall at the
-    -- falling PHI edge of TW (second half) and not drop again.
-    wait until rising_edge(clk);
-    kind <= CYC_MEM_WRITE; m1 <= '0'; stack <= '0'; req <= '1';
-    wait until falling_edge(bus_out.psync) for 2 us;
-    t_t2 := now;
-    rdy_in <= '0';
-    wait for 400 ns;
-    assert bus_out.pwr_n = '1' report "wait state: pWR* low in T2 although RDY is low" severity failure;
-    wait for 150 ns;                                   -- T2 + 550 ns: inside TW
-    assert bus_out.pwait = '1' and bus_out.pwr_n = '1'
-      report "wait state: expected PWAIT high and pWR* high at the start of TW" severity failure;
-    rdy_in <= '1';
-    wait until falling_edge(bus_out.pwr_n) for 400 ns;
-    assert bus_out.pwr_n = '0' report "wait state: pWR* did not start in the last TW" severity failure;
-    assert now - t_t2 >= 750 ns and now - t_t2 <= 800 ns
-      report "wait state: pWR* fell " & time'image(now - t_t2) & " after T2 start (expected 760 ns)"
-      severity failure;
-    t_wr := now;
-    wait until rising_edge(bus_out.pwr_n) for 1 us;
-    assert bus_out.pwr_n = '1' and now - t_wr >= T_PWR_WIDTH
-      report "wait state: pWR* width " & time'image(now - t_wr) severity failure;
-    report "wait state write: pWR* fell " & time'image(t_wr - t_t2) & " after T2 start, " &
-           time'image(now - t_wr) & " wide, rose " & time'image(now - t_t2) & " after T2 start";
-    wait until rising_edge(clk) and ack = '1' for 2 us;
-    assert ack = '1' report "wait state write: no acknowledge" severity failure;
-    req <= '0';
-    wait for 1 us;
+    -- memory writes with wait states: pWR* falls at the falling PHI edge of
+    -- T2 and stays low through every wait state (IEEE 696-1983 2.7.5.2)
+    wait_write(1, false);
+    wait_write(2, false);
+    wait_write(1, true);
 
     -- HOLD* during back-to-back cycles, at offsets that sweep T1, T2, T3
     -- and the T3 -> T1 edge; reads and writes alternate

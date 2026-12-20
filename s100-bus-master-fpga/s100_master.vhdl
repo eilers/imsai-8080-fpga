@@ -14,19 +14,22 @@
 --       pSTVAL* low in the second half of T1
 --   T2  pSYNC low; read: pDBIN high. RDY and XRDY are sampled at the
 --       falling PHI edge. If either is low the cycle continues with TW.
---       Write: write data on DO from the start of T2; if RDY and XRDY are
---       high at that falling PHI edge, pWR* goes low with it (second half
---       of T2, 250 ns after the start of T2 at 2 MHz).
+--       Write: write data on DO from the start of T2; pWR* goes low at the
+--       falling PHI edge (second half of T2, 250 ns after the start of T2
+--       at 2 MHz), also when RDY or XRDY is low at that edge.
 --   TW  wait state, PWAIT high, RDY/XRDY sampled again every TW; a write
---       strobe is not started while a slave holds the cycle: pWR* goes low
---       at the falling PHI edge of the last TW (the one that sees RDY high).
+--       strobe that is already low stays low (it is never released and
+--       asserted again in the same cycle): it is "held true during any
+--       inserted wait states" (IEEE 696-1983 2.7.5.2, printed page 26),
+--       like /WR of the 8080A on the IMSAI MPU-A.
 --   T3  write: pWR* stays low (it never drops once it has fallen); it ends
 --       HOLD_NS (110 ns) before the end of T3, so address, status and
 --       data stay valid for 110 ns after the rising edge of pWR*
 --       (IEEE 696-1983 tWRASD = 0.2 tCY = 100 ns minimum) and still
 --       outlast the MWRT pulse that the CP-A forms from pWR*
---       (34..65 ns later). pWR* is then 640 ns wide (IEEE 696 tWR
---       = 0.9 tCY = 450 ns minimum);
+--       (34..65 ns later). Without wait state pWR* is 640 ns wide, with
+--       n wait states 640 + n * 500 ns (IEEE 696 tWR = 0.9 tCY = 450 ns
+--       minimum);
 --       read: data sampled at the falling PHI edge, pDBIN high until the
 --       end of T3. cyc_ack is pulsed at the falling PHI edge of T3.
 --
@@ -100,9 +103,9 @@ architecture rtl of s100_master is
   --   * 110 ns = 100 ns + one clk cycle (10 ns at 100 MHz): the hold is
   --     quantized to whole clk cycles, and the board paths of the strobe and
   --     the address/data lines differ by a few ns (sim/docs/timing-sources.md).
-  --   * pWR* starts at the falling PHI edge of T2 (or of the last TW), so
-  --     the hold does not cost pulse width: 640 ns against the IEEE 696 tWR
-  --     minimum of 0.9 tCY = 450 ns (see sim/README.md).
+  --   * pWR* starts at the falling PHI edge of T2 (also when a wait state
+  --     follows), so the hold does not cost pulse width: 640 ns against the
+  --     IEEE 696 tWR minimum of 0.9 tCY = 450 ns (see sim/README.md).
   -- Rounded up to whole clk cycles (11 at 100 MHz).
   constant HOLD_NS   : positive := 110;
   constant HOLD_CLKS : positive := (HOLD_NS * (CLK_HZ / 1_000_000) + 999) / 1000;
@@ -319,10 +322,12 @@ begin
             if phi_fall = '1' then
               ready_r <= rdy_s(1) and xrdy_s(1);
               -- Write strobe: DO has carried the write data since the start
-              -- of T2 (tDWR = 50 ns minimum) and the slave is ready, so
-              -- pWR* starts now and stays low until HOLD_NS before the end
-              -- of T3 (IEEE 696 2.7.3: strobes are stable in wait states).
-              if is_read = '0' and rdy_s(1) = '1' and xrdy_s(1) = '1' then
+              -- of T2 (tDWR = 50 ns minimum), so pWR* starts at the falling
+              -- PHI edge of T2 whether or not the slave is ready, and stays
+              -- low through every TW until HOLD_NS before the end of T3
+              -- (IEEE 696 2.7.5.2: "held true during any inserted wait
+              -- states"; the 8080A of the IMSAI MPU-A does the same).
+              if state = ST_T2 and is_read = '0' then
                 pwr_n_r <= '0';
               end if;
             end if;
