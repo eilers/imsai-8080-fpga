@@ -11,7 +11,7 @@
 #                                       # (no kicad-cli needed; XML may be stale)
 #   KICAD_CLI=/path/to/kicad-cli ./sim/run_cosim.sh   # kicad-cli location (default: PATH, then macOS app)
 #   ./sim/run_cosim.sh --no-sweep       # TIMING: only the typical corner, no phase/ppm/corner matrix
-#   ./sim/run_cosim.sh --strict         # also gate on the known findings (HOLD_WC, CP-A min/max, IEEE tDH 100 ns)
+#   ./sim/run_cosim.sh --strict         # also gate on the findings (HOLD_WC, CP-A corner runs, IEEE 696 tWR)
 #   ./sim/run_cosim.sh --verbose        # print the full simulator log of every run
 #   Exit code 0 only if every gating run passes (no error, PASS verdict).
 set -eu
@@ -125,19 +125,21 @@ LAST_WAVE=""
 TELEMETRY_FILE="$(mktemp -t cosim_telemetry.XXXXXX)"
 trap 'rm -f "$TELEMETRY_FILE"' EXIT
 RUN_COUNT=0
+GATE_COUNT=0
+FINDING_COUNT=0
 T_START=$SECONDS
 
 # run_one LABEL STAGE KIND [generic=value ...]
 #   KIND: gate    - failure makes the script exit non-zero
-#         finding - failure is reported as a known finding (see KNOWN_FINDING_RUNS)
+#         finding - failure is reported as a known finding (listed under FINDINGS in the verdict)
 #   The first run of each stage prints the full simulator log, later runs one line.
 run_one() {
   local label="$1" st="$2" kind="$3"; shift 3
   local gens=(-gSIM_STAGE="$st")
-  if [[ $STRICT -eq 1 ]]; then gens+=(-gSTRICT_HOLD=true); fi
   local g
   for g in "$@"; do gens+=("-g$g"); done
   RUN_COUNT=$((RUN_COUNT + 1))
+  if [[ "$kind" == "finding" ]]; then FINDING_COUNT=$((FINDING_COUNT + 1)); else GATE_COUNT=$((GATE_COUNT + 1)); fi
   local LOG; LOG="$(mktemp -t "cosim_run.XXXXXX")"
   nvc --std=2008 --work="$WORK_DIR" -e "${gens[@]}" tb_s100_system >"$LOG" 2>&1 || { cat "$LOG"; rm -f "$LOG"; return 2; }
   : >"$LOG"
@@ -203,6 +205,11 @@ for st in "${STAGES[@]}"; do
     for corner in MIN MAX HOLD_WC SETUP_WC; do
       run_one "TIMING $corner CPA_MODE=CORNER (CP-A 12..65 ns)" TIMING finding CORNER="$corner" CPA_MODE=CORNER
     done
+    for corner in MIN MAX; do
+      run_one "TIMING $corner CPA_MODE=CORNER_LS (CP-A 12..58 ns, 74LS00)" TIMING finding CORNER="$corner" CPA_MODE=CORNER_LS
+    done
+    # pWR* is low for 500 ns - hold < IEEE 696 tWR (0.9 tCY = 450 ns): see sim/README.md
+    run_one "TIMING TYP pWR* width vs IEEE 696 tWR 450 ns" TIMING finding CORNER=TYP STRICT_TWR=true
   fi
 done
 
@@ -217,27 +224,44 @@ if [[ -s "$TELEMETRY_FILE" ]]; then
       if (!(key in best) || (kind == "min" && v < best[key]) || (kind == "max" && v > best[key])) { best[key] = v; who[key] = label }
     }
     $1 !~ /^TIMING/ { next }
-    { n_runs++; if (match($2, /hold_below_ieee_tdh=[0-9]+/)) { c = substr($2, RSTART + 20, RLENGTH - 20); if (c > 0) tdh_runs++ }
+    { n_runs++; if (match($2, /pwr_width_below_ieee_twr=[0-9]+/)) { c = substr($2, RSTART + 25, RLENGTH - 25); if (c > 0) twr_runs++ }
       upd("max_di_valid", "max", $1, $2); upd("max_di_rel", "max", $1, $2)
       upd("min_addr_setup_before_psync_fall", "min", $1, $2); upd("max_mwrt_hold", "max", $1, $2)
       upd("min_dma_ad_margin", "min", $1, $2); upd("b2b_ad_margin", "min", $1, $2)
       upd("min_fd_turnaround", "min", $1, $2); upd("min_status_hold", "min", $1, $2)
-      upd("min_ast", "min", $1, $2); upd("min_stdb", "min", $1, $2); upd("min_hold_after_pwr", "min", $1, $2) }
-    END { printf "  (%d TIMING runs; IEEE 696 tWRASD 100 ns after pWR* violated in %d of them, not gating without --strict)\n", n_runs, tdh_runs
-          n = split("max_di_valid max_di_rel min_addr_setup_before_psync_fall max_mwrt_hold min_dma_ad_margin b2b_ad_margin min_fd_turnaround min_status_hold min_ast min_stdb min_hold_after_pwr", k, " ")
+      upd("min_ast", "min", $1, $2); upd("min_stdb", "min", $1, $2); upd("min_hold_after_pwr", "min", $1, $2)
+      upd("min_hold_after_pwr_dma", "min", $1, $2); upd("min_aphi", "min", $1, $2)
+      upd("min_pwr_width", "min", $1, $2); upd("min_pwr_width_dma", "min", $1, $2) }
+    END { printf "  (%d TIMING runs passed; pWR* low width below IEEE 696 tWR 450 ns in %d of them: finding, not gating)\n", n_runs, twr_runs
+          n = split("max_di_valid max_di_rel min_addr_setup_before_psync_fall max_mwrt_hold min_dma_ad_margin b2b_ad_margin min_fd_turnaround min_status_hold min_ast min_stdb min_aphi min_hold_after_pwr min_hold_after_pwr_dma min_pwr_width min_pwr_width_dma", k, " ")
           for (i = 1; i <= n; i++) if (k[i] in best) printf "  %-36s %9.3f   (%s)\n", k[i], best[k[i]], who[k[i]] }
   ' "$TELEMETRY_FILE"
 fi
 
-if [[ $OVERALL_RC -eq 0 ]]; then
-  echo "=== All gating runs passed: ${STAGES[*]} ($RUN_COUNT runs)"
+echo "======================================================================="
+echo "GATING CHECKS (a failure makes the exit code non-zero): IEEE 696 tAST, tSTDB, tAphi,"
+echo "  tWRASD (100 ns hold in every write cycle), tDBZ, MWRT hold, bus contention, scenarios."
+if [[ ${#FAILED_RUNS[@]} -eq 0 ]]; then
+  echo "  RESULT: PASS (${STAGES[*]}: $GATE_COUNT gating runs, $FINDING_COUNT finding runs)"
 else
-  echo "=== FAILED runs: ${FAILED_RUNS[*]:-}$([[ $STRICT -eq 1 ]] && echo ' (strict: findings gate too)')"
+  echo "  RESULT: FAIL: ${#FAILED_RUNS[@]} of $GATE_COUNT gating runs, first: ${FAILED_RUNS[0]}"
+  for f in "${FAILED_RUNS[@]:1:4}"; do echo "                    then: $f"; done
 fi
+echo "FINDINGS (known design margins, not gating; --strict makes them gating):"
 if [[ ${#FINDING_RUNS[@]} -gt 0 ]]; then
-  echo "=== KNOWN FINDINGS (not gating, run with --strict to gate): ${#FINDING_RUNS[@]} run(s) fail"
+  echo "  ${#FINDING_RUNS[@]} finding run(s) fail:"
   for f in "${FINDING_RUNS[@]}"; do echo "      $f"; done
+else
+  echo "  none of the finding runs fails"
 fi
+if [[ $STRICT -eq 1 ]]; then
+  if [[ $OVERALL_RC -eq 0 ]]; then
+    echo "STRICT: all gating checks and all finding runs passed"
+  else
+    echo "STRICT: findings gate too, exit code 1"
+  fi
+fi
+echo "EXIT CODE: $OVERALL_RC"
 
 if [[ $DO_WAVE -eq 1 && -n "$LAST_WAVE" ]]; then
   echo "Waveform saved to: $LAST_WAVE"
