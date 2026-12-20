@@ -2,7 +2,7 @@
 	(version "E")
 	(design
 		(source "/agent/repos/imsai-8080-fpga/s100-j5-serial-adapter/s100-j5-serial-adapter.kicad_sch")
-		(date "2026-12-20T17:18:27")
+		(date "2026-12-20T17:43:50")
 		(tool "Eeschema 10.0.9-10.0.9~ubuntu24.04.1")
 		(sheet
 			(number "1")
@@ -913,14 +913,14 @@
 			(ref "D5")
 			(value "PRTR5V0U2X")
 			(footprint "Package_TO_SOT_SMD:SOT-143")
+			(datasheet "https://assets.nexperia.com/documents/data-sheet/PRTR5V0U2X.pdf")
 			(fields
 				(field
-					(name "Candidate") "PRTR5V0U2X (Nexperia, SOT143B) or USBLC6-2SC6 - datasheet NOT checked")
+					(name "Candidate") "PRTR5V0U2X (Nexperia, SOT143B; pin 1 GND, 2 I/O1, 3 I/O2, 4 VCC) - datasheet of 1 April 2023 checked, VCC pin left open on purpose")
 				(field
 					(name "Footprint") "Package_TO_SOT_SMD:SOT-143")
 				(field
-					(name "Datasheet")
-				)
+					(name "Datasheet") "https://assets.nexperia.com/documents/data-sheet/PRTR5V0U2X.pdf")
 				(field
 					(name "Description")
 				)
@@ -932,7 +932,7 @@
 			)
 			(property
 				(name "Candidate")
-				(value "PRTR5V0U2X (Nexperia, SOT143B) or USBLC6-2SC6 - datasheet NOT checked")
+				(value "PRTR5V0U2X (Nexperia, SOT143B; pin 1 GND, 2 I/O1, 3 I/O2, 4 VCC) - datasheet of 1 April 2023 checked, VCC pin left open on purpose")
 			)
 			(property
 				(name "Sheetname")
@@ -979,14 +979,14 @@
 			(ref "D6")
 			(value "PRTR5V0U2X")
 			(footprint "Package_TO_SOT_SMD:SOT-143")
+			(datasheet "https://assets.nexperia.com/documents/data-sheet/PRTR5V0U2X.pdf")
 			(fields
 				(field
-					(name "Candidate") "PRTR5V0U2X (Nexperia, SOT143B) or USBLC6-2SC6 - datasheet NOT checked")
+					(name "Candidate") "PRTR5V0U2X (Nexperia, SOT143B; pin 1 GND, 2 I/O1, 3 I/O2, 4 VCC) - datasheet of 1 April 2023 checked, VCC pin left open on purpose")
 				(field
 					(name "Footprint") "Package_TO_SOT_SMD:SOT-143")
 				(field
-					(name "Datasheet")
-				)
+					(name "Datasheet") "https://assets.nexperia.com/documents/data-sheet/PRTR5V0U2X.pdf")
 				(field
 					(name "Description")
 				)
@@ -998,7 +998,7 @@
 			)
 			(property
 				(name "Candidate")
-				(value "PRTR5V0U2X (Nexperia, SOT143B) or USBLC6-2SC6 - datasheet NOT checked")
+				(value "PRTR5V0U2X (Nexperia, SOT143B; pin 1 GND, 2 I/O1, 3 I/O2, 4 VCC) - datasheet of 1 April 2023 checked, VCC pin left open on purpose")
 			)
 			(property
 				(name "Sheetname")
@@ -1045,14 +1045,14 @@
 			(ref "D7")
 			(value "PRTR5V0U2X")
 			(footprint "Package_TO_SOT_SMD:SOT-143")
+			(datasheet "https://assets.nexperia.com/documents/data-sheet/PRTR5V0U2X.pdf")
 			(fields
 				(field
-					(name "Candidate") "PRTR5V0U2X (Nexperia, SOT143B) - not fitted")
+					(name "Candidate") "PRTR5V0U2X (Nexperia, SOT143B; pin 1 GND, 2 I/O1, 3 I/O2, 4 VCC) - datasheet of 1 April 2023 checked, VCC pin left open on purpose - not fitted")
 				(field
 					(name "Footprint") "Package_TO_SOT_SMD:SOT-143")
 				(field
-					(name "Datasheet")
-				)
+					(name "Datasheet") "https://assets.nexperia.com/documents/data-sheet/PRTR5V0U2X.pdf")
 				(field
 					(name "Description")
 				)
@@ -1064,7 +1064,7 @@
 			)
 			(property
 				(name "Candidate")
-				(value "PRTR5V0U2X (Nexperia, SOT143B) - not fitted")
+				(value "PRTR5V0U2X (Nexperia, SOT143B; pin 1 GND, 2 I/O1, 3 I/O2, 4 VCC) - datasheet of 1 April 2023 checked, VCC pin left open on purpose - not fitted")
 			)
 			(property
 				(name "Sheetname")
@@ -1114,14 +1114,14 @@
 			(ref "D8")
 			(value "PRTR5V0U2X")
 			(footprint "Package_TO_SOT_SMD:SOT-143")
+			(datasheet "https://assets.nexperia.com/documents/data-sheet/PRTR5V0U2X.pdf")
 			(fields
 				(field
-					(name "Candidate") "PRTR5V0U2X (Nexperia, SOT143B) - not fitted")
+					(name "Candidate") "PRTR5V0U2X (Nexperia, SOT143B; pin 1 GND, 2 I/O1, 3 I/O2, 4 VCC) - datasheet of 1 April 2023 checked, VCC pin left open on purpose - not fitted")
 				(field
 					(name "Footprint") "Package_TO_SOT_SMD:SOT-143")
 				(field
-					(name "Datasheet")
-				)
+					(name "Datasheet") "https://assets.nexperia.com/documents/data-sheet/PRTR5V0U2X.pdf")
 				(field
 					(name "Description")
 				)
@@ -1133,7 +1133,7 @@
 			)
 			(property
 				(name "Candidate")
-				(value "PRTR5V0U2X (Nexperia, SOT143B) - not fitted")
+				(value "PRTR5V0U2X (Nexperia, SOT143B; pin 1 GND, 2 I/O1, 3 I/O2, 4 VCC) - datasheet of 1 April 2023 checked, VCC pin left open on purpose - not fitted")
 			)
 			(property
 				(name "Sheetname")
