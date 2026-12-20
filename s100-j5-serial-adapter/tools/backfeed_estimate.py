@@ -1,5 +1,5 @@
 import math
-# Case: client off, module powered from USB (PC on), rail +3V3_J5 floating; LED D4 (red) via R22=1k to 0V is the only DC load
+# Case: client off, module powered from USB (PC on), rail +3V3_J5 floating; LED D4 (red) via R22=330 to 0V is the only DC load
 def led_i(v, vf1=1.75, i1=1e-3, n=2.0):   # diode model: 1 mA at vf1
     vt=0.02585*n
     return i1*math.exp((v-vf1)/vt)
@@ -9,12 +9,12 @@ def solve(sources, extra_load=None):
     for _ in range(200):
         vr=(lo+hi)/2
         inj=sum((vs-vr)/r for vs,r in sources if vs>vr)
-        # LED branch: find current i with vr = i*1000 + Vled(i)
+        # LED branch: find current i with vr = i*330 + Vled(i)
         a,b=0.0,5e-3
         for _ in range(100):
             i=(a+b)/2
             vled=0.02585*2.0*math.log(i/1e-3+1e-30)+1.75 if i>0 else 0
-            if i*1000+vled < vr: a=i
+            if i*330+vled < vr: a=i
             else: b=i
         iled=a if vr>1.0 else 0
         if inj>iled: lo=vr

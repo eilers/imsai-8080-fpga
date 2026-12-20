@@ -1,8 +1,8 @@
 (export
 	(version "E")
 	(design
-		(source "/agent/repos/imsai-8080-fpga/s100-j5-serial-adapter/s100-j5-serial-adapter.kicad_sch")
-		(date "2026-12-20T17:43:50")
+		(source "/tmp/db9_dce/wt/s100-j5-serial-adapter/s100-j5-serial-adapter.kicad_sch")
+		(date "2026-12-20T18:44:41")
 		(tool "Eeschema 10.0.9-10.0.9~ubuntu24.04.1")
 		(sheet
 			(number "1")
@@ -402,7 +402,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "823a2db1-1bf7-5fc3-8673-1ddf814c3fcb")
+			(tstamps "2698e659-d40e-5782-9806-6472ab6266f0")
 			(units
 				(unit
 					(name "A")
@@ -465,7 +465,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "fc98fc71-b548-5ac9-a40e-9b7ad700bed5")
+			(tstamps "c32efe95-ccf9-5ea4-a8f4-ceb7bbc8e62c")
 			(units
 				(unit
 					(name "A")
@@ -528,7 +528,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "f6e41b3e-12be-5263-a420-0aa3ea5f87bb")
+			(tstamps "e75b0ea2-58ef-522d-bd55-0795bb1b2da9")
 			(units
 				(unit
 					(name "A")
@@ -591,7 +591,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "7047bd23-1df5-5831-a313-cc6a00f5d1fc")
+			(tstamps "914d9594-804d-5407-a1aa-c6f362bb0ca1")
 			(units
 				(unit
 					(name "A")
@@ -654,7 +654,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "0651958a-ba84-581c-9fd0-07fdb579e433")
+			(tstamps "fc4d7cd6-adf3-5f48-a4a1-0bff376d0923")
 			(units
 				(unit
 					(name "A")
@@ -1224,7 +1224,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "db81026e-f2a4-5273-8c8b-b6f0de7a96f3")
+			(tstamps "36e9b6b5-e0f0-5a87-a57a-f2ca4dffaedf")
 			(units
 				(unit
 					(name "A")
@@ -1277,7 +1277,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "55ee38b4-35d1-5b91-9e19-ea49f6a1f56c")
+			(tstamps "ddc31dc9-37d2-5441-8e44-da7a92737d69")
 			(units
 				(unit
 					(name "A")
@@ -1330,7 +1330,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "36e9b6b5-e0f0-5a87-a57a-f2ca4dffaedf")
+			(tstamps "7a78fa87-49dc-51ee-a016-2145a88573c9")
 			(units
 				(unit
 					(name "A")
@@ -1383,7 +1383,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "ddc31dc9-37d2-5441-8e44-da7a92737d69")
+			(tstamps "2c8d4c82-00d9-5410-9047-55ad4f78d665")
 			(units
 				(unit
 					(name "A")
@@ -1714,13 +1714,13 @@
 		)
 		(comp
 			(ref "J4")
-			(value "DB9 MALE (RS-232, DNP)")
-			(footprint "Connector_Dsub:DSUB-9_Male_Horizontal_P2.77x2.84mm_EdgePinOffset4.94mm_Housed_MountingHolesOffset7.48mm")
+			(value "DB9 FEMALE (RS-232 DCE, DNP)")
+			(footprint "Connector_Dsub:DSUB-9_Female_Horizontal_P2.77x2.84mm_EdgePinOffset4.94mm_Housed_MountingHolesOffset7.48mm")
 			(fields
 				(field
-					(name "Candidate") "D-Sub 9 male, right angle, housed, with M3 mounting holes (not fitted)")
+					(name "Candidate") "D-Sub 9 female socket, right angle, housed, with M3 mounting holes (not fitted)")
 				(field
-					(name "Footprint") "Connector_Dsub:DSUB-9_Male_Horizontal_P2.77x2.84mm_EdgePinOffset4.94mm_Housed_MountingHolesOffset7.48mm")
+					(name "Footprint") "Connector_Dsub:DSUB-9_Female_Horizontal_P2.77x2.84mm_EdgePinOffset4.94mm_Housed_MountingHolesOffset7.48mm")
 				(field
 					(name "Datasheet")
 				)
@@ -1730,12 +1730,12 @@
 			)
 			(libsource
 				(lib "Connector")
-				(part "DE9_Plug_MountingHoles")
-				(description "9-pin male plug pin D-SUB connector, Mounting Hole")
+				(part "DE9_Receptacle_MountingHoles")
+				(description "9-pin female receptacle socket D-SUB connector, Mounting Hole")
 			)
 			(property
 				(name "Candidate")
-				(value "D-Sub 9 male, right angle, housed, with M3 mounting holes (not fitted)")
+				(value "D-Sub 9 female socket, right angle, housed, with M3 mounting holes (not fitted)")
 			)
 			(property
 				(name "Sheetname")
@@ -1750,47 +1750,47 @@
 			)
 			(property
 				(name "ki_keywords")
-				(value "connector plug male D-SUB DB9")
+				(value "connector receptacle female D-SUB DB9")
 			)
 			(property
 				(name "ki_fp_filters")
-				(value "DSUB*Male*")
+				(value "DSUB*Female*")
 			)
 			(sheetpath
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "439f6afb-10af-59bb-9c23-76f5fa47a416")
+			(tstamps "95e7ca7d-6aa9-522c-b74a-ac723701848b")
 			(units
 				(unit
 					(name "A")
 					(pins
 						(pin
-							(num "5")
-						)
-						(pin
-							(num "9")
-						)
-						(pin
-							(num "4")
-						)
-						(pin
-							(num "8")
-						)
-						(pin
-							(num "3")
-						)
-						(pin
-							(num "7")
-						)
-						(pin
-							(num "2")
+							(num "1")
 						)
 						(pin
 							(num "6")
 						)
 						(pin
-							(num "1")
+							(num "2")
+						)
+						(pin
+							(num "7")
+						)
+						(pin
+							(num "3")
+						)
+						(pin
+							(num "8")
+						)
+						(pin
+							(num "4")
+						)
+						(pin
+							(num "9")
+						)
+						(pin
+							(num "5")
 						)
 						(pin
 							(num "0")
@@ -3001,7 +3001,7 @@
 		)
 		(comp
 			(ref "R20")
-			(value "1k")
+			(value "330")
 			(footprint "Resistor_SMD:R_0805_2012Metric")
 			(fields
 				(field
@@ -3061,7 +3061,7 @@
 		)
 		(comp
 			(ref "R21")
-			(value "1k")
+			(value "330")
 			(footprint "Resistor_SMD:R_0805_2012Metric")
 			(fields
 				(field
@@ -3121,7 +3121,7 @@
 		)
 		(comp
 			(ref "R22")
-			(value "1k")
+			(value "330")
 			(footprint "Resistor_SMD:R_0805_2012Metric")
 			(fields
 				(field
@@ -4928,7 +4928,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "3e9fcc2a-0929-57d8-86cf-de6a52c6f5e5")
+			(tstamps "544ea6b3-c758-5dc2-9b2b-7eae9a628cee")
 			(units
 				(unit
 					(name "A")
@@ -4985,7 +4985,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "a820b543-6e4d-564e-b991-b21b55c90d5f")
+			(tstamps "5b2e1bdb-35c6-58eb-b596-6326f4fb2cd5")
 			(units
 				(unit
 					(name "A")
@@ -5042,7 +5042,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "dc8f72cc-595a-5af6-8492-5e4733ec209e")
+			(tstamps "a8748069-0aa6-5e76-b7de-d5883e179ab9")
 			(units
 				(unit
 					(name "A")
@@ -5099,7 +5099,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "791c3fe5-c867-52a1-ae2f-cf4effc476df")
+			(tstamps "83319432-ad5f-53e7-b724-04d1c354a347")
 			(units
 				(unit
 					(name "A")
@@ -5156,7 +5156,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "61c110b4-0862-54ed-a9b9-9b98b9728ad2")
+			(tstamps "d4b010d5-cf8f-5205-8691-1a1ee337ca03")
 			(units
 				(unit
 					(name "A")
@@ -5213,7 +5213,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "b2bf7f28-86e1-55bd-ba75-ad6469329493")
+			(tstamps "55f39ec9-ad5a-5788-934d-a5eecf443d03")
 			(units
 				(unit
 					(name "A")
@@ -5270,7 +5270,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "617d74c2-7d36-57f7-93dd-14f8b80d5136")
+			(tstamps "24eef613-7c93-54e5-bd1e-a455b8c65820")
 			(units
 				(unit
 					(name "A")
@@ -5636,7 +5636,7 @@
 				(names "/")
 				(tstamps "/")
 			)
-			(tstamps "707c3f23-a6f9-5fe4-8a40-214867e79c75")
+			(tstamps "ea2a70d1-db3b-5faf-8983-2a20172067b9")
 			(units
 				(unit
 					(name "A")
@@ -5877,24 +5877,24 @@
 		)
 		(libpart
 			(lib "Connector")
-			(part "DE9_Plug_MountingHoles")
-			(description "9-pin male plug pin D-SUB connector, Mounting Hole")
+			(part "DE9_Receptacle_MountingHoles")
+			(description "9-pin female receptacle socket D-SUB connector, Mounting Hole")
 			(docs "~")
 			(footprints
-				(fp "DSUB*Male*")
+				(fp "DSUB*Female*")
 			)
 			(fields
 				(field
 					(name "Reference") "J")
 				(field
-					(name "Value") "DE9_Plug_MountingHoles")
+					(name "Value") "DE9_Receptacle_MountingHoles")
 				(field
 					(name "Footprint")
 				)
 				(field
 					(name "Datasheet") "~")
 				(field
-					(name "Description") "9-pin male plug pin D-SUB connector, Mounting Hole")
+					(name "Description") "9-pin female receptacle socket D-SUB connector, Mounting Hole")
 			)
 			(pins
 				(pin
@@ -7876,8 +7876,8 @@
 			(class "Default")
 			(node
 				(ref "J4")
-				(pin "8")
-				(pinfunction "8_8")
+				(pin "7")
+				(pinfunction "7_7")
 				(pintype "passive")
 			)
 			(node
@@ -7925,8 +7925,8 @@
 			(class "Default")
 			(node
 				(ref "J4")
-				(pin "7")
-				(pinfunction "7_7")
+				(pin "8")
+				(pinfunction "8_8")
 				(pintype "passive")
 			)
 			(node
@@ -7942,8 +7942,8 @@
 			(class "Default")
 			(node
 				(ref "J4")
-				(pin "2")
-				(pinfunction "2_2")
+				(pin "3")
+				(pinfunction "3_3")
 				(pintype "passive")
 			)
 			(node
@@ -7959,8 +7959,8 @@
 			(class "Default")
 			(node
 				(ref "J4")
-				(pin "3")
-				(pinfunction "3_3")
+				(pin "2")
+				(pinfunction "2_2")
 				(pintype "passive")
 			)
 			(node

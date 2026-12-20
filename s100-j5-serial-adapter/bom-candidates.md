@@ -47,11 +47,11 @@ Maßgeblich ist der Schaltplan. Die Spalte "Kandidat" nennt Typ und Gehäuse; Da
 | J1 | TO CLIENT J5 (IDC 2x20) | `Connector_IDC:IDC-Header_2x20_P2.54mm_Vertical` | 1 | bestückt | Box header 2x20, 2.54 mm, vertical, with polarising notch (any maker) |
 | J2 | USB-UART MODULE (FTDI 6-pin) | `Connector_PinSocket_2.54mm:PinSocket_1x06_P2.54mm_Vertical` | 1 | bestückt | Socket strip 1x6, 2.54 mm, THT, vertical |
 | J3 | CH2 UART (DNP) | `Connector_PinSocket_2.54mm:PinSocket_1x06_P2.54mm_Vertical` | 1 | DNP (nicht bestückt) | Socket strip 1x6, 2.54 mm, THT (channel 2 option, not fitted) |
-| J4 | DB9 MALE (RS-232, DNP) | `Connector_Dsub:DSUB-9_Male_Horizontal_P2.77x2.84mm_EdgePinOffset4.94mm_Housed_MountingHolesOffset7.48mm` | 1 | DNP (nicht bestückt) | D-Sub 9 male, right angle, housed, with M3 mounting holes (not fitted) |
+| J4 | DB9 FEMALE (RS-232 DCE, DNP) | `Connector_Dsub:DSUB-9_Female_Horizontal_P2.77x2.84mm_EdgePinOffset4.94mm_Housed_MountingHolesOffset7.48mm` | 1 | DNP (nicht bestückt) | D-Sub 9 female socket, right angle, housed, with M3 mounting holes (not fitted) |
 | JP1 | VCC_HOST | `Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical` | 1 | bestückt | Pin header 1x2 + jumper shunt (not fitted by default) |
 | R1, R2, R3, R4, R5, R6, R7, R8, R9, R27 | 220 | `Resistor_SMD:R_0805_2012Metric` | 10 | bestückt | Chip resistor 0805, 1 %, thick film |
-| R10, R11, R20, R21, R22 | 1k | `Resistor_SMD:R_0805_2012Metric` | 5 | bestückt | Chip resistor 0805, 1 %, thick film |
-| R12, R13 | 330 | `Resistor_SMD:R_0805_2012Metric` | 2 | bestückt | Chip resistor 0805, 1 %, thick film |
+| R10, R11 | 1k | `Resistor_SMD:R_0805_2012Metric` | 2 | bestückt | Chip resistor 0805, 1 %, thick film |
+| R12, R13, R20, R21, R22 | 330 | `Resistor_SMD:R_0805_2012Metric` | 5 | bestückt | Chip resistor 0805, 1 %, thick film |
 | R14, R15, R16, R17, R18, R19, R30, R31, R32, R38, R39, R46, R47 | 10k | `Resistor_SMD:R_0805_2012Metric` | 13 | bestückt | Chip resistor 0805, 1 %, thick film |
 | R23, R24 | 4k7 | `Resistor_SMD:R_0805_2012Metric` | 2 | bestückt | Chip resistor 0805, 1 %, thick film |
 | R25, R26 | 100 | `Resistor_SMD:R_0805_2012Metric` | 2 | bestückt | Chip resistor 0805, 1 %, thick film |
@@ -112,12 +112,12 @@ Nicht verbundene Anschlüsse (je ein Pin, "nicht verbunden"-Markierung) sind nic
 | `LED_RX_A` | D3.2, R21.2 |
 | `LED_TX` | J1.25, R20.1 |
 | `LED_TX_A` | D2.2, R20.2 |
-| `RS_CTS` | J4.8, U4.8 |
+| `RS_CTS` | J4.7, U4.8 |
 | `RS_R1OUT` | R42.1, U4.12 |
 | `RS_R2OUT` | R43.1, U4.9 |
-| `RS_RTS` | J4.7, U4.7 |
-| `RS_RXD` | J4.2, U4.13 |
-| `RS_TXD` | J4.3, U4.14 |
+| `RS_RTS` | J4.8, U4.7 |
+| `RS_RXD` | J4.3, U4.13 |
+| `RS_TXD` | J4.2, U4.14 |
 | `RTS1*` | J1.9, R2.1 |
 | `RTS1_F*` | R2.2, R39.2, U1.17 |
 | `RTS1_H*` | R11.1, U1.3, U4.10 |

@@ -59,7 +59,7 @@ VHDL-Adoption (später, nicht Teil dieses Auftrags): `exp(0)` = `TXD1` usw. als 
 
 - **Reihenfolge:** Kanal-1-Signale zuerst (Pin 5..15). Kern-Signale stehen in der Mitte (Pin 17..23). LEDs und Kanal 2 hinten. Zwischen allen Signalleitern liegt im Flachbandkabel ein Masseleiter (gerade Pins), das ist die Standardverschaltung eines Flachbandkabels.
 - **Modemleitungen:** `RTS1_N`/`CTS1_N` sind begründet: Ein 8080 mit 2 MHz kann bei 115200 Baud nur mit Puffer und Pausen mithalten (README, Abschnitt "Risiken"), `RTS1_N` meldet dem Host "Puffer voll". `DSR1_N` bekommt das DTR-Signal des PCs: damit kann das Host-Skript dem FPGA "Terminal bereit" melden (im 8251-Statusregister ist ein DSR-Bit vorhanden, **unverifiziert, aus dem Gedächtnis**). `DTR`/`RI` als eigene Leitungen sind **nicht** begründet. `DCD` (Data Carrier Detect, Träger erkannt) hat in v1 keinen Kanal-1-Nutzen, bekommt aber den freien Platz EXP4 als Vormerkung für einen späteren SIO-2-Steuerport 08h (Abschnitt 7).
-- **Zwei LEDs:** vom FPGA getrieben (1 kOhm, etwa 1,3 mA, siehe Adapter), unabhängig von Puffern.
+- **Zwei LEDs:** vom FPGA getrieben (330 Ohm, etwa 4,2 mA bei roter und 0,9 mA bei grüner LED, siehe Adapter-README), unabhängig von Puffern.
 - **Taktfähige Pins:** EXP3 und EXP4 sind MRCC. EXP3 trägt in v1 `CTS1_N`. EXP4 bleibt in v1 unbenutzt (`AUX_RSV`) und ist für `DCD1_N` vorgemerkt (Abschnitt 7); damit ist **kein** Pin mehr als Reserve für einen externen Takt frei. Ein Baudratentakt aus 100 MHz benötigt keinen externen Takt.
 - **Reserve:** v1 verbraucht alle 16 Leitungen (15 belegt, 1 Reserve). EXP4 ist die einzige freie Leitung und für `DCD1_N` vorgemerkt. Ein weiteres Signal (zum Beispiel ein zweites Kanal-DSR) gibt es nicht ohne Profil-Änderung.
 
@@ -74,7 +74,7 @@ Gilt für **alle** Leitungen: Bank 35 ist laut Repository auf 3,3 V gelegt (Brü
 | `ADP_OE_N` | 10 kOhm Pull-up nach `+3.3V` auf dem Adapter (gesperrt, solange das FPGA nicht konfiguriert ist oder keinen gültigen Adapter erkennt), 220 Ohm Reihenwiderstand zum Puffer-Anschluss `OE` | normaler Ausgang |
 | `ADP_INT_N` | 10 kOhm Pull-up nach `+3.3V` auf dem Adapter, Open-Drain-Quelle | `PULLUP true` |
 | `SCL`, `SDA` | 4,7 kOhm Pull-up nach `+3.3V` auf dem Adapter, 100 Ohm in Reihe am EEPROM | Ausgang nur 0/Z (Open-Drain-Nachbildung), `PULLUP true` für Betrieb ohne Adapter |
-| `LED_TX`, `LED_RX` | 1 kOhm in Reihe zur LED nach `0V` | normaler Ausgang |
+| `LED_TX`, `LED_RX` | 330 Ohm in Reihe zur LED nach `0V` | normaler Ausgang |
 | `AUX_RSV` (später `DCD1_N`) | nicht verbunden (Prüfpad optional) | Eingang (hochohmig, kein Treiber) |
 
 ### 3.3 Welche Signale dürfen offen bleiben ("unbeschaltet am Adapter")
@@ -92,7 +92,7 @@ Gilt für **alle** Leitungen: Bank 35 ist laut Repository auf 3,3 V gelegt (Brü
 
 ## 4. Elektrische Eckwerte je Richtung
 
-- **FPGA nach Adapter** (`TXD1`, `RTS1_N`, `ADP_OE_N`, `LED_*`): Ausgangsspannung 3,3 V, Strom über 220 Ohm/1 kOhm begrenzt (kleiner 15 mA im Fehlerfall bei Kurzschluss nach Masse an der Pufferseite: 3,3 V / 220 Ohm = 15 mA).
+- **FPGA nach Adapter** (`TXD1`, `RTS1_N`, `ADP_OE_N`, `LED_*`): Ausgangsspannung 3,3 V, Strom über 220 Ohm/330 Ohm/1 kOhm begrenzt (kleiner 15 mA im Fehlerfall bei Kurzschluss nach Masse an der Pufferseite: 3,3 V / 220 Ohm = 15 mA).
 - **Adapter nach FPGA** (`RXD1`, `CTS1_N`, `DSR1_N`, `ADP_INT_N`): Pufferausgang 3,3 V über 220 Ohm, höchster Pegel 3,3 V (Puffer wird aus der J5-3,3-V-Schiene versorgt, kann also nie höher). Das ist der Kern der Schutzidee.
 - **Bidirektional Open-Drain** (`SDA`): FPGA und EEPROM ziehen nach Masse. High liefert der 4,7-kOhm-Pull-up auf der Adapterkarte.
 - **Flankenzeiten:** Leiterbahnen auf der Client-Karte 79 bis 98 mm, Flachbandkabel nach Empfehlung höchstens 30 cm. UART bei 115200 Baud (Bitzeit 8,7 us) und I2C mit 100 kHz sind dafür unkritisch. Schnelle Takte (SPI über 20 MHz) sind mit diesem Weg **nicht** ausgelegt.

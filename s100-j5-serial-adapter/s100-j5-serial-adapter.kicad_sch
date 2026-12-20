@@ -870,7 +870,7 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "Connector:DE9_Plug_MountingHoles"
+		(symbol "Connector:DE9_Receptacle_MountingHoles"
 			(pin_names
 				(offset 1.016)
 				(hide yes)
@@ -890,7 +890,7 @@
 					)
 				)
 			)
-			(property "Value" "DE9_Plug_MountingHoles"
+			(property "Value" "DE9_Receptacle_MountingHoles"
 				(at 0 14.605 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -922,7 +922,7 @@
 					)
 				)
 			)
-			(property "Description" "9-pin male plug pin D-SUB connector, Mounting Hole"
+			(property "Description" "9-pin female receptacle socket D-SUB connector, Mounting Hole"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -933,7 +933,7 @@
 					)
 				)
 			)
-			(property "ki_keywords" "connector plug male D-SUB DB9"
+			(property "ki_keywords" "connector receptacle female D-SUB DB9"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -944,7 +944,7 @@
 					)
 				)
 			)
-			(property "ki_fp_filters" "DSUB*Male*"
+			(property "ki_fp_filters" "DSUB*Female*"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -955,7 +955,23 @@
 					)
 				)
 			)
-			(symbol "DE9_Plug_MountingHoles_0_1"
+			(symbol "DE9_Receptacle_MountingHoles_0_1"
+				(polyline
+					(pts
+						(xy -3.81 13.335)
+						(xy -3.81 -13.335)
+						(xy 3.81 -9.525)
+						(xy 3.81 9.525)
+						(xy -3.81 13.335)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
 				(polyline
 					(pts
 						(xy -3.81 10.16)
@@ -1073,22 +1089,6 @@
 						(type none)
 					)
 				)
-				(polyline
-					(pts
-						(xy -3.81 -13.335)
-						(xy -3.81 13.335)
-						(xy 3.81 9.525)
-						(xy 3.81 -9.525)
-						(xy -3.81 -13.335)
-					)
-					(stroke
-						(width 0.254)
-						(type default)
-					)
-					(fill
-						(type background)
-					)
-				)
 				(circle
 					(center -1.778 10.16)
 					(radius 0.762)
@@ -1097,7 +1097,7 @@
 						(type default)
 					)
 					(fill
-						(type outline)
+						(type none)
 					)
 				)
 				(circle
@@ -1108,7 +1108,7 @@
 						(type default)
 					)
 					(fill
-						(type outline)
+						(type none)
 					)
 				)
 				(circle
@@ -1119,7 +1119,7 @@
 						(type default)
 					)
 					(fill
-						(type outline)
+						(type none)
 					)
 				)
 				(circle
@@ -1130,7 +1130,7 @@
 						(type default)
 					)
 					(fill
-						(type outline)
+						(type none)
 					)
 				)
 				(circle
@@ -1141,7 +1141,7 @@
 						(type default)
 					)
 					(fill
-						(type outline)
+						(type none)
 					)
 				)
 				(circle
@@ -1152,7 +1152,7 @@
 						(type default)
 					)
 					(fill
-						(type outline)
+						(type none)
 					)
 				)
 				(circle
@@ -1163,7 +1163,7 @@
 						(type default)
 					)
 					(fill
-						(type outline)
+						(type none)
 					)
 				)
 				(circle
@@ -1174,7 +1174,7 @@
 						(type default)
 					)
 					(fill
-						(type outline)
+						(type none)
 					)
 				)
 				(circle
@@ -1185,11 +1185,11 @@
 						(type default)
 					)
 					(fill
-						(type outline)
+						(type none)
 					)
 				)
 			)
-			(symbol "DE9_Plug_MountingHoles_1_1"
+			(symbol "DE9_Receptacle_MountingHoles_1_1"
 				(pin passive line
 					(at 0 -15.24 90)
 					(length 3.81)
@@ -1209,7 +1209,7 @@
 					)
 				)
 				(pin passive line
-					(at -7.62 -10.16 0)
+					(at -7.62 10.16 0)
 					(length 3.81)
 					(name "1"
 						(effects
@@ -1227,7 +1227,7 @@
 					)
 				)
 				(pin passive line
-					(at -7.62 -5.08 0)
+					(at -7.62 5.08 0)
 					(length 3.81)
 					(name "2"
 						(effects
@@ -1263,7 +1263,7 @@
 					)
 				)
 				(pin passive line
-					(at -7.62 5.08 0)
+					(at -7.62 -5.08 0)
 					(length 3.81)
 					(name "4"
 						(effects
@@ -1281,7 +1281,7 @@
 					)
 				)
 				(pin passive line
-					(at -7.62 10.16 0)
+					(at -7.62 -10.16 0)
 					(length 3.81)
 					(name "5"
 						(effects
@@ -1299,7 +1299,7 @@
 					)
 				)
 				(pin passive line
-					(at -7.62 -7.62 0)
+					(at -7.62 7.62 0)
 					(length 3.81)
 					(name "6"
 						(effects
@@ -1317,7 +1317,7 @@
 					)
 				)
 				(pin passive line
-					(at -7.62 -2.54 0)
+					(at -7.62 2.54 0)
 					(length 3.81)
 					(name "7"
 						(effects
@@ -1335,7 +1335,7 @@
 					)
 				)
 				(pin passive line
-					(at -7.62 2.54 0)
+					(at -7.62 -2.54 0)
 					(length 3.81)
 					(name "8"
 						(effects
@@ -1353,7 +1353,7 @@
 					)
 				)
 				(pin passive line
-					(at -7.62 7.62 0)
+					(at -7.62 -7.62 0)
 					(length 3.81)
 					(name "9"
 						(effects
@@ -23183,7 +23183,7 @@
 		)
 		(uuid "9f23c484-4145-558a-bc4c-943577ca6468")
 	)
-	(text "Indicators (1k: about 1.3 mA, adequate for modern LEDs)"
+	(text "Indicators (330 R: about 4.2 mA red, 0.9 mA green at 3.3 V)"
 		(exclude_from_sim no)
 		(at 124.46 309.88 0)
 		(effects
@@ -23217,7 +23217,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "1k"
+		(property "Value" "330"
 			(at 144.14 331.47 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -23602,7 +23602,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "1k"
+		(property "Value" "330"
 			(at 179.7 331.47 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -23987,7 +23987,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "1k"
+		(property "Value" "330"
 			(at 215.26 331.47 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -24427,7 +24427,7 @@
 		)
 		(uuid "3b0f8499-39eb-5831-828d-30d10d9303e6")
 	)
-	(text "U4 3.3 V MAX3232, DB9 as DTE (like a PC): pin 2 RXD, 3 TXD, 7 RTS, 8 CTS."
+	(text "U4 3.3 V MAX3232, DB9 socket as DCE (modem side, IMSAI SIO-2 computer end, crossed): a straight cable reaches a PC."
 		(exclude_from_sim no)
 		(at 256.54 349.76 0)
 		(effects
@@ -24437,6 +24437,28 @@
 			(justify left bottom)
 		)
 		(uuid "3f81a81d-4249-5767-8ace-3c573a1093d2")
+	)
+	(text "Pin 2 TXD out (to PC RXD), 3 RXD in (from PC TXD), 7 CTS in (from PC RTS), 8 RTS out (to PC CTS), 5 GND."
+		(exclude_from_sim no)
+		(at 256.54 351.96 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "707c3f23-a6f9-5fe4-8a40-214867e79c75")
+	)
+	(text "Pins 1, 4, 6, 9 (DCD, DTR, DSR, RI) not connected: the MAX3232 has only 2 drivers and 2 receivers."
+		(exclude_from_sim no)
+		(at 256.54 354.16 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "5fbc6bc7-ba5a-5d91-9d27-4523223cd9a7")
 	)
 	(symbol
 		(lib_id "Interface_UART:MAX3232")
@@ -24448,7 +24470,7 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp yes)
-		(uuid "707c3f23-a6f9-5fe4-8a40-214867e79c75")
+		(uuid "ea2a70d1-db3b-5faf-8983-2a20172067b9")
 		(property "Reference" "U4"
 			(at 401.32 401.96 0)
 			(show_name no)
@@ -24520,52 +24542,52 @@
 			)
 		)
 		(pin "1"
-			(uuid "5fbc6bc7-ba5a-5d91-9d27-4523223cd9a7")
-		)
-		(pin "2"
-			(uuid "ea2a70d1-db3b-5faf-8983-2a20172067b9")
-		)
-		(pin "3"
 			(uuid "722b2468-cd5c-5fe1-a624-44325214e020")
 		)
-		(pin "4"
+		(pin "2"
 			(uuid "51a8d1e7-a648-5844-bade-3b6a963b8fed")
 		)
-		(pin "5"
+		(pin "3"
 			(uuid "a0d8b7bc-fa4a-5fac-aced-7dd2bc95c710")
 		)
-		(pin "6"
+		(pin "4"
 			(uuid "8717201c-c378-5028-a26b-d34fe8ab3574")
 		)
-		(pin "7"
+		(pin "5"
 			(uuid "3778e4f5-3eb1-5eb8-9ea1-bdcf043cec69")
 		)
-		(pin "8"
+		(pin "6"
 			(uuid "de755a98-c172-5fbd-9059-106660f2a7ba")
 		)
-		(pin "9"
+		(pin "7"
 			(uuid "500d2759-fd4b-5415-8076-7876e9fbc60f")
 		)
-		(pin "10"
+		(pin "8"
 			(uuid "003be718-f716-5d17-8b3c-054f84973df9")
 		)
-		(pin "11"
+		(pin "9"
 			(uuid "9475786b-6764-530c-86da-a1b5f77c8a1c")
 		)
-		(pin "12"
+		(pin "10"
 			(uuid "b5bf362f-93bf-5cf1-a5d7-7a8283677224")
 		)
-		(pin "13"
+		(pin "11"
 			(uuid "6b08590f-8689-5adc-8a15-1931fdc34b87")
 		)
-		(pin "14"
+		(pin "12"
 			(uuid "12d8e953-3224-5682-b5ee-1c82465e034b")
 		)
-		(pin "15"
+		(pin "13"
 			(uuid "d4c03c72-60fe-5727-b3aa-2d8f75bd0956")
 		)
-		(pin "16"
+		(pin "14"
 			(uuid "031d7d84-944e-5fa9-823e-0d3a01cb9433")
+		)
+		(pin "15"
+			(uuid "6bfcea98-0199-5542-a520-48e80d9db39e")
+		)
+		(pin "16"
+			(uuid "12b7cfa6-f21a-5cd7-8df2-cb2411c95799")
 		)
 		(instances
 			(project "s100-j5-serial-adapter"
@@ -24585,7 +24607,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "6bfcea98-0199-5542-a520-48e80d9db39e")
+		(uuid "3ab23d75-a7e7-59f0-9ef4-006f1704dcfa")
 	)
 	(global_label "CP_C1P"
 		(shape bidirectional)
@@ -24597,7 +24619,7 @@
 			)
 			(justify right)
 		)
-		(uuid "12b7cfa6-f21a-5cd7-8df2-cb2411c95799")
+		(uuid "e759eef8-73ef-524e-8cda-2e379bce6c2e")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 383.54 419.1 0)
 			(hide yes)
@@ -24620,7 +24642,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "3ab23d75-a7e7-59f0-9ef4-006f1704dcfa")
+		(uuid "93ad04ba-b17a-5469-a53b-906606e2204a")
 	)
 	(global_label "CP_C1N"
 		(shape bidirectional)
@@ -24632,7 +24654,7 @@
 			)
 			(justify right)
 		)
-		(uuid "e759eef8-73ef-524e-8cda-2e379bce6c2e")
+		(uuid "13484160-0835-5c79-8ca9-6d1c43d6593a")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 383.54 426.72 0)
 			(hide yes)
@@ -24655,7 +24677,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "93ad04ba-b17a-5469-a53b-906606e2204a")
+		(uuid "d36861c6-c1e7-5907-8b49-aab2c1d7e80e")
 	)
 	(global_label "CP_C2P"
 		(shape bidirectional)
@@ -24667,7 +24689,7 @@
 			)
 			(justify left)
 		)
-		(uuid "13484160-0835-5c79-8ca9-6d1c43d6593a")
+		(uuid "63b0d69e-95b1-5f34-a280-c3292d27694d")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 429.26 419.1 0)
 			(hide yes)
@@ -24690,7 +24712,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "d36861c6-c1e7-5907-8b49-aab2c1d7e80e")
+		(uuid "f1c9ad1e-cf23-5f81-a010-16ccae54ba34")
 	)
 	(global_label "CP_C2N"
 		(shape bidirectional)
@@ -24702,7 +24724,7 @@
 			)
 			(justify left)
 		)
-		(uuid "63b0d69e-95b1-5f34-a280-c3292d27694d")
+		(uuid "1990e66f-3cdf-5438-8333-24d35e051438")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 429.26 426.72 0)
 			(hide yes)
@@ -24725,7 +24747,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "f1c9ad1e-cf23-5f81-a010-16ccae54ba34")
+		(uuid "0f8ca42f-8b62-5b96-956a-036fa80fd7cd")
 	)
 	(global_label "CP_VP"
 		(shape bidirectional)
@@ -24737,7 +24759,7 @@
 			)
 			(justify left)
 		)
-		(uuid "1990e66f-3cdf-5438-8333-24d35e051438")
+		(uuid "19826218-9ac6-59ce-b966-e4248c779252")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 429.26 431.8 0)
 			(hide yes)
@@ -24760,7 +24782,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "0f8ca42f-8b62-5b96-956a-036fa80fd7cd")
+		(uuid "33ae7d4c-f140-534d-8de7-838cde1daa85")
 	)
 	(global_label "CP_VN"
 		(shape bidirectional)
@@ -24772,7 +24794,7 @@
 			)
 			(justify left)
 		)
-		(uuid "19826218-9ac6-59ce-b966-e4248c779252")
+		(uuid "4cae6e0a-200e-5e48-b2d6-10f075080326")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 429.26 439.42 0)
 			(hide yes)
@@ -24795,7 +24817,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "33ae7d4c-f140-534d-8de7-838cde1daa85")
+		(uuid "975ad944-06e8-5117-97b6-fc7a5a7a0da5")
 	)
 	(global_label "TXD1_H"
 		(shape bidirectional)
@@ -24807,7 +24829,7 @@
 			)
 			(justify right)
 		)
-		(uuid "4cae6e0a-200e-5e48-b2d6-10f075080326")
+		(uuid "3e34df32-f7e3-5725-bdc7-78ecac137030")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 383.54 444.5 0)
 			(hide yes)
@@ -24830,7 +24852,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "975ad944-06e8-5117-97b6-fc7a5a7a0da5")
+		(uuid "9fd38bdb-0055-55bd-a16b-e2ef2a1b7796")
 	)
 	(global_label "RTS1_H*"
 		(shape bidirectional)
@@ -24842,7 +24864,7 @@
 			)
 			(justify right)
 		)
-		(uuid "3e34df32-f7e3-5725-bdc7-78ecac137030")
+		(uuid "29951c28-a7c3-5150-80a5-3090eabf63f6")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 383.54 449.58 0)
 			(hide yes)
@@ -24865,7 +24887,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "9fd38bdb-0055-55bd-a16b-e2ef2a1b7796")
+		(uuid "287b3a7d-8279-5eb0-9dfb-ecd1b60537e5")
 	)
 	(global_label "RS_R1OUT"
 		(shape bidirectional)
@@ -24877,7 +24899,7 @@
 			)
 			(justify right)
 		)
-		(uuid "29951c28-a7c3-5150-80a5-3090eabf63f6")
+		(uuid "2c43df1a-3ff9-5ea3-b60b-93d1b505a343")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 383.54 454.66 0)
 			(hide yes)
@@ -24900,7 +24922,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "287b3a7d-8279-5eb0-9dfb-ecd1b60537e5")
+		(uuid "a7758e5f-a09c-5dc4-9a0a-606ce4eaa3f6")
 	)
 	(global_label "RS_R2OUT"
 		(shape bidirectional)
@@ -24912,7 +24934,7 @@
 			)
 			(justify right)
 		)
-		(uuid "2c43df1a-3ff9-5ea3-b60b-93d1b505a343")
+		(uuid "6086e404-c6ed-51d2-b8c7-3a840bff475d")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 383.54 459.74 0)
 			(hide yes)
@@ -24935,7 +24957,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "a7758e5f-a09c-5dc4-9a0a-606ce4eaa3f6")
+		(uuid "ef768b02-ed80-508a-8b85-8d83536815e0")
 	)
 	(global_label "RS_TXD"
 		(shape bidirectional)
@@ -24947,7 +24969,7 @@
 			)
 			(justify left)
 		)
-		(uuid "6086e404-c6ed-51d2-b8c7-3a840bff475d")
+		(uuid "6427f3f9-28ef-5c21-a5ba-b4aec6f8f381")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 429.26 444.5 0)
 			(hide yes)
@@ -24970,7 +24992,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "ef768b02-ed80-508a-8b85-8d83536815e0")
+		(uuid "8a817800-9e94-5d59-96a2-3e9b1c55e9a5")
 	)
 	(global_label "RS_RTS"
 		(shape bidirectional)
@@ -24982,7 +25004,7 @@
 			)
 			(justify left)
 		)
-		(uuid "6427f3f9-28ef-5c21-a5ba-b4aec6f8f381")
+		(uuid "4b247260-dc9b-585c-96da-9ee3960609e0")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 429.26 449.58 0)
 			(hide yes)
@@ -25005,7 +25027,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "8a817800-9e94-5d59-96a2-3e9b1c55e9a5")
+		(uuid "3787c2a2-36d7-555f-8d5e-2369122476f3")
 	)
 	(global_label "RS_RXD"
 		(shape bidirectional)
@@ -25017,7 +25039,7 @@
 			)
 			(justify left)
 		)
-		(uuid "4b247260-dc9b-585c-96da-9ee3960609e0")
+		(uuid "a24c89d5-13ba-56d9-9b86-ba0d3225a56b")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 429.26 454.66 0)
 			(hide yes)
@@ -25040,7 +25062,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "3787c2a2-36d7-555f-8d5e-2369122476f3")
+		(uuid "fc5c8a28-31d5-5af0-9a7c-6445db53be91")
 	)
 	(global_label "RS_CTS"
 		(shape bidirectional)
@@ -25052,7 +25074,7 @@
 			)
 			(justify left)
 		)
-		(uuid "a24c89d5-13ba-56d9-9b86-ba0d3225a56b")
+		(uuid "978f35a5-2b04-5834-b76a-d6cbfce857f0")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 429.26 459.74 0)
 			(hide yes)
@@ -25075,7 +25097,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "fc5c8a28-31d5-5af0-9a7c-6445db53be91")
+		(uuid "10a97398-a868-56a5-a187-d4da4ba76579")
 	)
 	(symbol
 		(lib_id "power:+3V3")
@@ -25087,7 +25109,7 @@
 		(on_board no)
 		(in_pos_files no)
 		(dnp no)
-		(uuid "978f35a5-2b04-5834-b76a-d6cbfce857f0")
+		(uuid "cf9fe8f7-5d6d-59eb-bf73-6f6f411ed1f7")
 		(property "Reference" "#PWR070"
 			(at 406.4 407.67 0)
 			(hide yes)
@@ -25143,7 +25165,7 @@
 			)
 		)
 		(pin "1"
-			(uuid "10a97398-a868-56a5-a187-d4da4ba76579")
+			(uuid "cf17937a-8ad3-5aaf-bf27-0ee752f5355e")
 		)
 		(instances
 			(project "s100-j5-serial-adapter"
@@ -25163,7 +25185,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "cf9fe8f7-5d6d-59eb-bf73-6f6f411ed1f7")
+		(uuid "207f718c-11da-54ed-8b1a-bbaa35263722")
 	)
 	(symbol
 		(lib_id "power:GND")
@@ -25175,7 +25197,7 @@
 		(on_board no)
 		(in_pos_files no)
 		(dnp no)
-		(uuid "cf17937a-8ad3-5aaf-bf27-0ee752f5355e")
+		(uuid "823a2db1-1bf7-5fc3-8673-1ddf814c3fcb")
 		(property "Reference" "#PWR071"
 			(at 406.4 476.25 0)
 			(hide yes)
@@ -25231,7 +25253,7 @@
 			)
 		)
 		(pin "1"
-			(uuid "207f718c-11da-54ed-8b1a-bbaa35263722")
+			(uuid "ff81df7a-0282-55c1-821a-b07f7ea962d6")
 		)
 		(instances
 			(project "s100-j5-serial-adapter"
@@ -25252,7 +25274,7 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp yes)
-		(uuid "823a2db1-1bf7-5fc3-8673-1ddf814c3fcb")
+		(uuid "2698e659-d40e-5782-9806-6472ab6266f0")
 		(property "Reference" "C6"
 			(at 266.06 425.45 0)
 			(show_name no)
@@ -25324,10 +25346,10 @@
 			)
 		)
 		(pin "1"
-			(uuid "ff81df7a-0282-55c1-821a-b07f7ea962d6")
+			(uuid "9c23c96f-9e1d-5141-a65d-87e6667343f6")
 		)
 		(pin "2"
-			(uuid "2698e659-d40e-5782-9806-6472ab6266f0")
+			(uuid "ca7a4752-4a8d-587b-aa1b-1a833177d2df")
 		)
 		(instances
 			(project "s100-j5-serial-adapter"
@@ -25347,7 +25369,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "9c23c96f-9e1d-5141-a65d-87e6667343f6")
+		(uuid "58d5d5ac-216f-5c96-9710-f70d3cf9a832")
 	)
 	(global_label "CP_C1P"
 		(shape bidirectional)
@@ -25359,7 +25381,7 @@
 			)
 			(justify left)
 		)
-		(uuid "ca7a4752-4a8d-587b-aa1b-1a833177d2df")
+		(uuid "c65f064f-de15-5f61-a384-b4d9c843027d")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 264.16 420.37 0)
 			(hide yes)
@@ -25382,7 +25404,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "58d5d5ac-216f-5c96-9710-f70d3cf9a832")
+		(uuid "fc98fc71-b548-5ac9-a40e-9b7ad700bed5")
 	)
 	(global_label "CP_C1N"
 		(shape bidirectional)
@@ -25394,7 +25416,7 @@
 			)
 			(justify right)
 		)
-		(uuid "c65f064f-de15-5f61-a384-b4d9c843027d")
+		(uuid "5d907123-fa7c-5fe6-84d9-a3b4e7e48016")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 264.16 433.07 0)
 			(hide yes)
@@ -25418,7 +25440,7 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp yes)
-		(uuid "fc98fc71-b548-5ac9-a40e-9b7ad700bed5")
+		(uuid "c32efe95-ccf9-5ea4-a8f4-ceb7bbc8e62c")
 		(property "Reference" "C7"
 			(at 281.3 425.45 0)
 			(show_name no)
@@ -25490,10 +25512,10 @@
 			)
 		)
 		(pin "1"
-			(uuid "5d907123-fa7c-5fe6-84d9-a3b4e7e48016")
+			(uuid "49706032-6692-5af4-b9a3-231539b5aa02")
 		)
 		(pin "2"
-			(uuid "c32efe95-ccf9-5ea4-a8f4-ceb7bbc8e62c")
+			(uuid "74bd8956-ce8e-52cb-b31a-543f5d89fe56")
 		)
 		(instances
 			(project "s100-j5-serial-adapter"
@@ -25513,7 +25535,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "49706032-6692-5af4-b9a3-231539b5aa02")
+		(uuid "f6cf34e9-9246-5d69-83b9-fbf5a81216ad")
 	)
 	(global_label "CP_C2P"
 		(shape bidirectional)
@@ -25525,7 +25547,7 @@
 			)
 			(justify left)
 		)
-		(uuid "74bd8956-ce8e-52cb-b31a-543f5d89fe56")
+		(uuid "f1110bb4-3e1f-59ea-a25c-a00ff654b684")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 279.4 420.37 0)
 			(hide yes)
@@ -25548,7 +25570,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "f6cf34e9-9246-5d69-83b9-fbf5a81216ad")
+		(uuid "f6e41b3e-12be-5263-a420-0aa3ea5f87bb")
 	)
 	(global_label "CP_C2N"
 		(shape bidirectional)
@@ -25560,7 +25582,7 @@
 			)
 			(justify right)
 		)
-		(uuid "f1110bb4-3e1f-59ea-a25c-a00ff654b684")
+		(uuid "2c131d1b-d108-54bc-acb0-3dcc22437847")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 279.4 433.07 0)
 			(hide yes)
@@ -25584,7 +25606,7 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp yes)
-		(uuid "f6e41b3e-12be-5263-a420-0aa3ea5f87bb")
+		(uuid "e75b0ea2-58ef-522d-bd55-0795bb1b2da9")
 		(property "Reference" "C8"
 			(at 296.54 425.45 0)
 			(show_name no)
@@ -25656,10 +25678,10 @@
 			)
 		)
 		(pin "1"
-			(uuid "2c131d1b-d108-54bc-acb0-3dcc22437847")
+			(uuid "901c48d8-4f30-50bb-927a-f3e7adc53828")
 		)
 		(pin "2"
-			(uuid "e75b0ea2-58ef-522d-bd55-0795bb1b2da9")
+			(uuid "d61a12a1-0288-50e2-9031-07fc3d65a0ed")
 		)
 		(instances
 			(project "s100-j5-serial-adapter"
@@ -25679,7 +25701,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "901c48d8-4f30-50bb-927a-f3e7adc53828")
+		(uuid "4d5c48d9-2f6d-56f5-9c45-be8a2b85338b")
 	)
 	(global_label "CP_VP"
 		(shape bidirectional)
@@ -25691,7 +25713,7 @@
 			)
 			(justify left)
 		)
-		(uuid "d61a12a1-0288-50e2-9031-07fc3d65a0ed")
+		(uuid "b68c6abe-10e5-571c-9a8c-a015c94213e4")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 294.64 420.37 0)
 			(hide yes)
@@ -25714,7 +25736,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "4d5c48d9-2f6d-56f5-9c45-be8a2b85338b")
+		(uuid "18c02dfc-9762-5061-b996-ac57ee7b5c3b")
 	)
 	(symbol
 		(lib_id "power:GND")
@@ -25726,7 +25748,7 @@
 		(on_board no)
 		(in_pos_files no)
 		(dnp no)
-		(uuid "b68c6abe-10e5-571c-9a8c-a015c94213e4")
+		(uuid "7047bd23-1df5-5831-a313-cc6a00f5d1fc")
 		(property "Reference" "#PWR072"
 			(at 294.64 434.34 0)
 			(hide yes)
@@ -25782,7 +25804,7 @@
 			)
 		)
 		(pin "1"
-			(uuid "18c02dfc-9762-5061-b996-ac57ee7b5c3b")
+			(uuid "b0b92fd1-2057-5694-ad35-334985266135")
 		)
 		(instances
 			(project "s100-j5-serial-adapter"
@@ -25803,7 +25825,7 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp yes)
-		(uuid "7047bd23-1df5-5831-a313-cc6a00f5d1fc")
+		(uuid "914d9594-804d-5407-a1aa-c6f362bb0ca1")
 		(property "Reference" "C9"
 			(at 311.78 425.45 0)
 			(show_name no)
@@ -25875,10 +25897,10 @@
 			)
 		)
 		(pin "1"
-			(uuid "b0b92fd1-2057-5694-ad35-334985266135")
+			(uuid "bbb73aea-a9dd-58b7-8f54-e2a007dd820e")
 		)
 		(pin "2"
-			(uuid "914d9594-804d-5407-a1aa-c6f362bb0ca1")
+			(uuid "c4a50ed8-e7b1-5695-b2a5-ee1a656cb822")
 		)
 		(instances
 			(project "s100-j5-serial-adapter"
@@ -25898,7 +25920,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "bbb73aea-a9dd-58b7-8f54-e2a007dd820e")
+		(uuid "28dce3b7-3b5f-5cc0-96e1-dbbe9d781811")
 	)
 	(global_label "CP_VN"
 		(shape bidirectional)
@@ -25910,7 +25932,7 @@
 			)
 			(justify left)
 		)
-		(uuid "c4a50ed8-e7b1-5695-b2a5-ee1a656cb822")
+		(uuid "68a6c133-9bae-5a69-a80b-acfad094c86d")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 309.88 420.37 0)
 			(hide yes)
@@ -25933,7 +25955,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "28dce3b7-3b5f-5cc0-96e1-dbbe9d781811")
+		(uuid "5b9229ec-957b-5527-80e9-9d993d98be04")
 	)
 	(symbol
 		(lib_id "power:GND")
@@ -25945,7 +25967,7 @@
 		(on_board no)
 		(in_pos_files no)
 		(dnp no)
-		(uuid "68a6c133-9bae-5a69-a80b-acfad094c86d")
+		(uuid "0651958a-ba84-581c-9fd0-07fdb579e433")
 		(property "Reference" "#PWR073"
 			(at 309.88 434.34 0)
 			(hide yes)
@@ -26001,7 +26023,7 @@
 			)
 		)
 		(pin "1"
-			(uuid "5b9229ec-957b-5527-80e9-9d993d98be04")
+			(uuid "9cf3b4fe-4b61-51e9-838b-0b4a1e0fb129")
 		)
 		(instances
 			(project "s100-j5-serial-adapter"
@@ -26022,7 +26044,7 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp yes)
-		(uuid "0651958a-ba84-581c-9fd0-07fdb579e433")
+		(uuid "fc4d7cd6-adf3-5f48-a4a1-0bff376d0923")
 		(property "Reference" "C10"
 			(at 327.02 425.45 0)
 			(show_name no)
@@ -26094,10 +26116,10 @@
 			)
 		)
 		(pin "1"
-			(uuid "9cf3b4fe-4b61-51e9-838b-0b4a1e0fb129")
+			(uuid "8a670cfa-ed32-59d1-af35-8a9bade063e2")
 		)
 		(pin "2"
-			(uuid "fc4d7cd6-adf3-5f48-a4a1-0bff376d0923")
+			(uuid "31160141-f915-581d-b090-99d8acf66c45")
 		)
 		(instances
 			(project "s100-j5-serial-adapter"
@@ -26117,7 +26139,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "8a670cfa-ed32-59d1-af35-8a9bade063e2")
+		(uuid "263f1098-63ed-5772-8302-8a00aa03fff2")
 	)
 	(symbol
 		(lib_id "power:+3V3")
@@ -26129,7 +26151,7 @@
 		(on_board no)
 		(in_pos_files no)
 		(dnp no)
-		(uuid "31160141-f915-581d-b090-99d8acf66c45")
+		(uuid "f45e5378-4ba1-57bd-ad60-80f365dc8c6f")
 		(property "Reference" "#PWR074"
 			(at 325.12 419.1 0)
 			(hide yes)
@@ -26185,7 +26207,7 @@
 			)
 		)
 		(pin "1"
-			(uuid "263f1098-63ed-5772-8302-8a00aa03fff2")
+			(uuid "1884fed7-acee-55ba-b206-40c364845960")
 		)
 		(instances
 			(project "s100-j5-serial-adapter"
@@ -26205,7 +26227,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "f45e5378-4ba1-57bd-ad60-80f365dc8c6f")
+		(uuid "d9d3a723-545e-59f3-82eb-31b1e102d3f3")
 	)
 	(symbol
 		(lib_id "power:GND")
@@ -26217,7 +26239,7 @@
 		(on_board no)
 		(in_pos_files no)
 		(dnp no)
-		(uuid "1884fed7-acee-55ba-b206-40c364845960")
+		(uuid "bbb1267f-bea9-5d92-b175-ee2bd1dd0f2c")
 		(property "Reference" "#PWR075"
 			(at 325.12 434.34 0)
 			(hide yes)
@@ -26273,7 +26295,7 @@
 			)
 		)
 		(pin "1"
-			(uuid "d9d3a723-545e-59f3-82eb-31b1e102d3f3")
+			(uuid "439f6afb-10af-59bb-9c23-76f5fa47a416")
 		)
 		(instances
 			(project "s100-j5-serial-adapter"
@@ -26293,10 +26315,10 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "bbb1267f-bea9-5d92-b175-ee2bd1dd0f2c")
+		(uuid "7e8d94d4-5b51-5bbf-a967-89faa815d082")
 	)
 	(symbol
-		(lib_id "Connector:DE9_Plug_MountingHoles")
+		(lib_id "Connector:DE9_Receptacle_MountingHoles")
 		(at 523.24 447.04 180)
 		(unit 1)
 		(body_style 1)
@@ -26305,7 +26327,7 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp yes)
-		(uuid "439f6afb-10af-59bb-9c23-76f5fa47a416")
+		(uuid "95e7ca7d-6aa9-522c-b74a-ac723701848b")
 		(property "Reference" "J4"
 			(at 528.24 429.04 0)
 			(show_name no)
@@ -26317,7 +26339,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "DB9 MALE (RS-232, DNP)"
+		(property "Value" "DB9 FEMALE (RS-232 DCE, DNP)"
 			(at 528.24 465.04 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26328,7 +26350,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Connector_Dsub:DSUB-9_Male_Horizontal_P2.77x2.84mm_EdgePinOffset4.94mm_Housed_MountingHolesOffset7.48mm"
+		(property "Footprint" "Connector_Dsub:DSUB-9_Female_Horizontal_P2.77x2.84mm_EdgePinOffset4.94mm_Housed_MountingHolesOffset7.48mm"
 			(at 523.24 447.04 0)
 			(hide yes)
 			(show_name no)
@@ -26364,7 +26386,7 @@
 				(justify left)
 			)
 		)
-		(property "Candidate" "D-Sub 9 male, right angle, housed, with M3 mounting holes (not fitted)"
+		(property "Candidate" "D-Sub 9 female socket, right angle, housed, with M3 mounting holes (not fitted)"
 			(at 523.24 447.04 0)
 			(hide yes)
 			(show_name no)
@@ -26377,34 +26399,34 @@
 			)
 		)
 		(pin "0"
-			(uuid "7e8d94d4-5b51-5bbf-a967-89faa815d082")
-		)
-		(pin "1"
-			(uuid "95e7ca7d-6aa9-522c-b74a-ac723701848b")
-		)
-		(pin "2"
 			(uuid "f250f165-1587-529d-a395-5eeee55bef48")
 		)
-		(pin "3"
+		(pin "1"
 			(uuid "d9cf53db-1856-5bb0-a8ae-0388afe29660")
 		)
-		(pin "4"
+		(pin "2"
 			(uuid "bf828272-74d2-5394-943a-c2d3ecd0685f")
 		)
-		(pin "5"
+		(pin "3"
 			(uuid "3013e605-46c2-5daa-8dd7-0e98b6f6fa21")
 		)
-		(pin "6"
+		(pin "4"
 			(uuid "a9bef359-e3ba-56c4-80fb-350168e97ddb")
 		)
-		(pin "7"
+		(pin "5"
 			(uuid "b41c1bc8-c476-54a3-84c3-a9c54a3c100f")
 		)
-		(pin "8"
+		(pin "6"
 			(uuid "79e42214-e643-59e3-a7da-fa7824633d00")
 		)
-		(pin "9"
+		(pin "7"
 			(uuid "e6cd3648-cc99-595b-b7bb-6f5d1f537561")
+		)
+		(pin "8"
+			(uuid "b4869168-4d96-59ab-bf07-021c33a3fb7e")
+		)
+		(pin "9"
+			(uuid "251f667f-e276-511d-be14-261d0e102066")
 		)
 		(instances
 			(project "s100-j5-serial-adapter"
@@ -26416,23 +26438,23 @@
 		)
 	)
 	(no_connect
-		(at 530.86 436.88)
-		(uuid "b4869168-4d96-59ab-bf07-021c33a3fb7e")
+		(at 530.86 457.2)
+		(uuid "105aa8b8-c6f3-51e3-9502-b24e3c7aad6e")
 	)
 	(wire
 		(pts
-			(xy 530.86 441.96)
-			(xy 533.4 441.96)
+			(xy 530.86 452.12)
+			(xy 533.4 452.12)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "251f667f-e276-511d-be14-261d0e102066")
+		(uuid "53034b57-e144-5ab2-bf6d-cf78b60ee38e")
 	)
-	(global_label "RS_RXD"
+	(global_label "RS_TXD"
 		(shape bidirectional)
-		(at 533.4 441.96 0)
+		(at 533.4 452.12 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -26440,9 +26462,9 @@
 			)
 			(justify left)
 		)
-		(uuid "105aa8b8-c6f3-51e3-9502-b24e3c7aad6e")
+		(uuid "9df2eded-5b9a-5cf4-8540-9d17a27f2295")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 533.4 441.96 0)
+			(at 533.4 452.12 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26463,9 +26485,9 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "53034b57-e144-5ab2-bf6d-cf78b60ee38e")
+		(uuid "22b2c96a-a785-59cd-aa9a-8719c9d6286d")
 	)
-	(global_label "RS_TXD"
+	(global_label "RS_RXD"
 		(shape bidirectional)
 		(at 533.4 447.04 0)
 		(fields_autoplaced yes)
@@ -26475,7 +26497,7 @@
 			)
 			(justify left)
 		)
-		(uuid "9df2eded-5b9a-5cf4-8540-9d17a27f2295")
+		(uuid "7d0d571a-6fc1-535f-a5dc-41f76c67d9d9")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 533.4 447.04 0)
 			(hide yes)
@@ -26490,23 +26512,23 @@
 		)
 	)
 	(no_connect
-		(at 530.86 452.12)
-		(uuid "22b2c96a-a785-59cd-aa9a-8719c9d6286d")
+		(at 530.86 441.96)
+		(uuid "d17d52b7-dbe8-55c8-8498-5a2dc6743206")
 	)
 	(wire
 		(pts
-			(xy 530.86 457.2)
-			(xy 533.4 457.2)
+			(xy 530.86 436.88)
+			(xy 533.4 436.88)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "7d0d571a-6fc1-535f-a5dc-41f76c67d9d9")
+		(uuid "2acdccf1-595f-59a5-b9d4-d8b25e2f534a")
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 533.4 457.2 0)
+		(at 533.4 436.88 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -26514,9 +26536,9 @@
 		(on_board no)
 		(in_pos_files no)
 		(dnp no)
-		(uuid "d17d52b7-dbe8-55c8-8498-5a2dc6743206")
+		(uuid "6b5e00b1-a400-591c-9252-0d2c8754083c")
 		(property "Reference" "#PWR076"
-			(at 533.4 458.47 0)
+			(at 533.4 438.15 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26527,7 +26549,7 @@
 			)
 		)
 		(property "Value" "0V"
-			(at 533.4 461.01 0)
+			(at 533.4 440.69 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -26537,7 +26559,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 533.4 457.2 0)
+			(at 533.4 436.88 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26548,7 +26570,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 533.4 457.2 0)
+			(at 533.4 436.88 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26559,7 +26581,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 533.4 457.2 0)
+			(at 533.4 436.88 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26570,7 +26592,7 @@
 			)
 		)
 		(pin "1"
-			(uuid "2acdccf1-595f-59a5-b9d4-d8b25e2f534a")
+			(uuid "f43d8a77-839e-5958-b748-e179eed462c7")
 		)
 		(instances
 			(project "s100-j5-serial-adapter"
@@ -26582,43 +26604,8 @@
 		)
 	)
 	(no_connect
-		(at 530.86 439.42)
-		(uuid "6b5e00b1-a400-591c-9252-0d2c8754083c")
-	)
-	(wire
-		(pts
-			(xy 530.86 444.5)
-			(xy 533.4 444.5)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "f43d8a77-839e-5958-b748-e179eed462c7")
-	)
-	(global_label "RS_RTS"
-		(shape bidirectional)
-		(at 533.4 444.5 0)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
+		(at 530.86 454.66)
 		(uuid "05547c71-591c-59c2-a703-7ba161ca55fb")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 533.4 444.5 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
 	)
 	(wire
 		(pts
@@ -26655,9 +26642,44 @@
 			)
 		)
 	)
-	(no_connect
-		(at 530.86 454.66)
+	(wire
+		(pts
+			(xy 530.86 444.5)
+			(xy 533.4 444.5)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
 		(uuid "367dd486-caa4-58d6-bfd7-e3a3ebf20f9d")
+	)
+	(global_label "RS_RTS"
+		(shape bidirectional)
+		(at 533.4 444.5 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "70d122fc-0dec-5802-a289-fa21a3cee62f")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 533.4 444.5 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+	)
+	(no_connect
+		(at 530.86 439.42)
+		(uuid "56929dab-ff0a-5aeb-bc4e-cf45cf0d2ea9")
 	)
 	(wire
 		(pts
@@ -26668,7 +26690,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "70d122fc-0dec-5802-a289-fa21a3cee62f")
+		(uuid "df15ff51-df50-5384-8903-f1a6807bf5db")
 	)
 	(symbol
 		(lib_id "power:GND")
@@ -26680,7 +26702,7 @@
 		(on_board no)
 		(in_pos_files no)
 		(dnp no)
-		(uuid "56929dab-ff0a-5aeb-bc4e-cf45cf0d2ea9")
+		(uuid "5eff8537-f875-5096-80f0-e18fd19f1b4e")
 		(property "Reference" "#PWR077"
 			(at 523.24 430.53 0)
 			(hide yes)
@@ -26736,7 +26758,7 @@
 			)
 		)
 		(pin "1"
-			(uuid "df15ff51-df50-5384-8903-f1a6807bf5db")
+			(uuid "607e30ac-8f92-5700-8b55-f4c9dd1871cf")
 		)
 		(instances
 			(project "s100-j5-serial-adapter"
@@ -26757,7 +26779,7 @@
 		(fill
 			(type none)
 		)
-		(uuid "5eff8537-f875-5096-80f0-e18fd19f1b4e")
+		(uuid "3e9fcc2a-0929-57d8-86cf-de6a52c6f5e5")
 	)
 	(text "Test points and mounting holes"
 		(exclude_from_sim no)
@@ -26769,7 +26791,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "607e30ac-8f92-5700-8b55-f4c9dd1871cf")
+		(uuid "1806fb85-c2a8-5e8a-b725-ed554f5cdbef")
 	)
 	(symbol
 		(lib_id "Connector:TestPoint")
@@ -26781,7 +26803,7 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "3e9fcc2a-0929-57d8-86cf-de6a52c6f5e5")
+		(uuid "544ea6b3-c758-5dc2-9b2b-7eae9a628cee")
 		(property "Reference" "TP1"
 			(at 21.82 356.6 0)
 			(show_name no)
@@ -26854,7 +26876,7 @@
 			)
 		)
 		(pin "1"
-			(uuid "1806fb85-c2a8-5e8a-b725-ed554f5cdbef")
+			(uuid "a07d7dc2-08c0-5aad-b053-b412fe2106ac")
 		)
 		(instances
 			(project "s100-j5-serial-adapter"
@@ -26874,7 +26896,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "544ea6b3-c758-5dc2-9b2b-7eae9a628cee")
+		(uuid "85f6ccfa-645f-59a6-aaec-f88ba37b051f")
 	)
 	(symbol
 		(lib_id "power:GND")
@@ -26886,7 +26908,7 @@
 		(on_board no)
 		(in_pos_files no)
 		(dnp no)
-		(uuid "a07d7dc2-08c0-5aad-b053-b412fe2106ac")
+		(uuid "a820b543-6e4d-564e-b991-b21b55c90d5f")
 		(property "Reference" "#PWR078"
 			(at 20.32 359.41 0)
 			(hide yes)
@@ -26942,7 +26964,7 @@
 			)
 		)
 		(pin "1"
-			(uuid "85f6ccfa-645f-59a6-aaec-f88ba37b051f")
+			(uuid "64794852-df6b-5d11-b0c3-2e8febccfee0")
 		)
 		(instances
 			(project "s100-j5-serial-adapter"
@@ -26963,7 +26985,7 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "a820b543-6e4d-564e-b991-b21b55c90d5f")
+		(uuid "5b2e1bdb-35c6-58eb-b596-6326f4fb2cd5")
 		(property "Reference" "TP2"
 			(at 31.98 356.6 0)
 			(show_name no)
@@ -27036,7 +27058,7 @@
 			)
 		)
 		(pin "1"
-			(uuid "64794852-df6b-5d11-b0c3-2e8febccfee0")
+			(uuid "f952858c-7e91-532f-9b88-7963afd74611")
 		)
 		(instances
 			(project "s100-j5-serial-adapter"
@@ -27056,7 +27078,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "5b2e1bdb-35c6-58eb-b596-6326f4fb2cd5")
+		(uuid "f623cfb3-94ce-557f-a53f-b97f3fef2f2b")
 	)
 	(symbol
 		(lib_id "power:+3V3")
@@ -27068,7 +27090,7 @@
 		(on_board no)
 		(in_pos_files no)
 		(dnp no)
-		(uuid "f952858c-7e91-532f-9b88-7963afd74611")
+		(uuid "dc8f72cc-595a-5af6-8492-5e4733ec209e")
 		(property "Reference" "#PWR079"
 			(at 30.48 356.87 0)
 			(hide yes)
@@ -27124,7 +27146,7 @@
 			)
 		)
 		(pin "1"
-			(uuid "f623cfb3-94ce-557f-a53f-b97f3fef2f2b")
+			(uuid "94234d23-ac12-58ce-96bd-63ad194b524e")
 		)
 		(instances
 			(project "s100-j5-serial-adapter"
@@ -27145,7 +27167,7 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "dc8f72cc-595a-5af6-8492-5e4733ec209e")
+		(uuid "a8748069-0aa6-5e76-b7de-d5883e179ab9")
 		(property "Reference" "TP3"
 			(at 42.14 356.6 0)
 			(show_name no)
@@ -27218,7 +27240,7 @@
 			)
 		)
 		(pin "1"
-			(uuid "94234d23-ac12-58ce-96bd-63ad194b524e")
+			(uuid "c6f493a1-7f11-5814-912b-c024cf9ee743")
 		)
 		(instances
 			(project "s100-j5-serial-adapter"
@@ -27238,7 +27260,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "a8748069-0aa6-5e76-b7de-d5883e179ab9")
+		(uuid "791c3fe5-c867-52a1-ae2f-cf4effc476df")
 	)
 	(global_label "TXD1"
 		(shape bidirectional)
@@ -27250,7 +27272,7 @@
 			)
 			(justify right)
 		)
-		(uuid "c6f493a1-7f11-5814-912b-c024cf9ee743")
+		(uuid "f8aa61ff-42c7-5c28-a7cf-01784f004909")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 40.64 358.14 0)
 			(hide yes)
@@ -27274,7 +27296,7 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "791c3fe5-c867-52a1-ae2f-cf4effc476df")
+		(uuid "83319432-ad5f-53e7-b724-04d1c354a347")
 		(property "Reference" "TP4"
 			(at 52.3 356.6 0)
 			(show_name no)
@@ -27347,7 +27369,7 @@
 			)
 		)
 		(pin "1"
-			(uuid "f8aa61ff-42c7-5c28-a7cf-01784f004909")
+			(uuid "92e2d9be-ec44-55ee-a1cd-e18bfb18019c")
 		)
 		(instances
 			(project "s100-j5-serial-adapter"
@@ -27367,7 +27389,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "83319432-ad5f-53e7-b724-04d1c354a347")
+		(uuid "61c110b4-0862-54ed-a9b9-9b98b9728ad2")
 	)
 	(global_label "RXD1"
 		(shape bidirectional)
@@ -27379,7 +27401,7 @@
 			)
 			(justify right)
 		)
-		(uuid "92e2d9be-ec44-55ee-a1cd-e18bfb18019c")
+		(uuid "57597e0b-012c-5786-8d0a-15fd865a69ca")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 50.8 358.14 0)
 			(hide yes)
@@ -27403,7 +27425,7 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "61c110b4-0862-54ed-a9b9-9b98b9728ad2")
+		(uuid "d4b010d5-cf8f-5205-8691-1a1ee337ca03")
 		(property "Reference" "TP5"
 			(at 21.82 376.92 0)
 			(show_name no)
@@ -27476,7 +27498,7 @@
 			)
 		)
 		(pin "1"
-			(uuid "57597e0b-012c-5786-8d0a-15fd865a69ca")
+			(uuid "6588f718-befd-58f4-888e-ec3355da0d20")
 		)
 		(instances
 			(project "s100-j5-serial-adapter"
@@ -27496,7 +27518,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "d4b010d5-cf8f-5205-8691-1a1ee337ca03")
+		(uuid "b2bf7f28-86e1-55bd-ba75-ad6469329493")
 	)
 	(global_label "SCL"
 		(shape bidirectional)
@@ -27508,7 +27530,7 @@
 			)
 			(justify right)
 		)
-		(uuid "6588f718-befd-58f4-888e-ec3355da0d20")
+		(uuid "1d08f3e5-773e-5c14-bb55-ede5b167a60f")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 20.32 378.46 0)
 			(hide yes)
@@ -27532,7 +27554,7 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "b2bf7f28-86e1-55bd-ba75-ad6469329493")
+		(uuid "55f39ec9-ad5a-5788-934d-a5eecf443d03")
 		(property "Reference" "TP6"
 			(at 31.98 376.92 0)
 			(show_name no)
@@ -27605,7 +27627,7 @@
 			)
 		)
 		(pin "1"
-			(uuid "1d08f3e5-773e-5c14-bb55-ede5b167a60f")
+			(uuid "2d8160d4-f50c-5cc9-bfe9-bac3d2fedd2d")
 		)
 		(instances
 			(project "s100-j5-serial-adapter"
@@ -27625,7 +27647,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "55f39ec9-ad5a-5788-934d-a5eecf443d03")
+		(uuid "617d74c2-7d36-57f7-93dd-14f8b80d5136")
 	)
 	(global_label "SDA"
 		(shape bidirectional)
@@ -27637,7 +27659,7 @@
 			)
 			(justify right)
 		)
-		(uuid "2d8160d4-f50c-5cc9-bfe9-bac3d2fedd2d")
+		(uuid "9bdaddfe-69bd-5906-b425-e9eac68346e0")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 30.48 378.46 0)
 			(hide yes)
@@ -27661,7 +27683,7 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "617d74c2-7d36-57f7-93dd-14f8b80d5136")
+		(uuid "24eef613-7c93-54e5-bd1e-a455b8c65820")
 		(property "Reference" "TP7"
 			(at 42.14 376.92 0)
 			(show_name no)
@@ -27734,7 +27756,7 @@
 			)
 		)
 		(pin "1"
-			(uuid "9bdaddfe-69bd-5906-b425-e9eac68346e0")
+			(uuid "a95273eb-2a41-5944-ab45-4cc814a15c4a")
 		)
 		(instances
 			(project "s100-j5-serial-adapter"
@@ -27754,7 +27776,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "24eef613-7c93-54e5-bd1e-a455b8c65820")
+		(uuid "db81026e-f2a4-5273-8c8b-b6f0de7a96f3")
 	)
 	(global_label "BUF_OE*"
 		(shape bidirectional)
@@ -27766,7 +27788,7 @@
 			)
 			(justify right)
 		)
-		(uuid "a95273eb-2a41-5944-ab45-4cc814a15c4a")
+		(uuid "55ee38b4-35d1-5b91-9e19-ea49f6a1f56c")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 40.64 378.46 0)
 			(hide yes)
@@ -27790,7 +27812,7 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "db81026e-f2a4-5273-8c8b-b6f0de7a96f3")
+		(uuid "36e9b6b5-e0f0-5a87-a57a-f2ca4dffaedf")
 		(property "Reference" "H1"
 			(at 18.32 411.06 0)
 			(show_name no)
@@ -27880,7 +27902,7 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "55ee38b4-35d1-5b91-9e19-ea49f6a1f56c")
+		(uuid "ddc31dc9-37d2-5441-8e44-da7a92737d69")
 		(property "Reference" "H2"
 			(at 38.64 411.06 0)
 			(show_name no)
@@ -27970,7 +27992,7 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "36e9b6b5-e0f0-5a87-a57a-f2ca4dffaedf")
+		(uuid "7a78fa87-49dc-51ee-a016-2145a88573c9")
 		(property "Reference" "H3"
 			(at 58.96 411.06 0)
 			(show_name no)
@@ -28060,7 +28082,7 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "ddc31dc9-37d2-5441-8e44-da7a92737d69")
+		(uuid "2c8d4c82-00d9-5410-9047-55ad4f78d665")
 		(property "Reference" "H4"
 			(at 79.28 411.06 0)
 			(show_name no)

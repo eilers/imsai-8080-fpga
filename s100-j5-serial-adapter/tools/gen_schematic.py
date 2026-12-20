@@ -279,17 +279,17 @@ res('R53', '0R', '+3V3_J5', 'WP', EX + G * 14, EY + G * 7)
 res('R52', '0R', '0V', 'WP', EX + G * 14, EY + G * 10, dnp=True)
 
 # =============================================================================== LEDs
-block('Indicators (1k: about 1.3 mA, adequate for modern LEDs)', G * 48, G * 120, G * 100, G * 150)
+block('Indicators (330 R: about 4.2 mA red, 0.9 mA green at 3.3 V)', G * 48, G * 120, G * 100, G * 150)
 for i, (dref, rref, net, col, ctext) in enumerate((('D2', 'R20', 'LED_TX', 'green', 'LED 3 mm green, low current'),
                                                    ('D3', 'R21', 'LED_RX', 'yellow', 'LED 3 mm yellow, low current'))):
     x = G * (56 + 14 * i)
-    resv(rref, '1k', net, net + '_A', x, G * 130)
+    resv(rref, '330', net, net + '_A', x, G * 130)
     S.place('Device:LED', dref, 'LED ' + col, LED_FP, x, G * 140, rot=90, fields=cand(dref, ctext),
             ref_at=(x + 3.2, G * 140 - 1.5), val_at=(x + 3.2, G * 140 + 1.5))
     S.connect(dref, 2, net + '_A')
     S.connect(dref, 1, '0V')
 x = G * 84
-resv('R22', '1k', '+3V3_J5', 'LED_PWR_A', x, G * 130)
+resv('R22', '330', '+3V3_J5', 'LED_PWR_A', x, G * 130)
 S.place('Device:LED', 'D4', 'LED red', LED_FP, x, G * 140, rot=90, fields=cand('D4', 'LED 3 mm red, low current'),
         ref_at=(x + 3.2, G * 140 - 1.5), val_at=(x + 3.2, G * 140 + 1.5))
 S.connect('D4', 2, 'LED_PWR_A')
@@ -298,7 +298,9 @@ S.connect('D4', 1, '0V')
 # =============================================================================== RS-232 option
 RX, RY = G * 130, G * 168
 block('RS-232 option (all parts DNP; either this OR the TTL module, never both)', G * 100, G * 134, G * 215, G * 206,
-      'U4 3.3 V MAX3232, DB9 as DTE (like a PC): pin 2 RXD, 3 TXD, 7 RTS, 8 CTS.')
+      'U4 3.3 V MAX3232, DB9 socket as DCE (modem side, IMSAI SIO-2 computer end, crossed): a straight cable reaches a PC.\n'
+      'Pin 2 TXD out (to PC RXD), 3 RXD in (from PC TXD), 7 CTS in (from PC RTS), 8 RTS out (to PC CTS), 5 GND.\n'
+      'Pins 1, 4, 6, 9 (DCD, DTR, DSR, RI) not connected: the MAX3232 has only 2 drivers and 2 receivers.')
 S.place('Interface_UART:MAX3232', 'U4', 'MAX3232', SOIC16, RX + G * 30, RY + G * 6, dnp=True, datasheet=DS_MAX3232,
         fields=cand('U4', 'MAX3232 (TI MAX3232DR, SOIC-16) - datasheet checked; not fitted'),
         ref_at=(RX + G * 30 - 5.08, RY + G * 6 - 40), val_at=(RX + G * 30 - 5.08, RY + G * 6 + 36))
@@ -316,12 +318,12 @@ cap('C8', '100n', 'CP_VP', '0V', cx, G * 168, dnp=True)
 cap('C9', '100n', 'CP_VN', '0V', cx + G * 6, G * 168, dnp=True)
 cap('C10', '100n', '+3V3_J5', '0V', cx + G * 12, G * 168, dnp=True)
 S.text('C6..C9: charge pump, C10: VCC bypass (all 100 nF at 3.3 V per datasheet)', G * 102, G * 178, size=1.27)
-S.place('Connector:DE9_Plug_MountingHoles', 'J4', 'DB9 MALE (RS-232, DNP)',
-        'Connector_Dsub:DSUB-9_Male_Horizontal_P2.77x2.84mm_EdgePinOffset4.94mm_Housed_MountingHolesOffset7.48mm',
+S.place('Connector:DE9_Receptacle_MountingHoles', 'J4', 'DB9 FEMALE (RS-232 DCE, DNP)',
+        'Connector_Dsub:DSUB-9_Female_Horizontal_P2.77x2.84mm_EdgePinOffset4.94mm_Housed_MountingHolesOffset7.48mm',
         RX + G * 76, RY + G * 8, dnp=True, rot=180,
-        fields=cand('J4', 'D-Sub 9 male, right angle, housed, with M3 mounting holes (not fitted)'),
+        fields=cand('J4', 'D-Sub 9 female socket, right angle, housed, with M3 mounting holes (not fitted)'),
         ref_at=(RX + G * 76 + 5, RY + G * 8 - 18), val_at=(RX + G * 76 + 5, RY + G * 8 + 18))
-for p, n in {1: None, 2: 'RS_RXD', 3: 'RS_TXD', 4: None, 5: '0V', 6: None, 7: 'RS_RTS', 8: 'RS_CTS', 9: None, 0: '0V'}.items():
+for p, n in {1: None, 2: 'RS_TXD', 3: 'RS_RXD', 4: None, 5: '0V', 6: None, 7: 'RS_CTS', 8: 'RS_RTS', 9: None, 0: '0V'}.items():
     S.connect('J4', p, n)
 
 # =============================================================================== test points, mounting holes

@@ -172,7 +172,7 @@ Kurzform der Zitate: "Handbuch S. X" = "IMSAI SIO-2 Manual, page X, section Y, u
 | Pinzuordnung des Baudsockels B11 | Das Handbuch verweist auf den (im PDF fehlenden) Schaltplan; die Zuordnung steht nur indirekt (SIOC Sockel A5, Beispiele S. 9-35) fest; Pin 14 (75 Baud) gibt es laut S. 9A-14 nur am SIOC-Sockel |
 | Handbuch widerspricht sich | maximale Synchronrate 56 000 Baud (S. 9-1) gegen 38 400 Baud (S. 9-2); Oberadresse im Speicherbetrieb "hex FF or octal 376" (S. 9-20) gegen FEh (S. 9-1, 9-4, 9-21, 9-34). Beides betrifft den Code nicht (Speicherbetrieb und Synchronbetrieb sind nicht implementiert) |
 | Speicherbetrieb (Memory-Mapped, Oberadresse FEh, Sockel D6) | nicht implementiert (S. 9-1, 9-4, 9-34) |
-| DB9-Option des J5-Adapters (DTE geplant) | Das Handbuch-Beispiel (S. 9-35) benutzt die DCE-artige gekreuzte Verdrahtung; für ein PC-Kabel 1:1 wäre DCE passend. Entscheidung offen (Adapter-README) |
+| DB9-Option des J5-Adapters | Entschieden: DCE (Data Circuit-terminating Equipment, Modemseite), gekreuzt wie das Computerende der SIO-2 (S. 9-23, 9-24, 9-29, Beispiel S. 9-35); ein gerades Kabel verbindet den Adapter mit einem PC (Adapter-README, Abschnitt 3.4). DTR/DSR/DCD sind am DB9 nicht belegt (MAX3232 hat nur zwei Treiber/Empfänger) |
 | Tatsächliche Monitor-Befehle/Speicherbelegung, die die SIO-2 voraussetzen (z. B. IMSAI-Monitor, CP/M-BIOS) | CP/M-IMSAI-BIOS-Quellen, z80pack |
 | PHANTOM\*-Treiberzeiten (Adresse -> Low, Release, RC-Anstieg, Überlappung tPOV = 30 ns) am echten Bus | Messung (siehe Abschnitt PHANTOM\*-Treiber), IEEE 696 Tabelle 8/Bild 15 |
 | Abgeleitetes Budget "Adresse -> PHANTOM\* Low <= 60 ns" und Pull-up-Wert (360 Ohm?) | IEEE 696 im Original prüfen, Backplane-Schaltplan |

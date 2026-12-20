@@ -209,9 +209,11 @@ def island_graph(board, net):
         return hit
 
     links = []
+    vias = []
     for t in board.GetTracks():
         if t.GetClass() == 'PCB_VIA' and t.GetNetCode() == net.GetNetCode():
             links.append((t.GetPosition(), VIA_D / 2, (pcbnew.F_Cu, pcbnew.B_Cu)))
+            vias.append(t.GetPosition())
     for fp in board.GetFootprints():
         for p in fp.Pads():
             if p.GetNetCode() == net.GetNetCode():
@@ -220,14 +222,104 @@ def island_graph(board, net):
                     links.append((p.GetPosition(), r, (pcbnew.F_Cu, pcbnew.B_Cu)))
                 else:
                     links.append((p.GetPosition(), r, (p.GetLayer(),)))
+    for k, pos in enumerate(vias):
+        parent[('via', pos.x, pos.y)] = ('via', pos.x, pos.y)
     for pos, r, layers in links:
         group = set()
         for L in layers:
             group |= touching(L, pos, r)
+        if ('via', pos.x, pos.y) in parent:
+            group.add(('via', pos.x, pos.y))
         group = list(group)
         for g in group[1:]:
             parent[find(g)] = find(group[0])
+    for t in board.GetTracks():
+        if t.GetClass() == 'PCB_TRACK' and t.GetNetCode() == net.GetNetCode():
+            group = set()
+            for q in (t.GetStart(), t.GetEnd()):
+                group |= touching(t.GetLayer(), q, t.GetWidth() / MM / 2)
+                for v in vias:
+                    if math.hypot(v.x - q.x, v.y - q.y) < 0.05 * MM:
+                        group.add(('via', v.x, v.y))
+            group = list(group)
+            for g in group[1:]:
+                parent[find(g)] = find(group[0])
     return polys, nodes, find, island_at
+
+
+def has_ground_track(board, net, pos):
+    for t in board.GetTracks():
+        if t.GetClass() == 'PCB_TRACK' and t.GetNetCode() == net.GetNetCode():
+            for q in (t.GetStart(), t.GetEnd()):
+                if math.hypot(q.x - pos.x, q.y - pos.y) < 0.05 * MM:
+                    return True
+    return False
+
+
+def bridge_islands(board, net, max_len=14.0, step=0.5):
+    """Last resort for a pour island that no single via can reach (the other layer has no pour there):
+    two vias, one inside the island and one in the main pour of the same layer, joined by a 0V track on the
+    other layer. Only used when heal_islands reports an unresolved island."""
+    total = 0
+    for rnd in range(6):
+        fill(board)
+        polys, nodes, find, island_at = island_graph(board, net)
+        size = {}
+        for n in nodes:
+            size[find(n)] = size.get(find(n), 0) + polys[n[0]].COutline(n[1]).Area()
+        main = max(size, key=size.get)
+        stray = [n for n in nodes if find(n) != main]
+        if not stray:
+            break
+        done = set()
+        added = 0
+        for n in stray:
+            if find(n) in done:
+                continue
+            L, i = n
+            Lo = pcbnew.B_Cu if L == pcbnew.F_Cu else pcbnew.F_Cu
+            ps = polys[L]
+
+            def candidates(node_ok, bb):
+                out = []
+                y = bb.GetTop() / MM
+                while y <= bb.GetBottom() / MM:
+                    x = bb.GetLeft() / MM
+                    while x <= bb.GetRight() / MM:
+                        pt = pcbnew.VECTOR2I(mm(x), mm(y))
+                        rx, ry = x - ORG[0], y - ORG[1]
+                        if near_edge_ok(rx, ry, 1.0) and hole_ok(board, rx, ry):
+                            c = island_at(L, pt)
+                            if c is not None and node_ok(c) and ps.Contains(pt, c[1]) and \
+                               point_ok(board, pt, net.GetNetCode(), VIA_D / 2, 0.3, ()):
+                                out.append((rx, ry))
+                        x += step
+                    y += step
+                return out
+
+            bb = ps.COutline(i).BBox()
+            inner = candidates(lambda c: c == n, bb)
+            if not inner:
+                continue
+            bm = pcbnew.BOX2I(bb.GetPosition(), bb.GetSize())
+            bm.Inflate(mm(max_len))
+            outer = candidates(lambda c: find(c) == main, bm)
+            pairs = sorted(((math.hypot(a[0] - b[0], a[1] - b[1]), a, b) for a in inner for b in outer))
+            for d, a, b in pairs[:4000]:
+                if d > max_len:
+                    break
+                if seg_ok(board, a, b, net.GetNetCode(), 0.25, 0.3, (), Lo):
+                    add_via(board, a[0], a[1], net)
+                    add_via(board, b[0], b[1], net)
+                    add_track(board, a, b, net, Lo)
+                    done.add(find(n))
+                    added += 1
+                    total += 1
+                    break
+        if not added:
+            break
+    print('bridged islands:', total)
+    return total
 
 
 def heal_islands(board, net, rounds=8):
@@ -290,7 +382,8 @@ def prune_vias(board, net):
     for t in list(board.GetTracks()):
         if t.GetClass() == 'PCB_VIA' and t.GetNetCode() == net.GetNetCode():
             pos = t.GetPosition()
-            if island_at(pcbnew.F_Cu, pos) is None or island_at(pcbnew.B_Cu, pos) is None:
+            if (island_at(pcbnew.F_Cu, pos) is None or island_at(pcbnew.B_Cu, pos) is None) and \
+                    not has_ground_track(board, net, pos):
                 board.Remove(t)
                 n += 1
     print('dangling ground vias removed:', n)
@@ -415,6 +508,8 @@ def main():
     heal_islands(board, net0)
     connect_gnd_pads(board, net0)
     heal_islands(board, net0)
+    if bridge_islands(board, net0):
+        heal_islands(board, net0)
     fill(board)
     if prune_vias(board, net0):
         heal_islands(board, net0)
