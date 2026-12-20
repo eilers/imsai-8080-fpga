@@ -56,7 +56,7 @@ die Zuordnungen der Stiftleisten zu den Netzen und Bällen:
   `B34_L24_N` (Ball `T8`), Pin 29 ist `B34_L12_P` (Ball `T5`, `PHI`).
 - Die Stiftleiste `J4` entspricht dem Modul-Steckverbinder `J1` (Bank 35). Auch
   hier stimmen alle Stiftnummern der Master-Datei überein. Beispiel: Pin 21 ist
-  `B35_L16_P` (Ball `C2`, `VI0*`).
+  `B35_L16_P` (Ball `C2`, `EXP12`).
 - Alle 84 Bank-Zuordnungen (Netz zu Ball, Seiten 10 und 11) stimmen mit der
   Master-Datei überein.
 - Die Bänke 34 und 35 liegen laut Schaltplan über `0 Ω` auf `3,3 V`. Das bestätigt
@@ -96,7 +96,7 @@ Diese Signale bleiben gegenüber der Master-Zuordnung unverändert.
 | `F_RDY` | `J4-13` | 72 | Open-Collector (offener Kollektor) |
 | `F_INT*` | `J4-15` | 73 | Open-Collector |
 | `F_HOLD*` | `J4-17` | 74 | Open-Collector |
-| `F_VI0*` bis `F_VI7*` | `J4-21` bis `J4-28` | 4 bis 11 | Open-Collector, bidirektional |
+| `F_VI0*` bis `F_VI7*` | `J3-48`, `J3-47`, `J3-43`, `J3-41`, `J3-38`, `J3-39`, `J3-42`, `J3-40` | 4 bis 11 | Open-Collector, bidirektional |
 | `F_RESET*` | `J4-37` | 75 | Open-Collector, bidirektional |
 | `F_SLAVE_CLR*` | `J4-38` | 54 | Open-Collector, bidirektional |
 | `F_POC*` | `J4-39` | 99 | Open-Collector, bidirektional |
