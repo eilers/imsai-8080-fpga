@@ -48,6 +48,11 @@ CLIENT_VHD = REPO_ROOT / "s100-bus-client-fpga" / "s100_client_main.vhdl"
 MASTER_XML = GEN_DIR / "master_netlist.xml"
 CLIENT_XML = GEN_DIR / "client_netlist.xml"
 
+# Bus wires and FPGA ports that carry strobes; the TIMING stage treats their
+# delay path separately from address/data (see s100_timing_pkg corners).
+STROBE_BUS_PORTS = {"psync", "pstval_n", "pdbin", "pwr_n", "mwrt"}
+STROBE_FPGA_PORTS = {"f_" + p for p in STROBE_BUS_PORTS}
+
 # Canonical Trenz TE0725 header power pins on J3 and J4
 HEADER_POWER_PINS = {
     1: "0V",
@@ -541,6 +546,8 @@ def emit_board_vhdl(
     w("--" + "-" * 77)
     w("library ieee;")
     w("use ieee.std_logic_1164.all;")
+    w("use work.s100_timing_pkg.all;")
+    w("use work.fpga_pad_delays_pkg.all;")
     w("")
 
     # Build map from schematic net -> S-100 port expression (or external J5 net)
@@ -572,7 +579,8 @@ def emit_board_vhdl(
         w("    DMA_CTRL_EN    : boolean := true;")
         w("    ENABLE_PORT_FE : boolean := true;")
         w("    ENABLE_WP_INT  : boolean := true;")
-    w("    TIMING_EN  : boolean  := false")
+    w("    TIMING_EN  : boolean  := false;")
+    w("    CORNER     : corner_t := C_TYP")
     w("  );")
     w("  port (")
     w("    clk_100mhz  : in    std_logic;")
@@ -670,15 +678,26 @@ def emit_board_vhdl(
     w("    if en then return dly; else return 0 ns; end if;")
     w("  end function;")
     w("")
-    w("  -- Stage c datasheet timing placeholders (NOT verified on hardware)")
-    w("  constant T_ACT_PD  : time := sel_time(TIMING_EN, 8.0 ns);")
-    w("  constant T_ACT_EN  : time := sel_time(TIMING_EN, 11.0 ns);")
-    w("  constant T_ACT_DIS : time := sel_time(TIMING_EN, 11.0 ns);")
-    w("  constant T_LVC_PD  : time := sel_time(TIMING_EN, 6.3 ns);")
-    w("  constant T_LVC_EN  : time := sel_time(TIMING_EN, 6.3 ns);")
-    w("  constant T_LVC_DIS : time := sel_time(TIMING_EN, 7.5 ns);")
-    w("  constant T_FET_PD  : time := sel_time(TIMING_EN, 10.0 ns);")
-    w("  constant T_GATE_PD : time := sel_time(TIMING_EN, 12.0 ns);")
+    pad_pfx = "MASTER" if board_kind == "master" else "CLIENT"
+    w("  -- Stage c delays: min/typ/max values live in s100_timing_pkg and")
+    w("  -- fpga_pad_delays_pkg (data sheet values, assumptions and placeholders are")
+    w("  -- labelled there); CORNER selects the value. All zero unless TIMING_EN.")
+    w("  constant T_ACT_PD   : time := sel_time(TIMING_EN, pick(CORNER, R_DATA,    ACT245_TPD));")
+    w("  constant T_ACT_PD_S : time := sel_time(TIMING_EN, pick(CORNER, R_STROBE,  ACT245_TPD));")
+    w("  constant T_ACT_EN   : time := sel_time(TIMING_EN, pick(CORNER, R_ENABLE,  ACT245_TEN));")
+    w("  constant T_ACT_DIS  : time := sel_time(TIMING_EN, pick(CORNER, R_DISABLE, ACT245_TDIS));")
+    w("  constant T_LVC_PD   : time := sel_time(TIMING_EN, pick(CORNER, R_DATA,    LVC245A_TPD));")
+    w("  constant T_LVC_PD_S : time := sel_time(TIMING_EN, pick(CORNER, R_STROBE,  LVC245A_TPD));")
+    w("  constant T_LVC_EN   : time := sel_time(TIMING_EN, pick(CORNER, R_ENABLE,  LVC245A_TEN));")
+    w("  constant T_LVC_DIS  : time := sel_time(TIMING_EN, pick(CORNER, R_DISABLE, LVC245A_TDIS));")
+    w("  constant T_FET_PD   : time := sel_time(TIMING_EN, pick(CORNER, R_DATA,    FET_TPD));")
+    w("  constant T_HCT04_PD : time := sel_time(TIMING_EN, pick(CORNER, R_DATA,    HCT04_TPD));")
+    w("  constant T_HCT32_PD : time := sel_time(TIMING_EN, pick(CORNER, R_DATA,    HCT32_TPD));")
+    w("  constant T_HCT02_PD : time := sel_time(TIMING_EN, pick(CORNER, R_DATA,    HCT02_TPD));")
+    w(f"  constant T_IBUF     : time := sel_time(TIMING_EN, pick(CORNER, R_DATA,    {pad_pfx}_IBUF));")
+    w(f"  constant T_OBUF     : time := sel_time(TIMING_EN, pick(CORNER, R_DATA,    {pad_pfx}_OBUF));")
+    w(f"  constant T_IBUF_S   : time := sel_time(TIMING_EN, pick(CORNER, R_STROBE,  {pad_pfx}_IBUF));")
+    w(f"  constant T_OBUF_S   : time := sel_time(TIMING_EN, pick(CORNER, R_STROBE,  {pad_pfx}_OBUF));")
     w("")
 
     # Declare FPGA port signals
@@ -691,6 +710,23 @@ def emit_board_vhdl(
         else:
             w(f"  signal fpga_{pname} : std_logic;")
     w("")
+
+    # FPGA-side copies of the in/out ports: the pad buffer delay sits between
+    # the board net (fpga_<port>) and the FPGA pin (core_<port>). inout ports
+    # cannot be split this way; their pad delay is applied inside the board
+    # elements that connect to them (see pad_terms below).
+    padded_ports = sorted(
+        pn for pn, vp in vhdl_ports.items() if pn not in ("clk_100mhz", "led") and vp.direction in ("in", "out")
+    )
+    if padded_ports:
+        w("  -- FPGA pin side of the in/out pad buffers")
+        for pname in padded_ports:
+            vp = vhdl_ports[pname]
+            if vp.is_vec:
+                w(f"  signal core_{pname} : std_logic_vector({vp.high} downto {vp.low});")
+            else:
+                w(f"  signal core_{pname} : std_logic;")
+        w("")
 
     # Power rails
     w("  -- Power rails")
@@ -779,12 +815,33 @@ def emit_board_vhdl(
     for pname in sorted(vhdl_ports):
         if pname in ("clk_100mhz", "led"):
             continue
-        fpga_maps.append(f"{pname} => fpga_{pname}")
+        prefix = "core_" if pname in padded_ports else "fpga_"
+        fpga_maps.append(f"{pname} => {prefix}{pname}")
     for i, fm in enumerate(fpga_maps):
         sep = "," if i < len(fpga_maps) - 1 else ""
         w(f"      {fm}{sep}")
     w("    );")
     w("")
+
+    if padded_ports:
+        w("  -- FPGA pad buffers on in/out ports (zero unless TIMING_EN)")
+        for pname in padded_ports:
+            sfx = "_S" if re.sub(r"_o$", "", pname) in STROBE_FPGA_PORTS else ""
+            if vhdl_ports[pname].direction == "in":
+                w(f"  core_{pname} <= transport fpga_{pname} after T_IBUF{sfx};")
+            else:
+                w(f"  fpga_{pname} <= transport core_{pname} after T_OBUF{sfx};")
+        w("")
+
+    inout_ports = {pn for pn, vp in vhdl_ports.items() if vp.direction == "inout"}
+
+    def on_inout_pad(expr: str) -> bool:
+        m = re.match(r"^fpga_(\w+?)(?:\(\d+\))?$", expr)
+        return bool(m) and m.group(1) in inout_ports
+
+    def pad_terms(*terms: Tuple[bool, str]) -> str:
+        parts = [t for cond, t in terms if cond]
+        return " + ".join(parts) if parts else "0 ns"
 
     # Emit 74ACT245 / 74LVC245* transceivers directly from netlist pins
     w("  -- Level-shifter transceivers (pin-accurate from KiCad netlist)")
@@ -793,13 +850,42 @@ def emit_board_vhdl(
         pins = nl.comp_pins[ref]
         if val in ("74ACT245", "74LVC245", "74LVC245A"):
             ent = "ttl_74act245" if val == "74ACT245" else "ttl_74lvc245a"
-            t_pd = "T_ACT_PD" if val == "74ACT245" else "T_LVC_PD"
+            is_strobe = any(
+                re.sub(r"\(\d+\)$", "", resolve_net(pins[pn])) in STROBE_BUS_PORTS
+                for pn in list(range(2, 10)) + list(range(11, 19))
+            )
+            t_pd = ("T_ACT_PD" if val == "74ACT245" else "T_LVC_PD") + ("_S" if is_strobe else "")
             t_en = "T_ACT_EN" if val == "74ACT245" else "T_LVC_EN"
             t_dis = "T_ACT_DIS" if val == "74ACT245" else "T_LVC_DIS"
             dir_sig = resolve_net(pins[1])
             oe_sig = resolve_net(pins[19])
+            a_exprs = [resolve_net(pins[2 + idx]) for idx in range(8)]
+            b_exprs = [resolve_net(pins[18 - idx]) for idx in range(8)]
+            def bit_is_strobe(i: int) -> bool:
+                for e in (a_exprs[i], b_exprs[i]):
+                    base = re.sub(r"\(\d+\)$", "", e)
+                    if base in STROBE_BUS_PORTS or base.removeprefix("fpga_") in STROBE_FPGA_PORTS:
+                        return True
+                return False
+
+            def tb(i: int, kind: str) -> str:
+                return f"T_{kind}_S" if bit_is_strobe(i) else f"T_{kind}"
+
+            ext_ab = ", ".join(
+                f"{i} => {pad_terms((on_inout_pad(a_exprs[i]), tb(i, 'OBUF')), (on_inout_pad(b_exprs[i]), tb(i, 'IBUF')))}"
+                for i in range(8)
+            )
+            ext_ba = ", ".join(
+                f"{i} => {pad_terms((on_inout_pad(b_exprs[i]), tb(i, 'OBUF')), (on_inout_pad(a_exprs[i]), tb(i, 'IBUF')))}"
+                for i in range(8)
+            )
+            mixed = {bit_is_strobe(i) for i in range(8) if not (a_exprs[i].startswith("nc_") and b_exprs[i].startswith("nc_"))}
+            if len(mixed) > 1:
+                w(f"  -- {ref}: strobe and non-strobe bits share this chip; its delay uses the strobe role")
             w(f"  {ref.lower()} : entity work.{ent}")
-            w(f"    generic map (T_PD => {t_pd}, T_EN => {t_en}, T_DIS => {t_dis})")
+            w(f"    generic map (T_PD => {t_pd}, T_EN => {t_en}, T_DIS => {t_dis},")
+            w(f"                 T_EXT_AB => ({ext_ab}),")
+            w(f"                 T_EXT_BA => ({ext_ba}))")
             w("    port map (")
             w(f"      dir => {dir_sig}, oe_n => {oe_sig},")
             # A0..A7 = pins 2..9, B0..B7 = pins 18..11
@@ -829,7 +915,7 @@ def emit_board_vhdl(
             for in_p, out_p in ((1, 2), (3, 4), (5, 6), (9, 8), (11, 10), (13, 12)):
                 on = pins.get(out_p, "")
                 if on and not on.startswith("unconnected-"):
-                    w(f"  {resolve_net(on)} <= transport not to_x01({resolve_net(pins[in_p])}) after T_GATE_PD;")
+                    w(f"  {resolve_net(on)} <= transport not to_x01({resolve_net(pins[in_p])}) after T_HCT04_PD;")
         elif val == "74HCT32":
             w(f"  -- {ref} (74HCT32 quad OR)")
             for a_p, b_p, y_p in ((1, 2, 3), (4, 5, 6), (9, 10, 8), (12, 13, 11)):
@@ -837,7 +923,7 @@ def emit_board_vhdl(
                 if yn and not yn.startswith("unconnected-"):
                     w(
                         f"  {resolve_net(yn)} <= transport (to_x01({resolve_net(pins[a_p])}) or "
-                        f"to_x01({resolve_net(pins[b_p])})) after T_GATE_PD;"
+                        f"to_x01({resolve_net(pins[b_p])})) after T_HCT32_PD;"
                     )
         elif val == "74HCT02":
             w(f"  -- {ref} (74HCT02 quad NOR)")
@@ -846,7 +932,7 @@ def emit_board_vhdl(
                 if yn and not yn.startswith("unconnected-"):
                     w(
                         f"  {resolve_net(yn)} <= transport not (to_x01({resolve_net(pins[a_p])}) or "
-                        f"to_x01({resolve_net(pins[b_p])})) after T_GATE_PD;"
+                        f"to_x01({resolve_net(pins[b_p])})) after T_HCT02_PD;"
                     )
     w("")
 
@@ -865,10 +951,13 @@ def emit_board_vhdl(
             continue
         pins = nl.comp_pins[ref]
         if pins[2] == "+3.3V":
+            f_expr = resolve_net(pins[1])
+            f2b = pad_terms((on_inout_pad(f_expr), "T_OBUF"))
+            b2f = pad_terms((on_inout_pad(f_expr), "T_IBUF"))
             w(
                 f"  {ref.lower()} : entity work.oc_mosfet_stage "
-                f"generic map (T_PD => T_FET_PD, HAS_PULLUP => false) "
-                f"port map (f_sig => {resolve_net(pins[1])}, bus_sig => {resolve_net(pins[3])});"
+                f"generic map (T_PD => T_FET_PD, HAS_PULLUP => false, T_EXT_F2B => {f2b}, T_EXT_B2F => {b2f}) "
+                f"port map (f_sig => {f_expr}, bus_sig => {resolve_net(pins[3])});"
             )
         else:
             w(

@@ -13,7 +13,7 @@
 --      (with 10 kOhm pull-down R11/R12), Drain on ADSB*/SDSB*/DODSB*/CDSB*.
 --
 -- Stage c timing placeholders (NOT verified against hardware measurements):
---   TN0702N3-G switch turn-on/off delay ~10 ns (see tb_s100_client_dma.vhdl).
+--   TN0702N3-G switch delay: see FET_TPD in s100_timing_pkg (assumption).
 -------------------------------------------------------------------------------
 library ieee;
 use ieee.std_logic_1164.all;
@@ -21,7 +21,11 @@ use ieee.std_logic_1164.all;
 entity oc_mosfet_stage is
   generic (
     T_PD        : time := 0 ns;
-    HAS_PULLUP  : boolean := true  -- board 10 kOhm pull-up (RN*) on f_sig
+    HAS_PULLUP  : boolean := true; -- board 10 kOhm pull-up (RN*) on f_sig
+    -- Extra delay for the FPGA pad buffers (output buffer when the FPGA pulls
+    -- the bus low, input buffer when the bus pulls the FPGA pin low).
+    T_EXT_F2B   : time := 0 ns;
+    T_EXT_B2F   : time := 0 ns
   );
   port (
     f_sig   : inout std_logic;
@@ -30,6 +34,8 @@ entity oc_mosfet_stage is
 end entity oc_mosfet_stage;
 
 architecture behav of oc_mosfet_stage is
+  constant T_F2B : time := T_PD + T_EXT_F2B;
+  constant T_B2F : time := T_PD + T_EXT_B2F;
 begin
   -- Optional on-board 10 kOhm pull-up resistor to 3.3 V on the FPGA side.
   f_sig <= 'H' when HAS_PULLUP else 'Z';
@@ -46,30 +52,30 @@ begin
     end if;
 
     if to_x01(f_sig) = '0' then
-      if T_PD > 0 ns then
-        wait for T_PD;
+      if T_F2B > 0 ns then
+        wait for T_F2B;
       end if;
       while to_x01(f_sig) = '0' loop
         bus_sig <= '0';
         wait on f_sig;
       end loop;
       bus_sig <= 'Z';
-      if T_PD > 0 ns then
-        wait for T_PD;
+      if T_F2B > 0 ns then
+        wait for T_F2B;
       else
         wait for 0 ns;
       end if;
     elsif to_x01(bus_sig) = '0' then
-      if T_PD > 0 ns then
-        wait for T_PD;
+      if T_B2F > 0 ns then
+        wait for T_B2F;
       end if;
       while to_x01(bus_sig) = '0' loop
         f_sig <= '0';
         wait on bus_sig;
       end loop;
       f_sig <= 'H' when HAS_PULLUP else 'Z';
-      if T_PD > 0 ns then
-        wait for T_PD;
+      if T_B2F > 0 ns then
+        wait for T_B2F;
       else
         wait for 0 ns;
       end if;

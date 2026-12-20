@@ -10,7 +10,10 @@
 #   ./sim/run_cosim.sh --no-export      # Regenerate, but reuse existing sim/board_gen/*_netlist.xml
 #                                       # (no kicad-cli needed; XML may be stale)
 #   KICAD_CLI=/path/to/kicad-cli ./sim/run_cosim.sh   # kicad-cli location (default: PATH, then macOS app)
-#   Exit code 0 only if every selected stage passes (no error, PASS verdict).
+#   ./sim/run_cosim.sh --no-sweep       # TIMING: only the typical corner, no phase/ppm/corner matrix
+#   ./sim/run_cosim.sh --strict         # also gate on the known findings (HOLD_WC, CP-A min/max, IEEE tDH 100 ns)
+#   ./sim/run_cosim.sh --verbose        # print the full simulator log of every run
+#   Exit code 0 only if every gating run passes (no error, PASS verdict).
 set -eu
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -21,6 +24,17 @@ WAVE_DIR="$SCRIPT_DIR/waves"
 STAGES=("BEHAV" "STRUCT" "TIMING")
 DO_GEN=1
 GEN_ARGS=()
+DO_SWEEP=1
+STRICT=0
+VERBOSE=0
+# TIMING matrix. Corners that must pass; the client clock phase (ps, covers one
+# 10 ns clock period) and frequency offset (ppm) are swept at each of them.
+# +-100 ppm is an ASSUMED oscillator tolerance (TE0725 value not verified);
+# +-2000 ppm is an accelerated drift that sweeps the phase through ~30 clock
+# periods within one run and is not a tolerance claim.
+GATE_CORNERS=(TYP MIN MAX SETUP_WC)
+PHASES_PS=(0 1000 2000 3000 4000 5000 6000 7000 8000 9000)
+PPMS=(-100 100 -2000 2000)
 DO_WAVE=0
 DO_SURFER=0
 
@@ -47,8 +61,17 @@ while [[ $# -gt 0 ]]; do
     --no-export)
       GEN_ARGS+=(--no-export)
       ;;
+    --no-sweep)
+      DO_SWEEP=0
+      ;;
+    --strict)
+      STRICT=1
+      ;;
+    --verbose)
+      VERBOSE=1
+      ;;
     -h|--help)
-      sed -n '2,14p' "$0"
+      sed -n '2,20p' "$0"
       exit 0
       ;;
     *)
@@ -78,6 +101,8 @@ nvc --std=2008 --work="$WORK_DIR" -a \
   s100-bus-client-fpga/s100_client_bus_interface.vhdl \
   s100-bus-client-fpga/personality_ram4a4.vhdl \
   s100-bus-client-fpga/s100_client_main.vhdl \
+  sim/models/s100_timing_pkg.vhdl \
+  sim/models/fpga_pad_delays_pkg.vhdl \
   sim/models/ttl_74act245.vhdl \
   sim/models/ttl_74lvc245a.vhdl \
   sim/models/ttl_74hc595.vhdl \
@@ -94,44 +119,124 @@ nvc --std=2008 --work="$WORK_DIR" -a \
 
 echo "[3/3] Running co-simulation..."
 OVERALL_RC=0
-FAILED_STAGES=()
+FAILED_RUNS=()
+FINDING_RUNS=()
 LAST_WAVE=""
+TELEMETRY_FILE="$(mktemp -t cosim_telemetry.XXXXXX)"
+trap 'rm -f "$TELEMETRY_FILE"' EXIT
+RUN_COUNT=0
+T_START=$SECONDS
 
-for st in "${STAGES[@]}"; do
-  echo "-----------------------------------------------------------------------"
-  echo "Running tb_s100_system (SIM_STAGE=$st)"
-  echo "-----------------------------------------------------------------------"
-  nvc --std=2008 --work="$WORK_DIR" -e -gSIM_STAGE="$st" tb_s100_system
-  LOG="$(mktemp -t "cosim_${st}.XXXXXX")"
+# run_one LABEL STAGE KIND [generic=value ...]
+#   KIND: gate    - failure makes the script exit non-zero
+#         finding - failure is reported as a known finding (see KNOWN_FINDING_RUNS)
+#   The first run of each stage prints the full simulator log, later runs one line.
+run_one() {
+  local label="$1" st="$2" kind="$3"; shift 3
+  local gens=(-gSIM_STAGE="$st")
+  if [[ $STRICT -eq 1 ]]; then gens+=(-gSTRICT_HOLD=true); fi
+  local g
+  for g in "$@"; do gens+=("-g$g"); done
+  RUN_COUNT=$((RUN_COUNT + 1))
+  local LOG; LOG="$(mktemp -t "cosim_run.XXXXXX")"
+  nvc --std=2008 --work="$WORK_DIR" -e "${gens[@]}" tb_s100_system >"$LOG" 2>&1 || { cat "$LOG"; rm -f "$LOG"; return 2; }
+  : >"$LOG"
+  local rc
   set +e
-  if [[ $DO_WAVE -eq 1 ]]; then
+  if [[ $DO_WAVE -eq 1 && "$label" == "$st" ]]; then
     mkdir -p "$WAVE_DIR"
     LAST_WAVE="$WAVE_DIR/tb_s100_${st}.fst"
-    nvc --std=2008 --work="$WORK_DIR" -r --exit-severity=error --format=fst --wave="$LAST_WAVE" tb_s100_system 2>&1 | tee "$LOG"
+    nvc --std=2008 --work="$WORK_DIR" -r --exit-severity=error --format=fst --wave="$LAST_WAVE" tb_s100_system >"$LOG" 2>&1
   else
-    nvc --std=2008 --work="$WORK_DIR" -r --exit-severity=error tb_s100_system 2>&1 | tee "$LOG"
+    nvc --std=2008 --work="$WORK_DIR" -r --exit-severity=error tb_s100_system >"$LOG" 2>&1
   fi
-  rc=${PIPESTATUS[0]}
+  rc=$?
   set -e
-  # A stage passes only if the simulator exits with 0 AND the testbench
+  # A run passes only if the simulator exits with 0 AND the testbench
   # printed its PASS verdict (guards against a run that ends early).
   if [[ $rc -eq 0 ]] && ! grep -q "COSIM RESULT \[$st\]: PASS" "$LOG"; then
     rc=1
   fi
-  rm -f "$LOG"
+  if [[ "$label" == "$st" || $VERBOSE -eq 1 ]]; then
+    echo "-----------------------------------------------------------------------"
+    echo "Running tb_s100_system ($label)"
+    echo "-----------------------------------------------------------------------"
+    cat "$LOG"
+  fi
   if [[ $rc -eq 0 ]]; then
-    echo ">>> Stage $st: PASS"
+    grep "Timing telemetry:" "$LOG" | sed "s/^.*Timing telemetry: /$label|/" >>"$TELEMETRY_FILE" || true
+    echo ">>> $label: PASS"
+  elif [[ "$kind" == "finding" ]]; then
+    echo ">>> $label: FAIL (known finding, not gating)"
+    grep -E "\*\* Error" "$LOG" | sed 's/^[^:]*: [0-9a-z+ ]*: //' | sort | uniq -c | sort -rn | head -4 | sed 's/^/      /'
+    FINDING_RUNS+=("$label")
+    if [[ $STRICT -eq 1 ]]; then OVERALL_RC=1; fi
   else
-    echo ">>> Stage $st: FAIL (code $rc)"
+    echo ">>> $label: FAIL (code $rc)"
+    grep -E "\*\* Error" "$LOG" | head -3 | sed 's/^/      /'
     OVERALL_RC=1
-    FAILED_STAGES+=("$st")
+    FAILED_RUNS+=("$label")
+  fi
+  rm -f "$LOG"
+}
+
+for st in "${STAGES[@]}"; do
+  if [[ "$st" != "TIMING" ]]; then
+    run_one "$st" "$st" gate
+    continue
+  fi
+  # Base TIMING run first (full log), then the corner/phase/frequency matrix.
+  run_one TIMING TIMING gate CORNER=TYP
+  if [[ $DO_SWEEP -eq 1 ]]; then
+    for corner in "${GATE_CORNERS[@]}"; do
+      for ph in "${PHASES_PS[@]}"; do
+        [[ "$corner" == "TYP" && "$ph" == "0" ]] && continue
+        run_one "TIMING $corner phase=${ph}ps ppm=0" TIMING gate CORNER="$corner" CLIENT_PHASE_PS="$ph"
+      done
+      for ppm in "${PPMS[@]}"; do
+        run_one "TIMING $corner phase=0ps ppm=$ppm" TIMING gate CORNER="$corner" CLIENT_PPM="$ppm"
+      done
+    done
+    # Known findings: stress corner with independent strobe/data chip skew, and
+    # the CP-A MWRT delay at its min/max instead of the 40 ns assumption.
+    run_one "TIMING HOLD_WC (strobe path late, data path early)" TIMING finding CORNER=HOLD_WC
+    for corner in MIN MAX HOLD_WC SETUP_WC; do
+      run_one "TIMING $corner CPA_MODE=CORNER (CP-A 15..60 ns)" TIMING finding CORNER="$corner" CPA_MODE=CORNER
+    done
   fi
 done
 
+echo "-----------------------------------------------------------------------"
+echo "Run time: $((SECONDS - T_START)) s for $RUN_COUNT simulator runs"
+if [[ -s "$TELEMETRY_FILE" ]]; then
+  echo "Worst-case TIMING telemetry over all PASSING runs (ns):"
+  awk -F'|' '
+    function val(s, key,   m) { if (match(s, key "=[-0-9]+ fs")) { m = substr(s, RSTART + length(key) + 1, RLENGTH - length(key) - 4); return m / 1e6 } return "" }
+    function upd(key, kind, label, line,   v) {
+      v = val(line, key); if (v == "") return
+      if (!(key in best) || (kind == "min" && v < best[key]) || (kind == "max" && v > best[key])) { best[key] = v; who[key] = label }
+    }
+    $1 !~ /^TIMING/ { next }
+    { n_runs++; if (match($2, /hold_below_ieee_tdh=[0-9]+/)) { c = substr($2, RSTART + 20, RLENGTH - 20); if (c > 0) tdh_runs++ }
+      upd("max_di_valid", "max", $1, $2); upd("max_di_rel", "max", $1, $2)
+      upd("min_addr_setup_before_psync_fall", "min", $1, $2); upd("max_mwrt_hold", "max", $1, $2)
+      upd("min_dma_ad_margin", "min", $1, $2); upd("b2b_ad_margin", "min", $1, $2)
+      upd("min_fd_turnaround", "min", $1, $2); upd("min_status_hold", "min", $1, $2)
+      upd("min_ast", "min", $1, $2); upd("min_stdb", "min", $1, $2); upd("min_hold_after_pwr", "min", $1, $2) }
+    END { printf "  (%d TIMING runs; IEEE 696 tDH 100 ns after pWR* violated in %d of them, not gating without --strict)\n", n_runs, tdh_runs
+          n = split("max_di_valid max_di_rel min_addr_setup_before_psync_fall max_mwrt_hold min_dma_ad_margin b2b_ad_margin min_fd_turnaround min_status_hold min_ast min_stdb min_hold_after_pwr", k, " ")
+          for (i = 1; i <= n; i++) if (k[i] in best) printf "  %-36s %9.3f   (%s)\n", k[i], best[k[i]], who[k[i]] }
+  ' "$TELEMETRY_FILE"
+fi
+
 if [[ $OVERALL_RC -eq 0 ]]; then
-  echo "=== All stages passed: ${STAGES[*]}"
+  echo "=== All gating runs passed: ${STAGES[*]} ($RUN_COUNT runs)"
 else
-  echo "=== FAILED stages: ${FAILED_STAGES[*]}"
+  echo "=== FAILED runs: ${FAILED_RUNS[*]:-}$([[ $STRICT -eq 1 ]] && echo ' (strict: findings gate too)')"
+fi
+if [[ ${#FINDING_RUNS[@]} -gt 0 ]]; then
+  echo "=== KNOWN FINDINGS (not gating, run with --strict to gate): ${#FINDING_RUNS[@]} run(s) fail"
+  for f in "${FINDING_RUNS[@]}"; do echo "      $f"; done
 fi
 
 if [[ $DO_WAVE -eq 1 && -n "$LAST_WAVE" ]]; then

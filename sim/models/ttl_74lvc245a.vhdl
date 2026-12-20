@@ -8,9 +8,9 @@
 --   a    (pins 2..9)   : A0..A7
 --   b    (pins 18..11) : B0..B7
 --
--- Stage c timing placeholders (NOT verified against hardware measurements):
---   TI SN74LVC245A (3.3 V, 85 C): tPD = 6.3 ns, tEN = 6.3 ns, tDIS = 7.5 ns
---   (see s100-bus-client/docs/port-plan.md section 8.2).
+-- Stage c timing: the board generator passes T_PD/T_EN/T_DIS from
+-- s100_timing_pkg (TI SN74LVC245A data sheet min/typ/max, not verified on
+-- hardware). T_EXT_AB/T_EXT_BA add the FPGA pad buffer delay per bit.
 -------------------------------------------------------------------------------
 library ieee;
 use ieee.std_logic_1164.all;
@@ -19,7 +19,11 @@ entity ttl_74lvc245a is
   generic (
     T_PD  : time := 0 ns;
     T_EN  : time := 0 ns;
-    T_DIS : time := 0 ns
+    T_DIS : time := 0 ns;
+    -- Extra per-bit delay in each direction on top of T_PD, used by the board
+    -- generator for the FPGA pad buffers on inout FPGA pins.
+    T_EXT_AB : time_vector(7 downto 0) := (others => 0 ns);
+    T_EXT_BA : time_vector(7 downto 0) := (others => 0 ns)
   );
   port (
     dir  : in    std_logic;
@@ -50,8 +54,10 @@ architecture behav of ttl_74lvc245a is
   end function;
 begin
   dir_x <= to_x01(dir);
-  a_dly <= transport a after T_PD;
-  b_dly <= transport b after T_PD;
+  gen_dly : for i in 0 to 7 generate
+    a_dly(i) <= transport a(i) after T_PD + T_EXT_AB(i);
+    b_dly(i) <= transport b(i) after T_PD + T_EXT_BA(i);
+  end generate;
 
   oe_proc : process (oe_n)
   begin

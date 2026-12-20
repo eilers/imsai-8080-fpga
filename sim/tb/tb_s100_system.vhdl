@@ -9,7 +9,9 @@
 -- Supports:
 --   SIM_STAGE = "BEHAV"  : Stage a (behavioural bus wrappers, 0 ns)
 --   SIM_STAGE = "STRUCT" : Stage b (KiCad netlist structural boards, 0 ns)
---   SIM_STAGE = "TIMING" : Stage c (structural + unverified datasheet delays)
+--   SIM_STAGE = "TIMING" : Stage c (structural + min/typ/max delays from s100_timing_pkg
+--                          and fpga_pad_delays_pkg; CORNER selects the values, the client
+--                          clock has its own phase and frequency; see sim/README.md)
 -------------------------------------------------------------------------------
 library ieee;
 use ieee.std_logic_1164.all;
@@ -17,10 +19,26 @@ use ieee.numeric_std.all;
 use std.env.all;
 use work.s100_pkg.all;
 use work.cosim_ctrl_pkg.all;
+use work.s100_timing_pkg.all;
 
 entity tb_s100_system is
   generic (
-    SIM_STAGE : string := "BEHAV"
+    SIM_STAGE : string := "BEHAV";
+    -- TIMING stage delay corner: TYP, MIN, MAX, HOLD_WC, SETUP_WC (see s100_timing_pkg)
+    CORNER    : string := "TYP";
+    -- CP-A MWRT delay: "ASSUMED" = 40 ns in every corner (project assumption),
+    -- "CORNER" = min/typ/max of the corner (sensitivity runs only)
+    CPA_MODE  : string := "ASSUMED";
+    -- Client FPGA clock relative to the master clock. The two boards have
+    -- independent oscillators, so phase and frequency are unrelated.
+    --   CLIENT_PHASE_PS : delay of the first client clock edge in ps
+    --   CLIENT_PPM      : client clock frequency offset in parts per million
+    --                     (positive = client faster)
+    CLIENT_PHASE_PS : natural := 0;
+    CLIENT_PPM      : integer := 0;
+    -- true: the IEEE 696 hold limit T_MEM_HOLD_IEEE gates the verdict
+    -- (run_cosim.sh --strict); false: it is only measured and reported
+    STRICT_HOLD     : boolean := false
   );
 end entity tb_s100_system;
 
@@ -37,11 +55,32 @@ architecture sim of tb_s100_system is
 
   constant CLK_PERIOD : time := 10 ns;   -- 100 MHz FPGA clock
   constant POC_CLKS_C : positive := 250; -- 2.5 us POC* pulse for fast simulation
-  constant T_MWRT_DLY : time := sel_time(SIM_STAGE, 40 ns);
+  constant CORNER_C   : corner_t := to_corner(CORNER);
+  function cpa_delay(mode : string; c : corner_t) return time is
+  begin
+    if mode = "CORNER" then
+      return pick(c, R_CPA, CPA_MWRT);
+    end if;
+    assert mode = "ASSUMED" report "unknown CPA_MODE '" & mode & "'" severity failure;
+    return CPA_ASSUMED;
+  end function;
+
+  constant T_MWRT_DLY : time := sel_time(SIM_STAGE, cpa_delay(CPA_MODE, CORNER_C));
   constant T_DEV_DLY  : time := sel_time(SIM_STAGE, 25 ns);
   -- Address and data must stay valid this long after MWRT falls (memory
   -- boards that latch on the trailing edge of MWRT).
   constant T_MEM_HOLD : time := 10 ns;
+  -- Address/data hold after the end of pWR*: IEEE 696 tDH = 0.2 tcy = 100 ns
+  -- (s100-bus-client/docs/port-plan.md section 8.1, table "Haltezeit Adresse,
+  -- Status, Daten"; the table gives it for the hand-over, applying it to every
+  -- write is this testbench's reading). Measured in every run and reported;
+  -- it only gates the verdict with STRICT_HOLD.
+  constant T_MEM_HOLD_IEEE : time := 100 ns;
+  -- IEEE 696 address stability before pSTVAL* low (tAST) and pSTVAL* low to
+  -- pDBIN high (tSTDB), port-plan.md section 8.1. They are checked for master
+  -- cycles only (the client never drives pSTVAL*).
+  constant T_AST  : time := 70 ns;
+  constant T_STDB : time := 20 ns;
   -- Dead time required on the master's FPGA data port between the DI
   -- transceiver enable going off and the FPGA driving f_d (and vice versa):
   -- U16 74HCT32 about 30 ns worst case + U13 74LVC245A disable 7.5 ns +
@@ -50,8 +89,16 @@ architecture sim of tb_s100_system is
   -- HOLD* to pHLDA: at most one bus cycle (3 T states at 2 MHz) plus the
   -- synchronizer and the board delays.
   constant T_HOLD_ACK_MAX : time := 1600 ns;
+  -- T1 status (DO[7:0] while pSYNC is high) must stay valid until pSYNC falls.
+  -- 0 ns is the logical minimum: the slave latches status on the falling edge.
+  -- ASSUMPTION: no IEEE 696 value for this hold is documented in the repo.
+  constant T_STATUS_HOLD_MIN : time := 0 ns;
+  -- DO changes in the first T_STATUS_SETTLE after pSYNC rises are the status
+  -- itself appearing and are not checked.
+  constant T_STATUS_SETTLE   : time := 100 ns;
 
   signal clk_100mhz   : std_logic := '0';
+  signal clk_client   : std_logic := '0';
   signal sim_done     : boolean   := false;
 
   -- S-100 backplane bus wires
@@ -142,6 +189,13 @@ architecture sim of tb_s100_system is
   signal di_err_cnt        : natural := 0;
   signal mwrt_err_cnt      : natural := 0;
   signal turn_err_cnt      : natural := 0;
+  signal status_err_cnt    : natural := 0;
+  signal min_status_hold_ns : time := 9999 ns;
+  signal stval_err_cnt      : natural := 0;
+  signal min_ast_ns         : time := 9999 ns;
+  signal min_stdb_ns        : time := 9999 ns;
+  signal min_hold_ieee_ns   : time := 9999 ns;  -- A/DO hold after pWR* rising, all write kinds
+  signal hold_ieee_viol     : natural := 0;
 
   -- Minimum number of measurements each monitor must have made, otherwise the
   -- run fails (a monitor that never fires would otherwise report "0 errors").
@@ -166,6 +220,9 @@ architecture sim of tb_s100_system is
   constant COV_MIN_MWRT_B2B     : natural := 1;
   constant COV_MIN_TURN_D_OE    : natural := 20;
   constant COV_MIN_TURN_DI_EN   : natural := 20;
+  constant COV_MIN_STATUS       : natural := 60;  -- one per pSYNC fall, same bound as T1
+  constant COV_MIN_STVAL        : natural := 60;  -- pSTVAL* falls once per master cycle, same bound as T1
+  constant COV_MIN_STDB         : natural := 25;  -- one per master read (30 in the reference run)
 
   -- Monitor coverage: number of measurements each monitor actually made
   signal cov_cont_cycles   : natural := 0;
@@ -178,6 +235,9 @@ architecture sim of tb_s100_system is
   signal cov_mwrt_b2b      : natural := 0;
   signal cov_turn_d_oe     : natural := 0;
   signal cov_turn_di_en    : natural := 0;
+  signal cov_status        : natural := 0;
+  signal cov_stval         : natural := 0;
+  signal cov_stdb          : natural := 0;
 
   function all_01(v : std_logic_vector) return boolean is
   begin
@@ -213,6 +273,21 @@ begin
 
   clk_100mhz <= not clk_100mhz after CLK_PERIOD / 2 when not sim_done else '0';
 
+  -- Independent client oscillator: own phase and period.
+  client_clk_gen : process
+    constant HALF_FS : integer := integer(real(CLK_PERIOD / 2 / 1 fs) * 1.0e6 / (1.0e6 + real(CLIENT_PPM)));
+  begin
+    clk_client <= '0';
+    wait for CLIENT_PHASE_PS * 1 ps + HALF_FS * 1 fs;
+    while not sim_done loop
+      clk_client <= '1';
+      wait for HALF_FS * 1 fs;
+      clk_client <= '0';
+      wait for HALF_FS * 1 fs;
+    end loop;
+    wait;
+  end process;
+
   watchdog : process
   begin
     wait for 500 us;
@@ -245,7 +320,7 @@ begin
     u_client : entity work.client_board_behav
       generic map (DMA_CTRL_EN => true, ENABLE_PORT_FE => true, ENABLE_WP_INT => true)
       port map (
-        clk_100mhz => clk_100mhz, led => c_led, ui_leds => c_ui_leds,
+        clk_100mhz => clk_client, led => c_led, ui_leds => c_ui_leds,
         a => a(15 downto 0), do_bus => do_bus, di_bus => di_bus,
         psync => psync, pdbin => pdbin, pwr_n => pwr_n, mwrt => mwrt,
         sm1 => sm1, sout => sout, sinp => sinp, smemr => smemr,
@@ -268,7 +343,8 @@ begin
       generic map (
         POC_CLKS   => POC_CLKS_C,
         JP1_CLOSED => false,
-        TIMING_EN  => (SIM_STAGE = "TIMING")
+        TIMING_EN  => (SIM_STAGE = "TIMING"),
+        CORNER     => CORNER_C
       )
       port map (
         clk_100mhz => clk_100mhz, led => m_led,
@@ -289,10 +365,11 @@ begin
         DMA_CTRL_EN    => true,
         ENABLE_PORT_FE => true,
         ENABLE_WP_INT  => true,
-        TIMING_EN      => (SIM_STAGE = "TIMING")
+        TIMING_EN      => (SIM_STAGE = "TIMING"),
+        CORNER         => CORNER_C
       )
       port map (
-        clk_100mhz => clk_100mhz, led => c_led, ui_leds => c_ui_leds,
+        clk_100mhz => clk_client, led => c_led, ui_leds => c_ui_leds,
         a => a(15 downto 0), do_bus => do_bus, di_bus => di_bus,
         psync => psync, pdbin => pdbin, pwr_n => pwr_n, mwrt => mwrt,
         sm1 => sm1, sout => sout, sinp => sinp, smemr => smemr,
@@ -381,7 +458,7 @@ begin
           cont_err_cnt <= cont_err_cnt + 1;
           if SIM_STAGE = "TIMING" and to_x01(mwrt) = '0' and to_x01(phlda) = '0' then
             -- typical signature of a too short dead time on F_D in main.vhdl
-            -- data_sequencer (U16 74HCT32 12 ns + U13 74LVC245A tDIS 7.5 ns)
+            -- data_sequencer (U16 74HCT32 up to 30 ns + U13 74LVC245A tDIS up to 7.5 ns)
             do_timing_x_cnt <= do_timing_x_cnt + 1;
             assert false report "Contention/X detected on DO[7:0] (F_D turn-around in " &
                                 "main.vhdl data_sequencer shorter than DI disable delay?)"
@@ -517,6 +594,7 @@ begin
     variable d_snap     : std_logic_vector(7 downto 0);
     variable ad_margin  : time;
     variable is_dma     : std_logic;
+    variable measured   : boolean;
   begin
     wait until poc_released;
     loop
@@ -526,6 +604,7 @@ begin
         a_snap     := to_x01(a(15 downto 0));
         d_snap     := to_x01(do_bus);
         is_dma     := to_x01(phlda);
+        measured   := false;
 
         if to_x01(mwrt) = '1' then
           wait until to_x01(mwrt) = '0' for 100 ns;
@@ -550,6 +629,7 @@ begin
           -- Measure remaining hold margin until A or DO changes
           wait on a(15 downto 0), do_bus for 200 ns;
           ad_margin := now - t_mwrt_end;
+          measured  := true;
           if ad_margin < min_dma_ad_margin then
             min_dma_ad_margin <= ad_margin;
           end if;
@@ -571,6 +651,7 @@ begin
             wait on a(15 downto 0), do_bus for 200 ns;
             ad_margin := now - t_mwrt_end;
           end if;
+          measured := true;
           b2b_ad_margin_ns <= ad_margin;
           if ad_margin < T_MEM_HOLD then
             -- pWR* trailing edge too close to the end of T3 (s100_master.vhdl HOLD_CLKS)
@@ -585,7 +666,107 @@ begin
           if to_x01(a(15 downto 0)) /= a_snap or to_x01(do_bus) /= d_snap then
             mwrt_err_cnt <= mwrt_err_cnt + 1;
             assert false report "Single write timing violation: A/DO changed before MWRT fell!" severity error;
+          else
+            wait on a(15 downto 0), do_bus for 200 ns;
+            ad_margin := now - t_mwrt_end;
+            measured  := true;
           end if;
+        end if;
+
+        -- Hold after the end of pWR* for every write kind (measure, gate only with STRICT_HOLD)
+        if measured then
+          if (ad_margin + (t_mwrt_end - t_pwr_rise)) < min_hold_ieee_ns then
+            min_hold_ieee_ns <= ad_margin + (t_mwrt_end - t_pwr_rise);
+          end if;
+          if (ad_margin + (t_mwrt_end - t_pwr_rise)) < T_MEM_HOLD_IEEE then
+            hold_ieee_viol <= hold_ieee_viol + 1;
+            if STRICT_HOLD then
+              mwrt_err_cnt <= mwrt_err_cnt + 1;
+              assert false report "A/DO hold after pWR* rising only " &
+                                  time'image(ad_margin + (t_mwrt_end - t_pwr_rise)) &
+                                  " < IEEE 696 tDH " & time'image(T_MEM_HOLD_IEEE) severity error;
+            end if;
+          end if;
+        end if;
+      end if;
+    end loop;
+  end process;
+
+  -- 4b. T1 status hold: DO must not change while pSYNC is still high (after the
+  --     status settled). Measures how long before pSYNC fell the first late
+  --     DO change happened (hold = 0 ns when both change together).
+  status_mon : process
+    variable t_do_chg : time;
+    variable pending  : boolean;
+    variable hold     : time;
+  begin
+    wait until poc_released;
+    loop
+      wait until rising_edge(psync);
+      pending := false;
+      loop
+        wait on do_bus, psync;
+        exit when to_x01(psync) = '0';
+        if do_bus'event and psync'last_event >= T_STATUS_SETTLE and not pending then
+          t_do_chg := now;
+          pending  := true;
+        end if;
+      end loop;
+      cov_status <= cov_status + 1;
+      hold := 0 ns;
+      if pending and now > t_do_chg then
+        hold := t_do_chg - now;
+      end if;
+      if hold < min_status_hold_ns then
+        min_status_hold_ns <= hold;
+      end if;
+      if hold < T_STATUS_HOLD_MIN then
+        status_err_cnt <= status_err_cnt + 1;
+        assert false report "T1 status changed " & time'image(now - t_do_chg) &
+                            " before pSYNC fell (hold " & time'image(hold) & " < " &
+                            time'image(T_STATUS_HOLD_MIN) & ")" severity error;
+      end if;
+    end loop;
+  end process;
+
+  -- 4c. IEEE 696 pSTVAL* timing of master cycles: address stable T_AST before
+  --     pSTVAL* falls, and pSTVAL* low at least T_STDB before pDBIN rises.
+  --     These sit next to the older, stricter 200 ns / 80 ns project limits of
+  --     t1_mon; they do not replace them.
+  stval_mon : process
+    variable t_stval_fall : time;
+    variable have_stval   : boolean := false;
+    variable gap          : time;
+  begin
+    wait until poc_released;
+    loop
+      wait on pstval_n, pdbin, psync;
+      if rising_edge(psync) then
+        have_stval := false;
+      end if;
+      if falling_edge(pstval_n) and to_x01(phlda) = '0' then
+        cov_stval <= cov_stval + 1;
+        t_stval_fall := now;
+        have_stval   := true;
+        if a(15 downto 0)'last_event < min_ast_ns then
+          min_ast_ns <= a(15 downto 0)'last_event;
+        end if;
+        if not a(15 downto 0)'stable(T_AST) then
+          stval_err_cnt <= stval_err_cnt + 1;
+          assert false report "IEEE 696 tAST: address stable only " & time'image(a(15 downto 0)'last_event) &
+                              " before pSTVAL* fell (< " & time'image(T_AST) & ")" severity error;
+        end if;
+      end if;
+      if rising_edge(pdbin) and have_stval and to_x01(phlda) = '0' then
+        cov_stdb <= cov_stdb + 1;
+        gap := now - t_stval_fall;
+        if gap < min_stdb_ns then
+          min_stdb_ns <= gap;
+        end if;
+        if gap < T_STDB then
+          stval_err_cnt <= stval_err_cnt + 1;
+          assert false report "IEEE 696 tSTDB: pSTVAL* low to pDBIN high only " & time'image(gap) &
+                              " (< " & time'image(T_STDB) & ")" severity error;
         end if;
       end if;
     end loop;
@@ -648,7 +829,7 @@ begin
     procedure end_scenario(label_s : string; fail_at_start : natural) is
       variable mon_now : natural;
     begin
-      mon_now := cont_err_cnt + t1_err_cnt + di_err_cnt + mwrt_err_cnt + turn_err_cnt;
+      mon_now := cont_err_cnt + t1_err_cnt + di_err_cnt + mwrt_err_cnt + turn_err_cnt + status_err_cnt + stval_err_cnt;
       if fail_cnt = fail_at_start then
         report "[PASS] " & label_s & " (mon_errs=" & integer'image(mon_now) & ")" severity note;
       else
@@ -1111,7 +1292,7 @@ begin
     ---------------------------------------------------------------------------
     -- Final Summary Report
     ---------------------------------------------------------------------------
-    mon_total := cont_err_cnt + t1_err_cnt + di_err_cnt + mwrt_err_cnt + turn_err_cnt;
+    mon_total := cont_err_cnt + t1_err_cnt + di_err_cnt + mwrt_err_cnt + turn_err_cnt + status_err_cnt + stval_err_cnt;
     cov_check("contention (sampled cycles x 100 / elapsed cycles)",
               cov_cont_cycles * 100, COV_MIN_CONT_PERCENT * (now / CLK_PERIOD));
     cov_check("t1 (pSYNC fall)",         cov_t1_fall,     COV_MIN_T1_FALL);
@@ -1123,6 +1304,9 @@ begin
     cov_check("mwrt (back-to-back)",     cov_mwrt_b2b,    COV_MIN_MWRT_B2B);
     cov_check("turn (FPGA drives F_D)",  cov_turn_d_oe,   COV_MIN_TURN_D_OE);
     cov_check("turn (DI enable)",        cov_turn_di_en,  COV_MIN_TURN_DI_EN);
+    cov_check("status (T1 hold)",        cov_status,      COV_MIN_STATUS);
+    cov_check("stval (tAST)",            cov_stval,       COV_MIN_STVAL);
+    cov_check("stval (tSTDB)",           cov_stdb,        COV_MIN_STDB);
     report "=== Co-Simulation Summary [" & SIM_STAGE & "] ===" severity note;
     report "  Assertions passed: " & integer'image(pass_cnt) &
            ", failed: " & integer'image(fail_cnt) &
@@ -1131,7 +1315,9 @@ begin
            ", t1=" & integer'image(t1_err_cnt) &
            ", di=" & integer'image(di_err_cnt) &
            ", mwrt=" & integer'image(mwrt_err_cnt) &
-           ", turn=" & integer'image(turn_err_cnt) & ")" &
+           ", turn=" & integer'image(turn_err_cnt) &
+           ", status=" & integer'image(status_err_cnt) &
+           ", stval=" & integer'image(stval_err_cnt) & ")" &
            ", coverage failures: " & integer'image(cov_fail) severity note;
     report "  Monitor coverage: cont_cycles=" & integer'image(cov_cont_cycles) &
            ", t1_fall=" & integer'image(cov_t1_fall) &
@@ -1142,7 +1328,10 @@ begin
            ", mwrt_dma=" & integer'image(cov_mwrt_dma) &
            ", mwrt_b2b=" & integer'image(cov_mwrt_b2b) &
            ", turn_d_oe=" & integer'image(cov_turn_d_oe) &
-           ", turn_di_en=" & integer'image(cov_turn_di_en) severity note;
+           ", turn_di_en=" & integer'image(cov_turn_di_en) &
+           ", status=" & integer'image(cov_status) &
+           ", stval=" & integer'image(cov_stval) &
+           ", stdb=" & integer'image(cov_stdb) severity note;
     report "  Timing telemetry: max_di_valid=" & time'image(max_di_valid_ns) &
            ", max_di_rel=" & time'image(max_di_rel_ns) &
            ", min_addr_setup_before_psync_fall=" & time'image(min_addr_setup_ns) &
@@ -1150,6 +1339,11 @@ begin
            ", min_dma_ad_margin=" & time'image(min_dma_ad_margin) &
            ", b2b_ad_margin=" & time'image(b2b_ad_margin_ns) &
            ", min_fd_turnaround=" & time'image(min_turn_ns) &
+           ", min_status_hold=" & time'image(min_status_hold_ns) &
+           ", min_ast=" & time'image(min_ast_ns) &
+           ", min_stdb=" & time'image(min_stdb_ns) &
+           ", min_hold_after_pwr=" & time'image(min_hold_ieee_ns) &
+           ", hold_below_ieee_tdh=" & integer'image(hold_ieee_viol) &
            ", do_timing_x_clks=" & integer'image(do_timing_x_cnt) severity note;
     if fail_cnt = 0 and mon_total = 0 and cov_fail = 0 then
       report "COSIM RESULT [" & SIM_STAGE & "]: PASS" severity note;

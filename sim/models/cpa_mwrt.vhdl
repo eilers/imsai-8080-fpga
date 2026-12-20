@@ -10,8 +10,9 @@
 -- Result: MWRT is active HIGH ('1') whenever (pWR* = '0' or DEPOSIT = '1')
 --         and sOUT = '0'.
 --
--- Stage c delay placeholder: ~40 ns across U15 + U25 + U24 (documented in
--- s100-bus-client/docs/port-plan.md section 8.4; NOT measured on hardware).
+-- Stage c delay: 40 ns across U15 + U25 + U24 is the project assumption
+-- (s100-bus-client/docs/port-plan.md section 8.4; NOT measured on hardware).
+-- The testbench passes it as T_MWRT; see CPA_MWRT/CPA_ASSUMED in s100_timing_pkg.
 -------------------------------------------------------------------------------
 library ieee;
 use ieee.std_logic_1164.all;
