@@ -20,3 +20,7 @@ s100-bus-client/output/pcb_quality_gate.json
 
 # Gerber zip files generated for the PCB manufacturer
 **/pcbway_production/**/*.zip
+
+# Locally stored standards and datasheets (copyrighted); docs/references/README.md is tracked
+docs/references/*
+!docs/references/README.md
