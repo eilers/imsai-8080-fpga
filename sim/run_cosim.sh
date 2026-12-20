@@ -7,6 +7,9 @@
 #   ./sim/run_cosim.sh --wave           # Write FST waveforms into sim/waves/ (openable in surfer)
 #   ./sim/run_cosim.sh --surfer         # Same as --wave, and launch surfer on the selected stage
 #   ./sim/run_cosim.sh --no-gen         # Skip regenerating sim/board_gen/*_board_struct.vhdl
+#   ./sim/run_cosim.sh --no-export      # Regenerate, but reuse existing sim/board_gen/*_netlist.xml
+#                                       # (no kicad-cli needed; XML may be stale)
+#   KICAD_CLI=/path/to/kicad-cli ./sim/run_cosim.sh   # kicad-cli location (default: PATH, then macOS app)
 #   Exit code 0 only if every selected stage passes (no error, PASS verdict).
 set -eu
 
@@ -17,6 +20,7 @@ WAVE_DIR="$SCRIPT_DIR/waves"
 
 STAGES=("BEHAV" "STRUCT" "TIMING")
 DO_GEN=1
+GEN_ARGS=()
 DO_WAVE=0
 DO_SURFER=0
 
@@ -40,8 +44,11 @@ while [[ $# -gt 0 ]]; do
     --no-gen)
       DO_GEN=0
       ;;
+    --no-export)
+      GEN_ARGS+=(--no-export)
+      ;;
     -h|--help)
-      sed -n '2,10p' "$0"
+      sed -n '2,14p' "$0"
       exit 0
       ;;
     *)
@@ -56,7 +63,7 @@ cd "$REPO_ROOT"
 
 if [[ $DO_GEN -eq 1 ]]; then
   echo "[1/3] Running KiCad netlist / XDC / VHDL verification & structural generation..."
-  python3 sim/board_gen/gen_board.py
+  python3 sim/board_gen/gen_board.py ${GEN_ARGS[@]+"${GEN_ARGS[@]}"}
 fi
 
 echo "[2/3] Compiling VHDL-2008 sources with nvc..."

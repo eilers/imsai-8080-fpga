@@ -4,7 +4,9 @@ gen_board.py - KiCad XML netlist & XDC verifier and structural VHDL generator
 for Stage b (structural netlist) and Stage c (datasheet timing placeholders).
 
 What this script checks (failing loudly on any mismatch):
-  1. Exports fresh KiCad XML netlists (read-only on schematics) via kicad-cli.
+  1. Exports fresh KiCad XML netlists (read-only on schematics) via kicad-cli
+     ($KICAD_CLI, else `kicad-cli` on PATH, else the macOS app bundle), or reuses
+     existing sim/board_gen/*_netlist.xml files with --no-export.
   2. Parses te0725_s100.xdc (master) and te0725_s100_client_rev2.xdc (client),
      verifying that the Trenz TE0725 FPGA ball <-> (J3/J4 header pin) table is
      100% consistent across both XDC files and free of duplicates.
@@ -24,6 +26,7 @@ from __future__ import annotations
 import argparse
 import os
 import re
+import shutil
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
@@ -31,7 +34,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, List, Optional, Set, Tuple
 
-KICAD_CLI = Path("/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli")
+KICAD_CLI_MACOS = Path("/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli")
 REPO_ROOT = Path(__file__).resolve().parents[2]
 GEN_DIR = Path(__file__).resolve().parent
 
@@ -218,11 +221,29 @@ def fail(msg: str) -> None:
     sys.exit(1)
 
 
+def find_kicad_cli() -> str:
+    """Resolve kicad-cli: $KICAD_CLI, then `kicad-cli` on PATH, then the macOS app bundle."""
+    env = os.environ.get("KICAD_CLI")
+    if env:
+        resolved = shutil.which(env)
+        if resolved is None:
+            fail(f"KICAD_CLI is set to '{env}' but no such executable was found")
+        return resolved
+    on_path = shutil.which("kicad-cli")
+    if on_path:
+        return on_path
+    if KICAD_CLI_MACOS.exists():
+        return str(KICAD_CLI_MACOS)
+    fail(
+        "kicad-cli not found. Set KICAD_CLI=/path/to/kicad-cli, put kicad-cli on PATH, "
+        "or reuse existing netlists with --no-export (see sim/README.md)."
+    )
+    raise AssertionError("unreachable")
+
+
 def export_netlist(sch: Path, xml_out: Path) -> None:
-    if not KICAD_CLI.exists():
-        fail(f"kicad-cli not found at {KICAD_CLI}")
     cmd = [
-        str(KICAD_CLI),
+        find_kicad_cli(),
         "sch",
         "export",
         "netlist",
@@ -896,6 +917,11 @@ def main() -> None:
     if not args.no_export:
         export_netlist(MASTER_SCH, MASTER_XML)
         export_netlist(CLIENT_SCH, CLIENT_XML)
+    else:
+        for xml in (MASTER_XML, CLIENT_XML):
+            if not xml.exists():
+                fail(f"--no-export given but {xml} does not exist")
+        print("[WARN] --no-export: using existing netlist XML files; they may be stale vs. the schematics")
 
     m_nl = Netlist(MASTER_XML)
     c_nl = Netlist(CLIENT_XML)
