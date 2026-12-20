@@ -303,16 +303,18 @@ if [[ -s "$TELEMETRY_FILE" ]]; then
       upd("min_hold_after_pwr_dma", "min", $1, $2); upd("min_aphi", "min", $1, $2)
       upd("min_pwr_width", "min", $1, $2); upd("min_pwr_width_dma", "min", $1, $2)
       upd("min_dwr", "min", $1, $2); upd("min_dwr_dma", "min", $1, $2); upd("min_stwr", "min", $1, $2)
+      upd("min_dbas", "min", $1, $2); upd("min_dbas_dma", "min", $1, $2)
       upd("min_pwr_start", "min", $1, $2); upd("max_pwr_start", "max", $1, $2) }
     END { printf "  (%d TIMING runs passed)\n", n_runs
-          n = split("max_di_valid max_di_rel min_addr_setup_before_psync_fall max_mwrt_hold min_dma_ad_margin b2b_ad_margin min_fd_turnaround min_status_hold min_ast min_stdb min_aphi min_hold_after_pwr min_hold_after_pwr_dma min_pwr_width min_pwr_width_dma min_dwr min_dwr_dma min_stwr min_pwr_start max_pwr_start", k, " ")
+          n = split("max_di_valid max_di_rel min_addr_setup_before_psync_fall max_mwrt_hold min_dma_ad_margin b2b_ad_margin min_fd_turnaround min_status_hold min_ast min_stdb min_aphi min_hold_after_pwr min_hold_after_pwr_dma min_dbas min_dbas_dma min_pwr_width min_pwr_width_dma min_dwr min_dwr_dma min_stwr min_pwr_start max_pwr_start", k, " ")
           for (i = 1; i <= n; i++) if (k[i] in best) printf "  %-36s %9.3f   (%s)\n", k[i], best[k[i]], who[k[i]] }
   ' "$TELEMETRY_FILE"
 fi
 
 echo "======================================================================="
 echo "GATING CHECKS (a failure makes the exit code non-zero): IEEE 696 tAST, tSTDB, tAphi,"
-echo "  tWR (450 ns), tDWR (50 ns), tSTWR (30 ns), tWRASD (100 ns hold in every write cycle), tDBZ,"
+echo "  tWR (450 ns), tDWR (50 ns), tSTWR (30 ns), tWRASD (100 ns hold in every write cycle),"
+echo "  tDBAS (50 ns address/status hold after pDBIN falls in every read cycle), tDBZ,"
 echo "  MWRT hold, bus contention, scenarios (incl. a write with one wait state)."
 if [[ ${#FAILED_RUNS[@]} -eq 0 ]]; then
   echo "  RESULT: PASS (${STAGES[*]}: $GATE_COUNT gating runs, $FINDING_COUNT finding runs)"

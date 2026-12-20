@@ -84,12 +84,17 @@ architecture sim of tb_s100_system is
   --          starts pWR* in the second half of T2, so tWR + tWRASD fit into
   --          one cycle plus the T2 half (see sim/README.md). With wait states
   --          the strobe is held true (sec. 2.7.5.2, p. 26), so it gets wider.
+  --   tDBAS  hold time for addresses and status after pDBIN low (falling), every read
+  --          type cycle (memory read, op-code fetch, I/O input, interrupt acknowledge;
+  --          master and DMA). DO is not covered. Releasing an address or status line
+  --          (for example for a DMA hand-over) counts as a change.
   --   tDWR   0.1 tCY: DO stable before pWR* falls, every write (master and DMA)
   --   tSTWR  30 ns: pSTVAL* low before pWR* low (master cycles only)
   constant T_IEEE_TAST   : time := 70 ns;
   constant T_IEEE_TSTDB  : time := 20 ns;
   constant T_IEEE_TAPHI  : time := 80 ns;
   constant T_IEEE_TWRASD : time := 100 ns;
+  constant T_IEEE_TDBAS  : time := 50 ns;
   constant T_IEEE_TWR    : time := 450 ns;
   constant T_IEEE_TDWR   : time := 50 ns;
   constant T_IEEE_TSTWR  : time := 30 ns;
@@ -166,6 +171,9 @@ architecture sim of tb_s100_system is
   signal c_ui_leds    : std_logic_vector(7 downto 0);
   signal cpa_cd       : std_logic_vector(7 downto 0);
   signal status_bus   : std_logic_vector(7 downto 0);
+  signal a_dly        : std_logic_vector(15 downto 0);
+  signal status_dly   : std_logic_vector(7 downto 0);
+  signal phlda_dly    : std_logic;
 
   -- External test stimuli
   signal tb_reset_pull     : std_logic := '0';
@@ -218,6 +226,9 @@ architecture sim of tb_s100_system is
   signal aphi_err_cnt       : natural := 0;
   signal twr_err_cnt        : natural := 0;
   signal wrhold_err_cnt     : natural := 0;
+  signal dbas_err_cnt       : natural := 0;
+  signal min_dbas_ns        : time := 9999 ns;  -- A/status hold after pDBIN falling, master reads (tDBAS)
+  signal min_dbas_dma_ns    : time := 9999 ns;  -- same, DMA reads by the client
   signal min_aphi_ns        : time := 9999 ns;  -- address stable before phi rising while pSYNC high (tAphi)
   signal min_hold_ns        : time := 9999 ns;  -- A/status/DO hold after pWR* rising, master writes (tWRASD)
   signal min_hold_dma_ns    : time := 9999 ns;  -- same, DMA writes by the client
@@ -259,6 +270,9 @@ architecture sim of tb_s100_system is
   constant COV_MIN_APHI         : natural := 60;  -- one per T1 (master and DMA), same bound as T1
   constant COV_MIN_WRHOLD       : natural := 25;  -- one per write cycle (memory and I/O, master and DMA)
   constant COV_MIN_WR_DMA       : natural := 2;   -- DMA writes
+  constant COV_MIN_DBAS         : natural := 25;  -- one per read cycle (master and DMA; 32 in the reference run)
+  constant COV_MIN_DBAS_DMA     : natural := 2;   -- DMA reads
+  constant COV_MIN_DBAS_B2B     : natural := 2;   -- reads followed at once by another cycle or a hand-over (the two probes in scenario 2; 3 in the reference run)
   constant COV_MIN_TWR          : natural := 25;  -- one per write cycle, same bound as tWRASD
   constant COV_MIN_WRSETUP      : natural := 25;  -- tDWR: one per write cycle
   constant COV_MIN_STWR         : natural := 20;  -- tSTWR: master writes only (37 in the reference run)
@@ -281,6 +295,9 @@ architecture sim of tb_s100_system is
   signal cov_aphi          : natural := 0;
   signal cov_wrhold        : natural := 0;
   signal cov_wr_dma        : natural := 0;
+  signal cov_dbas          : natural := 0;
+  signal cov_dbas_dma      : natural := 0;
+  signal cov_dbas_chg      : natural := 0;
   signal cov_twr           : natural := 0;
   signal cov_wrsetup       : natural := 0;
   signal cov_stwr          : natural := 0;
@@ -292,6 +309,14 @@ architecture sim of tb_s100_system is
       return " in a DMA write";
     end if;
     return " in a master write";
+  end function;
+
+  function rd_kind(is_dma : boolean) return string is
+  begin
+    if is_dma then
+      return " in a DMA read";
+    end if;
+    return " in a master read";
   end function;
 
   function all_01(v : std_logic_vector) return boolean is
@@ -330,6 +355,9 @@ begin
 
   -- the S-100 status lines as one vector (watched by the tWRASD monitor)
   status_bus <= sm1 & sout & sinp & smemr & shlta & sinta & swo_n & sstack;
+  a_dly      <= transport a(15 downto 0) after 1 ps;
+  status_dly <= transport status_bus after 1 ps;
+  phlda_dly  <= transport phlda after 1 ps;
 
   -- Independent client oscillator: own phase and period.
   client_clk_gen : process
@@ -879,6 +907,66 @@ begin
     end loop;
   end process;
 
+  -- 4e2. IEEE 696 tDBAS (Table 8, printed p. 36; sec. 2.7.2, p. 25): A[15:0] and the
+  --      status lines must not change for T_IEEE_TDBAS after pDBIN falls, in every
+  --      read type cycle (memory read, M1 fetch, I/O input, interrupt acknowledge;
+  --      master and DMA). DO is not part of tDBAS. Gating.
+  --      Only a strobe that was driven high counts ('1'): the release of the control
+  --      lines to the pull-up ('H') at a bus hand-over, followed by the other master
+  --      driving '0', is not a read strobe ending.
+  --      The values before the falling edge come from copies delayed by 1 ps, so a
+  --      change in the same simulation instant as pDBIN falling (hold 0 ns, for
+  --      example a back-to-back start or a DMA hand-over) is not missed.
+  rd_hold_mon : process
+    variable t_fall : time;
+    variable a_s    : std_logic_vector(15 downto 0);
+    variable st_s   : std_logic_vector(7 downto 0);
+    variable hold   : time;
+    variable is_dma : boolean;
+  begin
+    wait until poc_released;
+    loop
+      wait until falling_edge(pdbin) and pdbin'last_value = '1';
+      t_fall := now;
+      a_s    := to_x01(a_dly);
+      st_s   := to_x01(status_dly);
+      is_dma := to_x01(phlda_dly) = '1';
+      hold   := T_IEEE_TDBAS + 100 ns;
+      wait for 1 ps;
+      if to_x01(a(15 downto 0)) /= a_s or to_x01(status_bus) /= st_s then
+        hold := 0 ns;
+      else
+        while now - t_fall < T_IEEE_TDBAS + 100 ns loop
+          wait on a(15 downto 0), status_bus for (T_IEEE_TDBAS + 100 ns) - (now - t_fall);
+          if now - t_fall < T_IEEE_TDBAS + 100 ns and
+             (to_x01(a(15 downto 0)) /= a_s or to_x01(status_bus) /= st_s) then
+            hold := now - t_fall;
+            exit;
+          end if;
+        end loop;
+      end if;
+      cov_dbas <= cov_dbas + 1;
+      if hold < T_IEEE_TDBAS + 100 ns then
+        cov_dbas_chg <= cov_dbas_chg + 1;
+      end if;
+      if is_dma then
+        cov_dbas_dma <= cov_dbas_dma + 1;
+        if hold < min_dbas_dma_ns then
+          min_dbas_dma_ns <= hold;
+        end if;
+      elsif hold < min_dbas_ns then
+        min_dbas_ns <= hold;
+      end if;
+      if hold < T_IEEE_TDBAS then
+        dbas_err_cnt <= dbas_err_cnt + 1;
+        assert false report "IEEE 696 tDBAS: address/status held only " & time'image(hold) &
+                            " after pDBIN falling (< " & time'image(T_IEEE_TDBAS) & ")" &
+                            rd_kind(is_dma)
+          severity error;
+      end if;
+    end loop;
+  end process;
+
   -- 4f. IEEE 696 tWR, every write cycle (master and DMA): pWR* low at least
   --     T_IEEE_TWR. Gating.
   pwr_width_mon : process
@@ -1072,13 +1160,46 @@ begin
     procedure end_scenario(label_s : string; fail_at_start : natural) is
       variable mon_now : natural;
     begin
-      mon_now := cont_err_cnt + t1_err_cnt + di_err_cnt + mwrt_err_cnt + turn_err_cnt + status_err_cnt + stval_err_cnt + aphi_err_cnt + wrhold_err_cnt + twr_err_cnt + wrsetup_err_cnt;
+      mon_now := cont_err_cnt + t1_err_cnt + di_err_cnt + mwrt_err_cnt + turn_err_cnt + status_err_cnt + stval_err_cnt + aphi_err_cnt + wrhold_err_cnt + dbas_err_cnt + twr_err_cnt + wrsetup_err_cnt;
       if fail_cnt = fail_at_start then
         report "[PASS] " & label_s & " (mon_errs=" & integer'image(mon_now) & ")" severity note;
       else
         report "[FAIL] " & label_s & " (" & integer'image(fail_cnt - fail_at_start) &
                " scenario assertion(s) failed, mon_errs=" & integer'image(mon_now) & ")" severity note;
       end if;
+    end procedure;
+
+    -- Two cycles with no idle state in between (T3 straight into T1), as the core
+    -- presents the second request before the first one ends.
+    procedure run_b2b_pair(
+      kind1  : s100_cycle_t;
+      addr1  : std_logic_vector(15 downto 0);
+      kind2  : s100_cycle_t;
+      addr2  : std_logic_vector(15 downto 0);
+      wdata2 : std_logic_vector(7 downto 0);
+      rdata1 : out std_logic_vector(7 downto 0);
+      rdata2 : out std_logic_vector(7 downto 0)
+    ) is
+    begin
+      cosim_cmd.kind       <= kind1;
+      cosim_cmd.m1         <= '0';
+      cosim_cmd.stack      <= '0';
+      cosim_cmd.addr       <= x"00" & addr1;
+      cosim_cmd.wdata      <= x"00";
+      cosim_cmd.b2b_second <= '1';
+      cosim_cmd.kind2      <= kind2;
+      cosim_cmd.m1_2       <= '0';
+      cosim_cmd.stack2     <= '0';
+      cosim_cmd.addr2      <= x"00" & addr2;
+      cosim_cmd.wdata2     <= wdata2;
+      cosim_cmd.req        <= '1';
+      wait until cosim_rsp.ack = '1';
+      rdata1 := cosim_rsp.rdata;
+      rdata2 := cosim_rsp.rdata2;
+      cosim_cmd.req        <= '0';
+      cosim_cmd.b2b_second <= '0';
+      wait until cosim_rsp.ack = '0';
+      wait for 300 ns;
     end procedure;
 
     procedure run_bus_cycle(
@@ -1353,6 +1474,16 @@ begin
     check(rd2 = x"3C", "S2: back-to-back write->read readback 0010h failed");
     run_bus_cycle(CYC_MEM_READ, '0', '0', x"0012", x"00", rd);
     check(rd = x"66", "S2: back-to-back write at 0012h failed");
+
+    -- Back-to-back read pairs: pDBIN falls at the end of T3 and the next cycle starts at
+    -- once with a new address (read -> read, read -> write); tDBAS is checked by rd_hold_mon.
+    run_b2b_pair(CYC_MEM_READ, x"0010", CYC_MEM_READ, x"0012", x"00", rd, rd2);
+    check(rd = x"3C" and rd2 = x"66", "S2: back-to-back read->read 0010h/0012h failed, got " &
+          to_hstring(rd) & "/" & to_hstring(rd2));
+    run_b2b_pair(CYC_MEM_READ, x"0010", CYC_MEM_WRITE, x"0014", x"5A", rd, rd2);
+    run_bus_cycle(CYC_MEM_READ, '0', '0', x"0014", x"00", rd2);
+    check(rd = x"3C" and rd2 = x"5A", "S2: back-to-back read->write 0014h failed, got " &
+          to_hstring(rd) & "/" & to_hstring(rd2));
     end_scenario("Scenario 2: Memory R/W, status words A2h/82h/00h/04h/86h, Port FEh", sc_fail);
 
     ---------------------------------------------------------------------------
@@ -1586,7 +1717,7 @@ begin
     -- Final Summary Report
     ---------------------------------------------------------------------------
     mon_total := cont_err_cnt + t1_err_cnt + di_err_cnt + mwrt_err_cnt + turn_err_cnt + status_err_cnt + stval_err_cnt +
-                 aphi_err_cnt + wrhold_err_cnt + twr_err_cnt + wrsetup_err_cnt;
+                 aphi_err_cnt + wrhold_err_cnt + dbas_err_cnt + twr_err_cnt + wrsetup_err_cnt;
     cov_check("contention (sampled cycles x 100 / elapsed cycles)",
               cov_cont_cycles * 100, COV_MIN_CONT_PERCENT * (now / CLK_PERIOD));
     cov_check("t1 (pSYNC fall)",         cov_t1_fall,     COV_MIN_T1_FALL);
@@ -1604,6 +1735,9 @@ begin
     cov_check("aphi (tAphi)",            cov_aphi,        COV_MIN_APHI);
     cov_check("wr hold (tWRASD)",        cov_wrhold,      COV_MIN_WRHOLD);
     cov_check("wr hold (DMA write)",     cov_wr_dma,      COV_MIN_WR_DMA);
+    cov_check("rd hold (tDBAS)",         cov_dbas,        COV_MIN_DBAS);
+    cov_check("rd hold (DMA read)",      cov_dbas_dma,    COV_MIN_DBAS_DMA);
+    cov_check("rd hold (b2b / hand-over)", cov_dbas_chg,  COV_MIN_DBAS_B2B);
     cov_check("wr width (tWR)",          cov_twr,         COV_MIN_TWR);
     cov_check("wr setup (tDWR)",         cov_wrsetup,     COV_MIN_WRSETUP);
     cov_check("wr setup (tSTWR)",        cov_stwr,        COV_MIN_STWR);
@@ -1621,6 +1755,7 @@ begin
            ", stval=" & integer'image(stval_err_cnt) &
            ", aphi=" & integer'image(aphi_err_cnt) &
            ", wrhold=" & integer'image(wrhold_err_cnt) &
+           ", dbas=" & integer'image(dbas_err_cnt) &
            ", twr=" & integer'image(twr_err_cnt) &
            ", wrsetup=" & integer'image(wrsetup_err_cnt) & ")" &
            ", coverage failures: " & integer'image(cov_fail) severity note;
@@ -1640,6 +1775,9 @@ begin
            ", aphi=" & integer'image(cov_aphi) &
            ", wrhold=" & integer'image(cov_wrhold) &
            ", wr_dma=" & integer'image(cov_wr_dma) &
+           ", dbas=" & integer'image(cov_dbas) &
+           ", dbas_dma=" & integer'image(cov_dbas_dma) &
+           ", dbas_b2b=" & integer'image(cov_dbas_chg) &
            ", twr=" & integer'image(cov_twr) &
            ", wrsetup=" & integer'image(cov_wrsetup) &
            ", stwr=" & integer'image(cov_stwr) &
@@ -1657,6 +1795,8 @@ begin
            ", min_aphi=" & time'image(min_aphi_ns) &
            ", min_hold_after_pwr=" & time'image(min_hold_ns) &
            ", min_hold_after_pwr_dma=" & time'image(min_hold_dma_ns) &
+           ", min_dbas=" & time'image(min_dbas_ns) &
+           ", min_dbas_dma=" & time'image(min_dbas_dma_ns) &
            ", min_pwr_width=" & time'image(min_pwr_width_ns) &
            ", min_pwr_width_dma=" & time'image(min_pwr_width_dma_ns) &
            ", min_dwr=" & time'image(min_dwr_ns) &
