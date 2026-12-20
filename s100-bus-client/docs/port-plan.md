@@ -12,8 +12,22 @@ Git-Historie erhalten. Die Handbuch-Auszüge stehen in
 
 Die Entscheidungen aus der Abstimmung:
 
-- **Bauform:** Nur Durchsteck-Bauteile (THT, Through-Hole Technology): `DIP`
-  (Dual In-line Package, Doppelreihiges Gehäuse) und `TO-92` (Transistorgehäuse).
+- **Bauform:** Durchsteck-Bauteile (THT, Through-Hole Technology) sind auf der
+  Bus-Client-Karte ausnahmsweise gestattet. Die Pegelwandler `U5` bis `U16`
+  sitzen im SMD-Gehäuse `TSSOP-20` (SMD, Surface Mounted Device,
+  oberflächenmontiert; TSSOP, Thin Shrink Small Outline Package). Die
+  Abblockkondensatoren `C20` bis `C31` an diesen Bausteinen sind Chip-Bauform
+  `0603`. Der Schutz am Erweiterungsstecker `J5` (IDC-Stecker, Insulation
+  Displacement Connector) verwendet Widerstände `R21` bis `R36` in der
+  Chip-Bauform `0402`, Schutzdioden `D9` bis `D24` im Gehäuse `SOD-523`
+  (kleines Diodengehäuse), Sicherungen `F2` und `F3`
+  in der Chip-Bauform `1206` und Kondensatoren `C32` und `C33` in der
+  Chip-Bauform `0603`. Durchsteck bleiben die Transistoren `TO-92`, die axialen
+  Widerstände, die Widerstandsnetzwerke im SIP-Gehäuse (Single In-line
+  Package, einreihig), die Scheibenkondensatoren, die Elektrolytkondensatoren,
+  die Leuchtdioden, das Schieberegister `74HC595` im `DIP-16` (DIP, Dual
+  In-line Package, doppelreihiges Gehäuse), die Spannungsregler, die Sicherung
+  `F1`, die Steckverbinder und die Prüfpunkte.
 - **Adressbus:** 16 Adressleitungen `A0` bis `A15`. Die Leitungen `A16` bis `A23`
   und `TMA0*` bis `TMA3*` bleiben unbelegt.
 - **DMA:** Die Karte ist aktiver DMA-Master (DMA, Direct Memory Access,
