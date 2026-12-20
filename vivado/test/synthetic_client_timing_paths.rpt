@@ -1,0 +1,85 @@
+Synthetic sample, NOT produced by Vivado.
+Hand-written in the layout of Vivado report_timing output to test
+vivado/parse_timing_reports.py. The numbers are invented.
+
+Timing Report
+
+Slack (MET) :             2.101ns  (required time - arrival time)
+  Source:                 f_pdbin
+                            (input port)
+  Destination:            ls_di_tx_oe_n
+                            (output port)
+  Path Group:             (none)
+  Path Type:              Max at Slow Process Corner
+  Data Path Delay:        9.100ns  (logic 8.000ns (87%)  route 1.100ns (13%))
+  Logic Levels:           3  (IBUF LUT2 OBUF)
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+    M4                                                0.000     0.000 r  f_pdbin (IN)
+    M4                   IBUF (Prop_ibuf_I_O)         1.050     1.050 r  f_pdbin_IBUF_inst/O
+    SLICE_X1Y2           LUT2 (Prop_lut2_I0_O)        0.124     1.174 r  ls_di_tx_oe_n_OBUF_inst_i_1/O
+    E5                   OBUF (Prop_obuf_I_O)         3.900     5.074 r  ls_di_tx_oe_n_OBUF_inst/O
+    E5                                                0.000     5.074 r  ls_di_tx_oe_n (OUT)
+  -------------------------------------------------------------------
+
+Slack (MET) :             4.500ns  (required time - arrival time)
+  Source:                 f_pdbin
+                            (input port)
+  Destination:            ls_di_tx_oe_n
+                            (output port)
+  Path Group:             (none)
+  Path Type:              Min at Fast Process Corner
+  Data Path Delay:        3.900ns  (logic 3.200ns (82%)  route 0.700ns (18%))
+  Logic Levels:           3  (IBUF LUT2 OBUF)
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+    M4                                                0.000     0.000 r  f_pdbin (IN)
+    M4                   IBUF (Prop_ibuf_I_O)         0.700     0.700 r  f_pdbin_IBUF_inst/O
+    SLICE_X1Y2           LUT2 (Prop_lut2_I0_O)        0.050     0.750 r  ls_di_tx_oe_n_OBUF_inst_i_1/O
+    E5                   OBUF (Prop_obuf_I_O)         1.800     2.550 r  ls_di_tx_oe_n_OBUF_inst/O
+    E5                                                0.000     2.550 r  ls_di_tx_oe_n (OUT)
+  -------------------------------------------------------------------
+
+Slack:                    inf
+  Source:                 f_a[3]
+                            (input port)
+  Destination:            personality/addr_meta_reg[3]/D
+  Path Group:             (none)
+  Path Type:              Max at Slow Process Corner
+  Data Path Delay:        1.300ns  (logic 1.300ns (100%)  route 0.000ns (0%))
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+    U2                                                0.000     0.000 r  f_a[3] (IN)
+    U2                   IBUF (Prop_ibuf_I_O)         1.250     1.250 r  f_a_IBUF[3]_inst/O
+  -------------------------------------------------------------------
+
+Slack (MET) :             0.700ns  (required time - arrival time)
+  Source:                 psync_r_reg/C
+  Destination:            f_psync_o
+                            (output port)
+  Path Group:             clk_100mhz
+  Path Type:              Max at Slow Process Corner
+  Data Path Delay:        8.300ns  (logic 7.000ns (84%)  route 1.300ns (16%))
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+    SLICE_X0Y0           FDRE (Prop_fdre_C_Q)         0.456     0.456 r  psync_r_reg/Q
+    A4                   OBUF (Prop_obuf_I_O)         2.930     3.386 r  f_psync_o_OBUF_inst/O
+  -------------------------------------------------------------------
+
+Slack (MET) :             1.200ns  (required time - arrival time)
+  Source:                 psync_r_reg/C
+  Destination:            f_psync_o
+                            (output port)
+  Path Group:             clk_100mhz
+  Path Type:              Min at Fast Process Corner
+  Data Path Delay:        4.000ns  (logic 3.500ns (88%)  route 0.500ns (12%))
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+    SLICE_X0Y0           FDRE (Prop_fdre_C_Q)         0.228     0.228 r  psync_r_reg/Q
+    A4                   OBUF (Prop_obuf_I_O)         1.600     1.828 r  f_psync_o_OBUF_inst/O
+  -------------------------------------------------------------------

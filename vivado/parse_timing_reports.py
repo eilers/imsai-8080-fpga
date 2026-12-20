@@ -77,7 +77,7 @@ class BufferDelays:
     obuf_max: Optional[float] = None
 
 
-_SLACK = re.compile(r"^\s*Slack\s*\(")
+_SLACK = re.compile(r"^\s*Slack\b")  # "Slack (MET) :" and, for unconstrained paths, "Slack:  inf"
 _SOURCE = re.compile(r"^\s*Source:\s+(\S+)")
 _DEST = re.compile(r"^\s*Destination:\s+(\S+)")
 _PTYPE = re.compile(r"^\s*Path Type:\s+(Max|Min)\b", re.IGNORECASE)
