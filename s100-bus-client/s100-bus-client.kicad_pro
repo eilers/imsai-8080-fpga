@@ -565,6 +565,14 @@
         "pattern": "+3.3V"
       },
       {
+        "netclass": "Power",
+        "pattern": "J5_5V"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "J5_3V3"
+      },
+      {
         "netclass": "PowerIn",
         "pattern": "+8V"
       },
