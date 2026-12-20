@@ -23,12 +23,12 @@
 --       inserted wait states" (IEEE 696-1983 2.7.5.2, printed page 26),
 --       like /WR of the 8080A on the IMSAI MPU-A.
 --   T3  write: pWR* stays low (it never drops once it has fallen); it ends
---       HOLD_NS (110 ns) before the end of T3, so address, status and
---       data stay valid for 110 ns after the rising edge of pWR*
+--       so that address, status and data stay valid for HOLD_NS (120 ns)
+--       after the rising edge of pWR*
 --       (IEEE 696-1983 tWRASD = 0.2 tCY = 100 ns minimum) and still
 --       outlast the MWRT pulse that the CP-A forms from pWR*
---       (34..65 ns later). Without wait state pWR* is 640 ns wide, with
---       n wait states 640 + n * 500 ns (IEEE 696 tWR = 0.9 tCY = 450 ns
+--       (34..65 ns later). Without wait state pWR* is 630 ns wide, with
+--       n wait states 630 + n * 500 ns (IEEE 696 tWR = 0.9 tCY = 450 ns
 --       minimum);
 --       read: data sampled at the falling PHI edge; pDBIN ends RD_HOLD_NS
 --       (70 ns) before the end of T3, so address and status stay valid for
@@ -97,20 +97,21 @@ end entity s100_master;
 architecture rtl of s100_master is
 
   constant PHI_DIV   : positive := CLK_HZ / PHI_HZ;
-  -- pWR* is released HOLD_NS before the end of T3; address, status and data
-  -- change one clk cycle after the rising PHI edge, so HOLD_NS is also the
-  -- hold time after the rising edge of pWR*.
+  -- pWR* is released so that address, status and data, which change one clk
+  -- cycle after the rising PHI edge, stay valid for HOLD_NS after pWR* rises.
   --   * IEEE 696-1983 Table 8 tWRASD = 0.2 tCY = 100 ns minimum, every write.
   --   * CP-A: MWRT ends 12..65 ns after pWR* (calculated, SN7400 + N8T97);
   --     the memory needs address and data a little after MWRT.
-  --   * 110 ns = 100 ns + one clk cycle (10 ns at 100 MHz): the hold is
-  --     quantized to whole clk cycles, and the board paths of the strobe and
-  --     the address/data lines differ by a few ns (sim/docs/timing-sources.md).
+  --   * 120 ns = 100 ns + two clk cycles (10 ns at 100 MHz): the hold is
+  --     quantized to whole clk cycles, and in the HOLD_WC corner the strobe
+  --     path is up to 10.4 ns later than the address/data path, so 110 ns
+  --     left 99.6 ns (sim/docs/timing-sources.md). 120 ns leaves 109.6 ns.
   --   * pWR* starts at the falling PHI edge of T2 (also when a wait state
-  --     follows), so the hold does not cost pulse width: 640 ns against the
-  --     IEEE 696 tWR minimum of 0.9 tCY = 450 ns (see sim/README.md).
-  -- Rounded up to whole clk cycles (11 at 100 MHz).
-  constant HOLD_NS   : positive := 110;
+  --     follows), so the hold does not cost the IEEE minimum pulse width:
+  --     630 ns against the IEEE 696 tWR minimum of 0.9 tCY = 450 ns
+  --     (see sim/README.md).
+  -- Rounded up to whole clk cycles (12 at 100 MHz).
+  constant HOLD_NS   : positive := 120;
   constant HOLD_CLKS : positive := (HOLD_NS * (CLK_HZ / 1_000_000) + 999) / 1000;
   -- pDBIN is released RD_HOLD_NS before the end of T3. Address and status
   -- change one clk cycle after the rising PHI edge (next T1) or are released
@@ -121,7 +122,7 @@ architecture rtl of s100_master is
   --   * 70 ns = 50 ns + 20 ns reserve for the quantization to whole clk
   --     cycles and for the board path skew of strobe and address/status lines
   --     (10.4 ns in the HOLD_WC corner of sim/, where 60 ns would fall 0.4 ns
-  --     short of tDBAS, as the write hold of 110 ns does for tWRASD).
+  --     short of tDBAS; the write hold of 110 ns was 0.4 ns short of tWRASD).
   --   * pDBIN is still 930 ns wide (tDB minimum 0.9 tCY = 450 ns); the data
   --     is sampled at the falling PHI edge of T3, 190 ns before pDBIN falls.
   constant RD_HOLD_NS   : positive := 70;

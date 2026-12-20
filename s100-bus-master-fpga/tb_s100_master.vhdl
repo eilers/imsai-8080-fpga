@@ -30,7 +30,7 @@
 -- strobe is "held true during any inserted wait states"). Writes with one
 -- and two wait states (RDY or XRDY low) check that pWR* is already low at the
 -- first wait-state clock edge, stays low for the whole wait period, falls
--- once and rises once, and is (cycle end - 110 ns) - 760 ns wide.
+-- once and rises once, and is 630 ns plus 500 ns per wait state wide.
 --
 -- Run with simulate.sh. The bench ends with "ALL OK" or stops with a failure.
 -------------------------------------------------------------------------------
@@ -121,7 +121,7 @@ begin
 
   -- After pWR* rises, nothing that a memory latches on the trailing edge of
   -- MWRT may change for T_PWR_HOLD (IEEE 696 tWRASD, 100 ns; the master's
-  -- HOLD_NS is 110 ns).
+  -- HOLD_NS is 120 ns).
   pwr_hold_chk : process
     variable t_rise : time;
   begin
@@ -190,9 +190,9 @@ begin
     assert bus_out.pwr_n = '1' report "pWR* stuck low" severity failure;
     assert now - t_fall >= T_PWR_WIDTH
       report "pWR* only " & time'image(now - t_fall) & " wide (IEEE 696 tWR 450 ns)" severity failure;
-    assert (((now - t_fall) - 630 ns) / 1 ns) mod 500 <= 20
+    assert (((now - t_fall) - 620 ns) / 1 ns) mod 500 <= 20
       report "pWR* width " & time'image(now - t_fall) &
-             " is not 640 ns plus a whole number of wait states (500 ns each)" severity failure;
+             " is not 630 ns plus a whole number of wait states (500 ns each)" severity failure;
     pwr_width_checks <= pwr_width_checks + 1;
   end process;
 
@@ -249,9 +249,9 @@ begin
       wait until rising_edge(bus_out.pwr_n) for 1 us;
       t_rise := now;
       assert bus_out.pwr_n = '1' report "wait state: pWR* stuck low" severity failure;
-      assert t_rise - t_wr >= n * 500 ns + 630 ns and t_rise - t_wr <= n * 500 ns + 650 ns
+      assert t_rise - t_wr >= n * 500 ns + 620 ns and t_rise - t_wr <= n * 500 ns + 640 ns
         report "wait state: pWR* width " & time'image(t_rise - t_wr) & " (expected " &
-               time'image(n * 500 ns + 640 ns) & " = cycle end - 110 ns - 760 ns)" severity failure;
+               time'image(n * 500 ns + 630 ns) & " = 630 ns plus 500 ns per wait state)" severity failure;
       wait for 200 ns;
       assert pwr_falls - falls0 = 1 and pwr_rises - rises0 = 1
         report "wait state: pWR* fell " & integer'image(pwr_falls - falls0) & " and rose " &

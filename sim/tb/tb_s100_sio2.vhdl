@@ -749,7 +749,7 @@ begin
   -- following cycle is not an overlap violation; its distance to the strobe end is only
   -- recorded (min_ph_edge_after), because it follows the address change of the master, which
   -- comes at least 70 ns (RD_HOLD_NS, IEEE 696 tDBAS 50 ns) after the end of a read strobe
-  -- and 110 ns after the end of a write strobe (HOLD_NS, tWRASD).
+  -- and 120 ns after the end of a write strobe (HOLD_NS, tWRASD).
   ph_hold_mon : process
     variable d       : time;
     variable t_end   : time;

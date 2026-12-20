@@ -1569,8 +1569,8 @@ begin
     -- pWR* must fall at the falling PHI edge of T2 (250 ns after pSYNC fell, as
     -- in a write without wait state), already be low at the first wait-state
     -- clock edge (PWAIT rising), stay low through the wait state, fall and rise
-    -- once, end 110 ns before the end of T3 (rise 1390 ns after the start of
-    -- T2) and be 1140 ns wide. The monitors (tWR, tDWR, tWRASD, one falling
+    -- once, rise 1380 ns after pSYNC fell (120 ns before address and data
+    -- change) and be 1130 ns wide. The monitors (tWR, tDWR, tWRASD, one falling
     -- edge per cycle, strobe start, strobe held while PWAIT is high) check the
     -- same cycle.
     cosim_cmd.kind <= CYC_MEM_WRITE; cosim_cmd.m1 <= '0'; cosim_cmd.stack <= '0';
@@ -1596,10 +1596,10 @@ begin
     wait until rising_edge(pwr_n) for 1 us;
     check(to_x01(pwr_n) = '1' and now - t_wr >= T_IEEE_TWR,
           "S4d: pWR* width in the wait-state write only " & time'image(now - t_wr));
-    check(now - t_wr >= 1100 ns and now - t_wr <= 1180 ns,
-          "S4d: pWR* " & time'image(now - t_wr) & " wide (expected 1140 ns = rise at 1390 ns minus fall at 250 ns)");
-    check(now - t_t2 >= 1370 ns and now - t_t2 <= 1440 ns,
-          "S4d: pWR* rose " & time'image(now - t_t2) & " after the start of T2 (expected 1390 ns)");
+    check(now - t_wr >= 1090 ns and now - t_wr <= 1170 ns,
+          "S4d: pWR* " & time'image(now - t_wr) & " wide (expected 1130 ns = rise at 1380 ns minus fall at 250 ns)");
+    check(now - t_t2 >= 1360 ns and now - t_t2 <= 1430 ns,
+          "S4d: pWR* rose " & time'image(now - t_t2) & " after pSYNC fell (expected 1380 ns)");
     report "S4d one-wait-state write: pWR* fell " & time'image(t_wr - t_t2) & " after T2 start, " &
            time'image(now - t_wr) & " wide, rose " & time'image(now - t_t2) & " after T2 start";
     if cosim_rsp.ack /= '1' then
