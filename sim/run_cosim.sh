@@ -11,7 +11,7 @@
 #                                       # (no kicad-cli needed; XML may be stale)
 #   KICAD_CLI=/path/to/kicad-cli ./sim/run_cosim.sh   # kicad-cli location (default: PATH, then macOS app)
 #   ./sim/run_cosim.sh --no-sweep       # TIMING: only the typical corner, no phase/ppm/corner matrix
-#   ./sim/run_cosim.sh --strict         # also gate on the findings (HOLD_WC, CP-A corner runs, IEEE 696 tWR)
+#   ./sim/run_cosim.sh --strict         # also gate on the findings (HOLD_WC, CP-A corner runs)
 #   ./sim/run_cosim.sh --verbose        # print the full simulator log of every run
 #   Exit code 0 only if every gating run passes (no error, PASS verdict).
 set -eu
@@ -276,8 +276,6 @@ for st in "${STAGES[@]}"; do
     for corner in MIN MAX; do
       run_one "TIMING $corner CPA_MODE=CORNER_LS (CP-A 12..58 ns, 74LS00)" TIMING finding CORNER="$corner" CPA_MODE=CORNER_LS
     done
-    # pWR* is low for 500 ns - hold < IEEE 696 tWR (0.9 tCY = 450 ns): see sim/README.md
-    run_one "TIMING TYP pWR* width vs IEEE 696 tWR 450 ns" TIMING finding CORNER=TYP STRICT_TWR=true
   fi
 done
 
@@ -292,23 +290,26 @@ if [[ -s "$TELEMETRY_FILE" ]]; then
       if (!(key in best) || (kind == "min" && v < best[key]) || (kind == "max" && v > best[key])) { best[key] = v; who[key] = label }
     }
     $1 !~ /^TIMING/ { next }
-    { n_runs++; if (match($2, /pwr_width_below_ieee_twr=[0-9]+/)) { c = substr($2, RSTART + 25, RLENGTH - 25); if (c > 0) twr_runs++ }
+    { n_runs++
       upd("max_di_valid", "max", $1, $2); upd("max_di_rel", "max", $1, $2)
       upd("min_addr_setup_before_psync_fall", "min", $1, $2); upd("max_mwrt_hold", "max", $1, $2)
       upd("min_dma_ad_margin", "min", $1, $2); upd("b2b_ad_margin", "min", $1, $2)
       upd("min_fd_turnaround", "min", $1, $2); upd("min_status_hold", "min", $1, $2)
       upd("min_ast", "min", $1, $2); upd("min_stdb", "min", $1, $2); upd("min_hold_after_pwr", "min", $1, $2)
       upd("min_hold_after_pwr_dma", "min", $1, $2); upd("min_aphi", "min", $1, $2)
-      upd("min_pwr_width", "min", $1, $2); upd("min_pwr_width_dma", "min", $1, $2) }
-    END { printf "  (%d TIMING runs passed; pWR* low width below IEEE 696 tWR 450 ns in %d of them: finding, not gating)\n", n_runs, twr_runs
-          n = split("max_di_valid max_di_rel min_addr_setup_before_psync_fall max_mwrt_hold min_dma_ad_margin b2b_ad_margin min_fd_turnaround min_status_hold min_ast min_stdb min_aphi min_hold_after_pwr min_hold_after_pwr_dma min_pwr_width min_pwr_width_dma", k, " ")
+      upd("min_pwr_width", "min", $1, $2); upd("min_pwr_width_dma", "min", $1, $2)
+      upd("min_dwr", "min", $1, $2); upd("min_dwr_dma", "min", $1, $2); upd("min_stwr", "min", $1, $2)
+      upd("min_pwr_start", "min", $1, $2); upd("max_pwr_start", "max", $1, $2) }
+    END { printf "  (%d TIMING runs passed)\n", n_runs
+          n = split("max_di_valid max_di_rel min_addr_setup_before_psync_fall max_mwrt_hold min_dma_ad_margin b2b_ad_margin min_fd_turnaround min_status_hold min_ast min_stdb min_aphi min_hold_after_pwr min_hold_after_pwr_dma min_pwr_width min_pwr_width_dma min_dwr min_dwr_dma min_stwr min_pwr_start max_pwr_start", k, " ")
           for (i = 1; i <= n; i++) if (k[i] in best) printf "  %-36s %9.3f   (%s)\n", k[i], best[k[i]], who[k[i]] }
   ' "$TELEMETRY_FILE"
 fi
 
 echo "======================================================================="
 echo "GATING CHECKS (a failure makes the exit code non-zero): IEEE 696 tAST, tSTDB, tAphi,"
-echo "  tWRASD (100 ns hold in every write cycle), tDBZ, MWRT hold, bus contention, scenarios."
+echo "  tWR (450 ns), tDWR (50 ns), tSTWR (30 ns), tWRASD (100 ns hold in every write cycle), tDBZ,"
+echo "  MWRT hold, bus contention, scenarios (incl. a write with one wait state)."
 if [[ ${#FAILED_RUNS[@]} -eq 0 ]]; then
   echo "  RESULT: PASS (${STAGES[*]}: $GATE_COUNT gating runs, $FINDING_COUNT finding runs)"
 else
