@@ -76,6 +76,10 @@ Table 8, printed page 36, at 2 MHz; the PDF location is in `../docs/references/R
 | `T_IEEE_TSTDB` (tSTDB) | 20 ns | `pSTVAL*` low before `pDBIN` high (master cycles) |
 | `T_IEEE_TAPHI` (tAphi) | 80 ns | address stable before the rising edge of phi that ends T1 (master and DMA) |
 | `T_IEEE_TWRASD` (tWRASD) | 100 ns | address, all status lines and DO stay valid after `pWR*` rising, **every** write cycle (memory, I/O, DMA) |
+| `T_IEEE_TWR` (tWR) | 450 ns | `pWR*` low pulse width, **every** write cycle (master and DMA); master 640 ns, DMA 469 ns |
+| `T_IEEE_TDWR` (tDWR) | 50 ns | DO stable before `pWR*` falls, and `pSYNC` already low (DO carries the status word while `pSYNC` is high); every write cycle |
+| `T_IEEE_TSTWR` (tSTWR) | 30 ns | `pSTVAL*` low before `pWR*` low (master cycles only) |
+| one `pWR*` fall per cycle | - | a second falling edge of `pWR*` before the next `pSYNC` rising (strobe dropping in a wait state) is an error |
 | `T_DMA_ADDR_BEFORE_PSYNC` | 80 ns | DMA address stable before `pSYNC` rising; **project limit**, no IEEE 696 entry (tAphi refers to phi) |
 
 The former limit of 200 ns (address stable before `pSYNC` falling) had no documented
@@ -83,12 +87,38 @@ source and was stricter than the standard; it was replaced by tAphi. The measure
 stays visible (`min_addr_setup_before_psync_fall` about 490 ns, `min_aphi` 410 ns at the
 slowest corner). Details and the full old/new table: `docs/timing-sources.md` section 2.
 
-### Write hold of the master (`HOLD_NS = 110 ns`)
+### Write strobe of the master (`HOLD_NS = 110 ns`, `pWR*` starts in T2)
 
 `s100-bus-master-fpga/s100_master.vhdl` (one file for the simulation and the real
-master FPGA) releases `pWR*` `HOLD_NS` before the end of T3, so address, status and
-data change 110 ns after `pWR*` rises (100 ns tWRASD plus one 10 ns `clk` cycle).
-Back-to-back CP-A margin (hold minus CP-A delay `pWR*` to `MWRT`, simulated):
+master FPGA) lowers `pWR*` at the falling `phi` edge of T2 (or of the last wait state
+TW, if RDY or XRDY held the cycle) and releases it `HOLD_NS` before the end of T3. Address,
+status and data change 110 ns after `pWR*` rises (100 ns tWRASD plus one 10 ns `clk`
+cycle). Timeline of a write without wait state (ns after the start of T1, no board delays):
+
+| Time | State | Event | before | after |
+|---|---|---|---|---|
+| 10 | T1 | `pSYNC` high, address and status valid | | |
+| 250 | T1 | `pSTVAL*` low | | |
+| 510 | T2 | `pSYNC` low, DO changes from status word to write data | | |
+| 750 | T2 | `phi` falls, RDY/XRDY sampled | | |
+| **760** | T2 | **`pWR*` low** (tDWR: DO stable 250 ns, minimum 50) | 1010 (T3) | **760 (T2)** |
+| 1400 | T3 | `pWR*` high | 1400 | 1400 |
+| 1412 ... 1465 | T3 | `MWRT` low (CP-A 12 ... 65 ns after `pWR*` high) | same | same |
+| 1510 | next T1 | address, status and DO change (110 ns hold) | same | same |
+
+`pWR*` is now **640 ns** wide (was 390 ns), 190 ns above tWR (450 ns); the latest start
+that would still give 450 ns is 940 ns. With one wait state `pWR*` falls at 1260 ns
+(second half of TW), rises at 1900 ns and the next T1 starts at 2000 ns; the width is
+still 640 ns (scenario 4d). `pWR*` is not started while RDY or XRDY is low and never
+drops once it has fallen; the cycle length is unchanged. The strobe is not
+asserted *during* the earlier wait states, which differs from the wording of IEEE 696
+section 2.7.5.2 ("held true during any inserted wait states"): see
+`docs/timing-sources.md` section 5.4.
+
+Back-to-back CP-A margin (hold minus CP-A delay `pWR*` to `MWRT`, simulated with
+`CPA_MODE=CORNER` / `CORNER_LS` at `MIN` / `TYP` / `MAX`). `pWR*` rises at the same time
+as before, so the numbers are identical before and after the `pWR*` change; only the
+rising edge of `MWRT` moves about 250 ns earlier (the `MWRT` pulse is about 640 ns wide):
 
 | CP-A variant | min / typ / max delay | hold margin at 110 ns | at 60 ns (old) |
 |---|---|---|---|
@@ -110,12 +140,6 @@ them gating. They show real design margins, not simulator errors:
 2. `CPA_MODE=CORNER` at `SETUP_WC` (`CORNER_LS` behaves the same when run by hand): with a 12 ns CP-A the external
    `PHANTOM*` model asserts `PHANTOM*` only with the strobe and the client RAM is
    overwritten (scenario 7). Not related to the write hold.
-3. **`pWR*` pulse width against tWR (450 ns)**: `pWR*` is low for 500 ns minus
-   `HOLD_NS` = **390 ns**. tWR (0.9 tCY) plus tWRASD (0.2 tCY) is 1.1 tCY, more than one
-   T state, so both cannot be met while `pWR*` only starts in T3 (it already was 440 ns
-   at 60 ns hold, unmeasured). The client RAM works with it; the run
-   `TIMING TYP pWR* width vs IEEE 696 tWR 450 ns` reports it. Fixing it needs `pWR*`
-   to start in the second half of T2, a design change that is not made here.
 
 ## SIO-2 serial personality and boot ROM (`tb/tb_s100_sio2.vhdl`)
 
