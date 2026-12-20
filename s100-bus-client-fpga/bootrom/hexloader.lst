@@ -1,0 +1,155 @@
+                        ; hexloader.asm - Intel hex boot loader for the boot ROM personality (phase 1).
+                        ;
+                        ; Runs from the PHANTOM* overlay at 0000h..00FFh after RESET*/POC*. It talks to the
+                        ; SIO-2 style USART (8251-like) of personality_sio2 at ports SIO_DATA/SIO_CTL,
+                        ; writes the data records of an Intel hex stream to RAM and then starts the program.
+                        ;
+                        ; Protocol (all characters are ASCII, hex digits must be UPPER case):
+                        ;   loader  -> host : '>' once after start (ready)
+                        ;   host    -> loader: Intel hex lines; anything before ':' (CR, LF, ...) is skipped
+                        ;   loader  -> host : '.' after every good data record
+                        ;                     'C' checksum error   'A' address below 0100h (that is the ROM
+                        ;                     overlay)   'T' unsupported record type (only 00 and 01)
+                        ;                     after an error the loader waits for the next ':'
+                        ;   EOF record (01) : its address field is the start address. 0000h means "do not
+                        ;                     start" (loader answers 'K' and waits for the next file).
+                        ;                     Otherwise a 5 byte trampoline is built in RAM at TRAMP:
+                        ;                     OUT ROM_OFF / JMP start. The trampoline switches the overlay off
+                        ;                     (the next instruction fetch must come from RAM) and jumps.
+                        ;
+                        ; Registers: B = bytes left in record, C = running checksum, D = record type,
+                        ;            E = scratch, HL = RAM pointer (and start address at the EOF record).
+                        ; Instruction subset: see asm8080.py (same subset as the simulation 8080 model).
+                        ; Limits: no range check of the data against the stack (STACK) or TRAMP area; the
+                        ; checksum byte of the EOF record is checked, extended addressing records are not.
+                        
+0002                    SIO_DATA  EQU 02h        ; USART data port      (UNVERIFIED SIO-2 default)
+0003                    SIO_CTL   EQU 03h        ; USART control/status (UNVERIFIED SIO-2 default)
+00FD                    ROM_OFF   EQU 0FDh       ; OUT here ends the boot overlay (generic of personality_bootrom)
+FFE0                    STACK     EQU 0FFE0h
+FFF0                    TRAMP     EQU 0FFF0h
+004E                    MODE      EQU 4Eh        ; 8251 mode: 8 data bits, no parity, 1 stop bit, clock x16
+0037                    CMD       EQU 37h        ; 8251 command: TxEN, DTR, RxE, error reset, RTS
+                        
+0000                              ORG 0000h
+0000  31 E0 FF          start:    LXI  SP,STACK
+0003  AF                          XRA  A                 ; 3 x 00h then 40h: reset the USART from any state
+0004  D3 03                       OUT  SIO_CTL
+0006  D3 03                       OUT  SIO_CTL
+0008  D3 03                       OUT  SIO_CTL
+000A  3E 40                       MVI  A,40h
+000C  D3 03                       OUT  SIO_CTL
+000E  3E 4E                       MVI  A,MODE
+0010  D3 03                       OUT  SIO_CTL
+0012  3E 37                       MVI  A,CMD
+0014  D3 03                       OUT  SIO_CTL
+0016  3E 3E                       MVI  A,'>'
+0018  CD A3 00                    CALL putc
+                        
+001B  CD 99 00          next:     CALL getc
+001E  FE 3A                       CPI  ':'
+0020  C2 1B 00                    JNZ  next
+0023  0E 00                       MVI  C,0
+0025  CD BE 00                    CALL gethex            ; byte count
+0028  47                          MOV  B,A
+0029  CD BE 00                    CALL gethex            ; address high
+002C  67                          MOV  H,A
+002D  CD BE 00                    CALL gethex            ; address low
+0030  6F                          MOV  L,A
+0031  CD BE 00                    CALL gethex            ; record type
+0034  57                          MOV  D,A
+0035  B7                          ORA  A
+0036  C2 5C 00                    JNZ  notdata
+                        
+0039  7C                          MOV  A,H               ; data record: refuse the ROM overlay area
+003A  B7                          ORA  A
+003B  CA 91 00                    JZ   erra
+003E  78                          MOV  A,B
+003F  B7                          ORA  A
+0040  CA 4C 00                    JZ   chk
+0043  CD BE 00          dloop:    CALL gethex
+0046  77                          MOV  M,A
+0047  23                          INX  H
+0048  05                          DCR  B
+0049  C2 43 00                    JNZ  dloop
+004C  CD BE 00          chk:      CALL gethex            ; checksum byte, the sum of the record must be 0
+004F  79                          MOV  A,C
+0050  B7                          ORA  A
+0051  C2 87 00                    JNZ  errc
+0054  3E 2E                       MVI  A,'.'
+0056  CD A3 00                    CALL putc
+0059  C3 1B 00                    JMP  next
+                        
+005C  7A                notdata:  MOV  A,D
+005D  FE 01                       CPI  01h
+005F  C2 8C 00                    JNZ  errt
+0062  CD BE 00                    CALL gethex            ; EOF checksum
+0065  79                          MOV  A,C
+0066  B7                          ORA  A
+0067  C2 87 00                    JNZ  errc
+006A  7C                          MOV  A,H
+006B  B5                          ORA  L
+006C  CA 82 00                    JZ   eofk
+006F  EB                          XCHG                   ; DE = start address
+0070  21 F0 FF                    LXI  H,TRAMP
+0073  36 D3                       MVI  M,0D3h            ; OUT ROM_OFF
+0075  23                          INX  H
+0076  36 FD                       MVI  M,ROM_OFF
+0078  23                          INX  H
+0079  36 C3                       MVI  M,0C3h            ; JMP start
+007B  23                          INX  H
+007C  73                          MOV  M,E
+007D  23                          INX  H
+007E  72                          MOV  M,D
+007F  C3 F0 FF                    JMP  TRAMP
+                        
+0082  3E 4B             eofk:     MVI  A,'K'
+0084  C3 93 00                    JMP  err
+0087  3E 43             errc:     MVI  A,'C'
+0089  C3 93 00                    JMP  err
+008C  3E 54             errt:     MVI  A,'T'
+008E  C3 93 00                    JMP  err
+0091  3E 41             erra:     MVI  A,'A'
+0093  CD A3 00          err:      CALL putc
+0096  C3 1B 00                    JMP  next
+                        
+                        ; A = next character from the USART (waits for RxRDY, status bit 1)
+0099  DB 03             getc:     IN   SIO_CTL
+009B  E6 02                       ANI  02h
+009D  CA 99 00                    JZ   getc
+00A0  DB 02                       IN   SIO_DATA
+00A2  C9                          RET
+                        
+                        ; send A (waits for TxRDY, status bit 0); destroys E
+00A3  5F                putc:     MOV  E,A
+00A4  DB 03             putw:     IN   SIO_CTL
+00A6  E6 01                       ANI  01h
+00A8  CA A4 00                    JZ   putw
+00AB  7B                          MOV  A,E
+00AC  D3 02                       OUT  SIO_DATA
+00AE  C9                          RET
+                        
+                        ; one hex digit -> A = 0..15 (UPPER case only, other characters give garbage that
+                        ; the record checksum catches)
+00AF  CD 99 00          gethexd:  CALL getc
+00B2  D6 30                       SUI  '0'
+00B4  FE 0A                       CPI  0Ah
+00B6  DA BB 00                    JC   gh1
+00B9  D6 07                       SUI  07h
+00BB  E6 0F             gh1:      ANI  0Fh
+00BD  C9                          RET
+                        
+                        ; two hex digits -> A = byte, added to the record checksum in C; destroys E
+00BE  CD AF 00          gethex:   CALL gethexd
+00C1  87                          ADD  A
+00C2  87                          ADD  A
+00C3  87                          ADD  A
+00C4  87                          ADD  A
+00C5  5F                          MOV  E,A
+00C6  CD AF 00                    CALL gethexd
+00C9  B3                          ORA  E
+00CA  5F                          MOV  E,A
+00CB  81                          ADD  C
+00CC  4F                          MOV  C,A
+00CD  7B                          MOV  A,E
+00CE  C9                          RET
