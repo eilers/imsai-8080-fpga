@@ -27,7 +27,8 @@
 --       after the rising edge of pWR*
 --       (IEEE 696-1983 tWRASD = 0.2 tCY = 100 ns minimum) and still
 --       outlast the MWRT pulse that the CP-A forms from pWR*
---       (34..65 ns later). Without wait state pWR* is 630 ns wide, with
+--       (38..58 ns later on the fitted CP-A, U25 = 74LS00). Without wait
+--       state pWR* is 630 ns wide, with
 --       n wait states 630 + n * 500 ns (IEEE 696 tWR = 0.9 tCY = 450 ns
 --       minimum);
 --       read: data sampled at the falling PHI edge; pDBIN ends RD_HOLD_NS
@@ -103,8 +104,10 @@ architecture rtl of s100_master is
   -- pWR* is released so that address, status and data, which change one clk
   -- cycle after the rising PHI edge, stay valid for HOLD_NS after pWR* rises.
   --   * IEEE 696-1983 Table 8 tWRASD = 0.2 tCY = 100 ns minimum, every write.
-  --   * CP-A: MWRT ends 12..65 ns after pWR* (calculated, SN7400 + N8T97);
-  --     the memory needs address and data a little after MWRT.
+  --   * CP-A: the fitted front panel has U25 = 74LS00. MWRT ends 12..58 ns
+  --     after pWR* (calculated, SN74LS00 + N8T97). The repository schematic
+  --     names a 7400, whose calculated maximum is 65 ns. The memory needs
+  --     address and data a little after MWRT.
   --   * 120 ns = 100 ns + two clk cycles (10 ns at 100 MHz): the hold is
   --     quantized to whole clk cycles, and in the HOLD_WC corner the strobe
   --     path is up to 10.4 ns later than the address/data path, so 110 ns

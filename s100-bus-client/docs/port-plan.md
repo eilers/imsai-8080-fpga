@@ -338,7 +338,7 @@ Status as of 21 December 2026. The hardware checks that are still open are steps
 
 4. **Hold time.** Closed. The cycle generator keeps address, status, and data for 100 ns after T3 (`C_HOLD`). `pWR*` rises 30 ns before the end of T3, so the hold after `pWR*` is about 130 ns. The controller then keeps the drivers for another 100 ns (`C_STROBE_HOLD`), including on reset.
 
-5. **Vivado encoding.** Still open. The timing runs report slack and the pad paths. They do not record `fsm_encoding`.
+5. **Vivado encoding.** Read from the synthesis log. A Vivado 2022.2 synthesis-only client run on commit `53efd41`, with `ENABLE_SIO2=true`, `ADP_FORCE_ENABLE=true`, and `DMA_CTRL_EN=true`, exited 0. `client_vivado.log` records these FSM (Finite State Machine) encodings: `own_reg` in `s100_client_bus_control` one-hot, `state_reg` in `s100_client_dma_cycle` one-hot, `ui_state_reg` in `s100_client_main` one-hot, `rx_state_reg` and `tx_state_reg` in `usart8251` sequential, and `gen_dma_ctrl.dma_sm_reg` in `s100_client_main` sequential. `prof` is requested as `one_hot` in the VHDL (VHSIC Hardware Description Language; VHSIC = Very High Speed Integrated Circuit) source, but Vivado did not infer or encode `prof` as an FSM, so that attribute is unconfirmed.
 
 6. **Output buffer of the FPGA.** Partly closed. `SLEW FAST` and `DRIVE 12` are set on `f_psync_o`, `f_pdbin_o`, `f_pwr_n_o`, `ls_di_tx_oe_n`, and `ls_ctl_tx_oe_n`. The other translator enables and the address and data pads still use the Vivado default. Crosstalk at the translators is a hardware check.
 
@@ -357,14 +357,16 @@ I read “TP-A Rev 4” as the IMSAI front panel CP-A Rev 4 (control panel; in t
    are no nets for this. It sees only levels on pSYNC, pDBIN, pWR*, sOUT, sINP, DO5,
    PHI2, POC*, and addresses A8 to A15.
 2. **The CP-A generates MWRT (Memory Write) itself.** From the
-   netlist: gate U25 (7400) forms `WR_OR_DEP = pWR* active OR DEPOSIT` and
-   `MWRT = WR_OR_DEP AND NOT sOUT`. Driver U24 (8T97) has its enable
-   permanently at ground. The chain has four stages. Consequences:
+   netlist: gate U25 forms `WR_OR_DEP = pWR* active OR DEPOSIT` and
+   `MWRT = WR_OR_DEP AND NOT sOUT`. The repository schematic names U25 as a 7400.
+   The fitted CP-A has U25 marked 74LS00, read on 21 December 2026. Driver U24
+   (8T97) has its enable permanently at ground. The chain has four stages. Consequences:
    - Every low pulse on pWR*, including a glitch during a bus change, writes to
      memory as long as sOUT is low.
-   - MWRT ends after the propagation delay of those four stages. With U25 = 7400
-     the datasheet maximum at 25 °C is 65 ns (`sim/docs/timing-sources.md`,
-     section 5.2). The hold time of address and data after pWR* must cover this
+   - MWRT ends after the propagation delay of those four stages. With the fitted
+     U25 = 74LS00 and U24 = N8T97, the datasheet maximum at 25 °C is 58 ns
+     (`sim/docs/timing-sources.md`, section 5.2, variant B). The schematic 7400
+     case is 65 ns. The hold time of address and data after pWR* must cover this
      delay plus the hold time of the memory card.
 3. The STOP switch waits for pSYNC high and DO5 high (instruction-fetch cycle) and then
    pulls XRDY low. DO5 is bit M1 in the 8080 status word.
@@ -400,10 +402,10 @@ A. **The client does not drive MWRT, including during DMA.** On this IMSAI the
    driven: pHLDA, pin 25, and pins 20, 21, 53, 70, 71.
 
 B. **Write in DMA:** The card drives pWR* and holds sOUT low. The
-   memory-write pulse is formed by the CP-A. Assume `U25` = 7400. The hold-critical
-   delay from `pWR*` rising to MWRT falling is at most 65 ns at 25 °C. The client
-   hold of about 130 ns after `pWR*` covers that delay. The 100 ns IEEE minimum
-   remains the lower bound.
+   memory-write pulse is formed by the CP-A. The fitted CP-A has `U25` = 74LS00.
+   The hold-critical delay from `pWR*` rising to MWRT falling is at most 58 ns
+   at 25 °C, with `U24` = N8T97. The client hold of about 130 ns after `pWR*`
+   covers that delay. The 100 ns IEEE minimum remains the lower bound.
 
 C. **Status word:** In the DMA cycle the card places the same 8080 status word
    on DO0 to DO7 during pSYNC as the master (table in MANUAL.md). Bit DO5 (M1) remains
@@ -480,11 +482,13 @@ all detected. Re-run on 21 December 2026: all three grant delays printed
 Not demonstrated on hardware:
 - The gap from D on the installed master (commissioning step 6).
 - Status lamps and status pins during DMA (commissioning step 5).
-- `fsm_encoding` in the Vivado synthesis report.
+
+The Vivado synthesis log of commit `53efd41` records the FSM encodings named in finding 5. `prof` was not inferred as an FSM, so its `one_hot` attribute is unconfirmed.
 
 The Vivado run of 21 December 2026 measured the pad paths named in finding 2.
-The CP-A delay used for the hold time is the 7400 maximum of 65 ns from
-`sim/docs/timing-sources.md`, not a measurement on the fitted panel.
+The CP-A delay used for the hold time is the 74LS00 maximum of 58 ns from
+`sim/docs/timing-sources.md`, not a measurement on the fitted panel. U25 on that
+panel is marked 74LS00.
 
 Abbreviations: A/S/DO = address, status, and data output (Data Out); DMA = Direct Memory
 Access (memory access without the processor); NAND = AND gate with inverted output;
@@ -497,8 +501,9 @@ Vivado; STOP, RUN = switches on the CP-A; XRDY = wait signal of the front panel 
    (M1 = 0) and remains (C).
 2. Hardware, not yet run: commissioning steps 5 and 6 (status lines during DMA,
    and the oscilloscope measurement of the take-over gap).
-3. Done for the plan: hold time uses `U25` = 7400, maximum 65 ns. Confirm the
-   marking on the fitted CP-A during commissioning.
+3. Done: the fitted CP-A has `U25` marked 74LS00. The hold time uses that part,
+   maximum 58 ns at 25 °C with `U24` = N8T97. The delay itself is still a
+   datasheet calculation, not a measurement.
 4. The expansion connector now has only 16 instead of 21 pins (section 4).
 5. Done: the master accepts HOLD* in HALT. See 8.4 F.
 

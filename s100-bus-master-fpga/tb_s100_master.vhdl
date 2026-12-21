@@ -18,7 +18,7 @@
 -- Write hold: after every rising edge of pWR*, address, status and data
 -- must stay unchanged (and the bus must not be handed over) for at least
 -- 100 ns (IEEE 696-1983 tWRASD = 0.2 tCY); the CP-A front panel ends MWRT
--- 12..65 ns after pWR*.
+-- 12..58 ns after pWR* on the fitted CP-A (U25 = 74LS00).
 -- Read hold: after every falling edge of pDBIN, address and status must stay
 -- unchanged (and the bus must not be handed over) for at least 50 ns
 -- (IEEE 696-1983 Table 8 tDBAS), also between back-to-back reads with
@@ -68,7 +68,7 @@ architecture sim of tb_s100_master is
   signal pwr_falls : natural := 0;
   signal pwr_rises : natural := 0;
 
-  constant T_PWR_HOLD     : time := 100 ns;   -- IEEE 696-1983 tWRASD = 0.2 tCY (Table 8); CP-A MWRT ends 12..65 ns after pWR*
+  constant T_PWR_HOLD     : time := 100 ns;   -- IEEE 696-1983 tWRASD = 0.2 tCY (Table 8); fitted CP-A MWRT ends 12..58 ns after pWR*
   constant T_DBAS         : time := 50 ns;    -- IEEE 696-1983 tDBAS (Table 8): address and status hold after pDBIN falls
   constant T_PWR_WIDTH    : time := 450 ns;   -- IEEE 696-1983 tWR = 0.9 tCY (Table 8)
   constant T_DWR          : time := 50 ns;    -- IEEE 696-1983 tDWR = 0.1 tCY (Table 8)
@@ -134,7 +134,7 @@ begin
             bus_out.bus_enable, bus_out.do_enable for T_PWR_HOLD;
     assert now - t_rise >= T_PWR_HOLD
       report "address/data/bus changed only " & time'image(now - t_rise) &
-             " after pWR* rose (IEEE 696 tWRASD; CP-A MWRT ends 12..65 ns after pWR*)" severity failure;
+             " after pWR* rose (IEEE 696 tWRASD; fitted CP-A MWRT ends 12..58 ns after pWR*)" severity failure;
     pwr_hold_checks <= pwr_hold_checks + 1;
   end process;
 

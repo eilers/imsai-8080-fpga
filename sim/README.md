@@ -113,7 +113,7 @@ cycles). Timeline of a write without wait state (ns after the start of T1, no bo
 | 750 | T2 | `phi` falls, RDY/XRDY sampled | | |
 | **760** | T2 | **`pWR*` low** (tDWR: DO stable 230 ns, minimum 50) | 1010 (T3) | **760 (T2)** |
 | 1390 | T3 | `pWR*` high | 1400 | 1390 |
-| 1402 ... 1455 | T3 | `MWRT` low (CP-A 12 ... 65 ns after `pWR*` high) | same | same |
+| 1402 ... 1448 | T3 | `MWRT` low (CP-A 12 ... 58 ns after `pWR*` high, fitted `U25` = 74LS00) | same | same |
 | 1510 | next T1 | address, status and DO change (120 ns hold) | same | same |
 
 Without wait state `pWR*` is **630 ns** wide, 180 ns above tWR (450 ns); the

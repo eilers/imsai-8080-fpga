@@ -198,10 +198,10 @@ the leading edge of `MWRT` that depends on it change:
 | 530 | T2 | `DO` changes from the status word to the write data (20 ns after `pSYNC` low) | `tDWR` reference | `tDWR` reference |
 | 750 | T2 | $\phi$ falls, `RDY`/`XRDY` are sampled | | |
 | **760** | T2 | **`pWR*` low** (second half of T2; `DO` stable for 230 ns, `tDWR` min 50) | 1010 (T3) | **760 (T2)** |
-| ≈ 796 (typ.), ≤ 831 (max) | T2 | `MWRT` high (CP-A, rising edge 36 / 71 ns) | ≈ 1046 … 1081 | ≈ 796 … 831 |
+| ≈ 795 (typ.), ≤ 817 (max) | T2 | `MWRT` high (CP-A, rising edge 35 / 57 ns, fitted `U25` = 74LS00) | ≈ 1045 … 1067 | ≈ 795 … 817 |
 | 1000 | T3 begins | $\phi$ rises | | |
 | **1390** | T3 | **`pWR*` high** (hold 120 ns until the change at 1510 ns) | 1400 | 1390 |
-| 1402 … 1455 | T3 | `MWRT` low, CP-A chain 12 … 65 ns after `pWR*` high (7400 variant) | same | same |
+| 1402 … 1448 | T3 | `MWRT` low, CP-A chain 12 … 58 ns after `pWR*` high (fitted `U25` = 74LS00) | same | same |
 | 1500 | next T1 | $\phi$ rises; `pHLDA` rises here if `HOLD*` is pending | | |
 | **1510** | next T1 | Address, status, and `DO` change (hold after `pWR*` high = **120 ns**), `pSYNC` high | | |
 
@@ -382,8 +382,10 @@ pin 5. Because `sOUT` is already stable in T1 (at least 500 ns before `pWR*` in 
   `imsai_cp-a.kicad_sch` use **`SN7400N`** (variant A). Parastream, however,
   lists **ECO 24-0001** as active on the product page, according to which currently
   delivered boards/kits may be fitted with **`SN74LS00N`** instead of `7400`
-  (variant B). Which assembly is actually fitted on the CP-A-R that Stefan ordered
-  is to be clarified by visual inspection and measurement on the hardware.
+  (variant B). On 21 December 2026 the fitted CP-A was inspected: `U25` is marked
+  74LS00. The hold-time calculation for this machine therefore uses variant B,
+  maximum 58 ns at 25 °C. The repository schematic still names `U25` as `SN7400N`.
+  `U24` was not re-read in that inspection; the calculation keeps `U24` = N8T97.
 - **Not documented in the datasheet (assumption):** Neither `SN7400` nor `SN74LS00` specifies
   a minimum propagation delay. For min, **3 ns per
   NAND stage** is assumed conservatively ($3 \times 3 + 3 = 12\text{ ns}$).
@@ -490,7 +492,7 @@ Timeline from the start of T1 (ns), master FPGA output, without board delay:
 | `DO` and `pSYNC` low | 510 | 510 | 510 |
 | `pWR*` low | 760 | 1260 | **760** |
 | `pWR*` high | 1390 | 1900 | 1890 |
-| `MWRT` low (CP-A, 12 … 65 ns after `pWR*` high) | 1402 … 1455 | 1912 … 1965 | 1902 … 1955 |
+| `MWRT` low (CP-A, 12 … 58 ns after `pWR*` high, fitted `U25` = 74LS00) | 1402 … 1448 | 1912 … 1958 | 1902 … 1948 |
 | next T1, address/`DO` change | 1500 / 1510 | 2000 / 2010 | 2000 / 2010 |
 | Width of `pWR*` | 630 | 640 | **1130** |
 
