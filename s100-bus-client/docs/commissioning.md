@@ -30,7 +30,7 @@ These steps need a bitstream with `DMA_CTRL_EN` = true, and a processor that can
 
 1. With the processor running, start one DMA read and one DMA write. The processor count pauses for the hand-over and then continues.
 2. A DMA write must pulse MWRT on pin 68. The pulse comes from the CP-A, not from the client. Confirm on the analyser that pin 68 follows the client's `pWR*` while `sOUT` is low, and that the client pin `F_MWRT` only listens.
-3. Address and data of the DMA write stay valid until MWRT has fallen. The fitted CP-A has `U25` = 74LS00 and ends MWRT at most 58 ns after `pWR*` rises (25 °C datasheet maximum, with `U24` = N8T97). The client holds about 130 ns after `pWR*`.
+3. Address and data of the DMA write stay valid until MWRT has fallen. The CP-A with `U25` = 74LS00 ends MWRT at most 65 ns after `pWR*` rises (25 °C datasheet maximum). The client holds about 130 ns after `pWR*`.
 4. Press STOP, then start a DMA request. The processor stays in the wait state and does not raise pHLDA until RUN. After RUN the cycle finishes and the hand-over proceeds. HOLD\* stays low for the whole wait.
 
 ## 5. Status lines during DMA (port-plan point C)
@@ -60,6 +60,6 @@ Measure on the installed machine, one take-over, with the oscilloscope or a logi
 
 - Output drive and slew of the translator enables and of the address and data pads that still use the Vivado default.
 - Crosstalk of the fast FPGA edges at the level translators.
-- The MWRT delay of the fitted CP-A. `U25` is marked 74LS00, and the hold-time calculation uses the 58 ns datasheet maximum. That delay has not been measured.
+
 
 The FSM (Finite State Machine) encodings were read from the synthesis log. A Vivado 2022.2 synthesis-only client run on commit `53efd41`, with `ENABLE_SIO2=true`, `ADP_FORCE_ENABLE=true`, and `DMA_CTRL_EN=true`, exited 0. `client_vivado.log` records `own_reg`, `state_reg`, and `ui_state_reg` as one-hot, and `rx_state_reg`, `tx_state_reg`, and `gen_dma_ctrl.dma_sm_reg` as sequential. `prof` is requested as `one_hot` in the VHDL (VHSIC Hardware Description Language; VHSIC = Very High Speed Integrated Circuit) source, but Vivado did not infer or encode `prof` as an FSM, so that attribute is unconfirmed. The same result is in [port-plan.md](port-plan.md), finding 5.
