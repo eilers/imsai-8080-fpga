@@ -62,9 +62,11 @@ placeholder output equals the committed file.
 
 ## What to check on the first real run
 
-- `report_timing -unconstrained` and `-report_unconstrained` exist in your
-  version; the pad paths must then show `IBUF`/`OBUF` lines like the sample in `test/`.
-  If a port is covered by a `set_false_path` in the XDC, it may not appear at all.
+- Vivado 2022.2 `report_timing` has no `-unconstrained` switch. Unconstrained
+  paths are included by default. False-path I/O is collected with `-user_ignored`.
+  The pad paths must show `IBUF`/`OBUF` lines like the sample in `test/`.
+  If a port is covered by a `set_false_path` in the XDC, it may not appear in
+  the default report.
 - Tri-state pads (`f_d`, `f_a`, ...) appear as `OBUFT`/`IOBUF`. The parser counts
   every `OBUF*` cell, including the `T` to `O` enable delay, as an output buffer.
   Look at `--verbose` output before trusting the maximum.

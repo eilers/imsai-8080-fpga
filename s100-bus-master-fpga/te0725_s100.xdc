@@ -108,12 +108,8 @@ set_property -dict {PACKAGE_PIN D8 IOSTANDARD LVCMOS33 PULLUP true} [get_ports {
 ## The synchronizer flops of f_ssw_dsb_n. ASYNC_REG keeps the two flops together
 ## and stops synthesis from merging or moving them; it also makes report_cdc treat
 ## the chain as a proper synchronizer.
-foreach sig {ssw_sync} {
-    set cells [get_cells -quiet -hierarchical -filter "NAME =~ *${sig}_reg*"]
-    if {[llength $cells] > 0} {
-        set_property ASYNC_REG TRUE $cells
-    }
-}
+## Vivado 2022.2 XDC does not accept foreach.
+set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *ssw_sync_reg*]
 
 ## f_ssw_dsb_n -> f_d: the raw pin switches the FPGA data driver off when the front
 ## panel takes over the cable (main.vhdl, fpga_drive). Without a limit the delay
