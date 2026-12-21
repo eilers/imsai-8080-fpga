@@ -81,7 +81,8 @@ checker to report the fault.
 `tb_s100_system.vhdl` and `tb_s100_sio2.vhdl` count strong drivers on every
 push-pull S-100 line, event-driven. A second strong driver fails even when both
 sides drive the same level. After pHLDA falls, the master keeps its bus
-transmitters off for 60 ns so the client can release the control lines first. The board models also count drivers on the shared
+transmitters off for 60 ns so the client can release the control lines first.
+The board models also count drivers on the shared
 FPGA data and address nets, require OC FPGA pins to be only `0` or released,
 and require transmit enables to stay inside the ownership window, including
 client `F_D` receive/transmit exclusion.
@@ -93,6 +94,14 @@ must stay low, and address, data, strobes and J5 must stay undriven.
 `tb_harmful_neg.vhdl` is a negative test. `DI_SAME`, `ADDR_SAME`, `CTL_SAME`
 and `JP1_CPA` must each stop with `NEG: second strong driver`. A clean pass of
 those runs fails `run_cosim.sh`.
+
+`tb_safety_neg.vhdl` forces one illegal board condition per run.
+`OC_MASTER` and `OC_CLIENT` drive an open-collector FPGA pin to `1`.
+`WIN_MASTER` and `WIN_CLIENT` turn a transmit enable on outside its ownership
+window. `FD_MASTER` and `FD_CLIENT` put two strong drivers on an FPGA data net.
+`tb_s100_config.vhdl` generics `CFG_OE` and `CFG_PHI` turn a translator on and
+drive PHI high during the configuration window. Each of those runs must fail
+on the matching assert.
 
 ## Gating checks: IEEE 696 limits
 

@@ -135,7 +135,8 @@ nvc --std=2008 --work="$WORK_DIR" -a \
   sim/tb/tb_s100_system.vhdl \
   sim/tb/tb_s100_sio2.vhdl \
   sim/tb/tb_s100_config.vhdl \
-  sim/tb/tb_harmful_neg.vhdl
+  sim/tb/tb_harmful_neg.vhdl \
+  sim/tb/tb_safety_neg.vhdl
 
 echo "[3/3] Running co-simulation..."
 
@@ -168,6 +169,37 @@ for fault in DI_SAME ADDR_SAME CTL_SAME JP1_CPA; do
   fi
   rm -f "$NEG_LOG"
 done
+
+# Each safety assert must fail on its injected fault. NEEDLE is the message
+# the assert prints. A run that exits 0, or fails for another reason, is blind.
+run_safety_neg() {
+  local fault="$1" needle="$2" top="$3"
+  local log rc
+  log="$(mktemp -t cosim_safety.XXXXXX)"
+  nvc --std=2008 --work="$WORK_DIR" -e -gFAULT="$fault" "$top" >/dev/null
+  set +e
+  nvc --std=2008 --work="$WORK_DIR" -r --exit-severity=error "$top" >"$log" 2>&1
+  rc=$?
+  set -e
+  if [[ $rc -ne 0 ]] && grep -q "$needle" "$log"; then
+    echo ">>> NEG $fault: FAIL as required"
+  else
+    echo ">>> NEG $fault: assert did not fail"
+    cat "$log"
+    rm -f "$log"
+    exit 1
+  fi
+  rm -f "$log"
+}
+
+run_safety_neg OC_MASTER "master open-collector FPGA pin is not 0 or released" tb_safety_neg
+run_safety_neg OC_CLIENT "client open-collector FPGA pin is not 0 or released" tb_safety_neg
+run_safety_neg WIN_MASTER "master bus transmit enable is on outside the ownership window" tb_safety_neg
+run_safety_neg WIN_CLIENT "client control transmit enable is on while pHLDA is low" tb_safety_neg
+run_safety_neg FD_MASTER "master F_D" tb_safety_neg
+run_safety_neg FD_CLIENT "client F_D" tb_safety_neg
+run_safety_neg CFG_OE "CONFIG: a board is driving the address bus" tb_s100_config
+run_safety_neg CFG_PHI "CONFIG: PHI is not low" tb_s100_config
 OVERALL_RC=0
 FAILED_RUNS=()
 FINDING_RUNS=()

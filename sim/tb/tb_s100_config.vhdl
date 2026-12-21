@@ -13,6 +13,11 @@ use std.env.all;
 use work.s100_own_pkg.all;
 
 entity tb_s100_config is
+  generic (
+    -- Empty runs the legal configuration window. CFG_OE forces a master
+    -- translator on. CFG_PHI drives PHI high. Both must fail the checks.
+    FAULT : string := ""
+  );
 end entity tb_s100_config;
 
 architecture sim of tb_s100_config is
@@ -91,6 +96,20 @@ begin
       reset_n => reset_n, slave_clr_n => slave_clr_n, poc_n => poc_n, phantom_n => phantom_n,
       exp => exp, bus_drv => c_drv
     );
+
+  inject : process
+  begin
+    wait for 1 us;
+    if FAULT = "CFG_OE" then
+      -- Strong '0' overrides the weak pull-up and turns the address translator on.
+      <<signal u_master.ls_bus_oe_n : std_logic>> <= force '0';
+    elsif FAULT = "CFG_PHI" then
+      phi <= force '1';
+    elsif FAULT /= "" then
+      assert false report "unknown FAULT" severity failure;
+    end if;
+    wait;
+  end process;
 
   check : process
   begin
