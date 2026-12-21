@@ -39,7 +39,8 @@ entity tb_s100_system is
     CLIENT_PHASE_PS : natural := 0;
     CLIENT_PPM      : integer := 0;
     -- Empty is the legal run. CTL_LATE drives pSYNC again after the give-back
-    -- window and must fail the driver-count monitor.
+    -- window and must fail the driver-count monitor. The runner sets
+    -- SIM_STAGE to the stage requested for that invocation.
     FAULT           : string := ""
   );
 end entity tb_s100_system;

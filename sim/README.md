@@ -109,7 +109,8 @@ on the matching assert.
 
 `CTL_LATE` waits until a DMA (direct memory access) give-back has finished and 300 ns have passed, so
 the 200 ns `tOV` window has closed, then drives `pSYNC` at the same level the
-master is driving. That run must stop with `second strong driver on pSYNC`.
+master is driving. That run uses the stage requested on `run_cosim.sh`
+(`BEHAV`, `STRUCT`, or `TIMING`) and must stop with `second strong driver on pSYNC`.
 
 ## Gating checks: IEEE 696 limits
 
