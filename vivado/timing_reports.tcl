@@ -30,6 +30,7 @@
 ##   <which>_io.rpt                 report_io (pin, IOSTANDARD, pull type, drive, slew per port)
 ##   <which>_methodology.rpt        report_methodology
 ##   <which>_post_route.dcp         checkpoint
+##   <which>.bit                    bitstream after route
 ##   with --timesim:  <which>_timesim.vhd, <which>_slow.sdf, <which>_fast.sdf
 ##
 ## Part: XC7A15T-1CSG324C on the Trenz TE0725 module.
@@ -122,8 +123,59 @@ read_xdc [file join $dir $xdc]
 
 ## ---------------------------------------------------------------- synthesis
 synth_design -top $top -part $part {*}$generic_args
+## Pack live strobe registers into the IOB so clock-pin to pad can meet 9 ns.
+## Skip constant pads: IOB TRUE on those raises Place 30-722.
+if {$which eq "client"} {
+    foreach p {f_psync_o f_pdbin_o f_pwr_n_o} {
+        set obufs [get_cells -quiet -of_objects [get_nets -of_objects [get_ports $p]] -filter {REF_NAME =~ OBUF*}]
+        if {[llength $obufs] == 0} {
+            continue
+        }
+        set inet [get_nets -quiet -of_objects [get_pins -quiet [lindex $obufs 0]/I]]
+        if {$inet eq ""} {
+            continue
+        }
+        set ntype [get_property TYPE $inet]
+        if {$ntype eq "GROUND" || $ntype eq "POWER"} {
+            puts "timing_reports.tcl: $p is constant, IOB packing skipped"
+            continue
+        }
+        set_property IOB TRUE [get_ports $p]
+        puts "timing_reports.tcl: IOB TRUE on $p"
+    }
+}
 write_checkpoint -force ${prefix}_post_synth.dcp
 report_utilization -file ${prefix}_utilization_synth.rpt
+## FSM encoding is printed by synthesis, not by the timing reports. Copy those
+## lines out of vivado.log when the log is beside the run.
+set fsm_rpt ${prefix}_fsm_encoding.rpt
+set fsm_fd [open $fsm_rpt w]
+puts $fsm_fd "FSM encoding lines from the synthesis log."
+puts $fsm_fd "VHDL attribute fsm_encoding is a request. These lines are what synthesis chose."
+set fsm_log ""
+foreach cand [list vivado.log [file join $outdir vivado.log] [file join [pwd] vivado.log]] {
+    if {[file exists $cand]} {
+        set fsm_log $cand
+        break
+    }
+}
+if {$fsm_log eq ""} {
+    puts $fsm_fd "vivado.log was not found. The encoding was not read."
+} else {
+    set log_fd [open $fsm_log r]
+    set fsm_hits 0
+    while {[gets $log_fd line] >= 0} {
+        if {[string match -nocase "*FSM*" $line] || [string match -nocase "*fsm_encoding*" $line]} {
+            puts $fsm_fd $line
+            incr fsm_hits
+        }
+    }
+    close $log_fd
+    puts $fsm_fd "lines matched: $fsm_hits"
+    puts $fsm_fd "log: $fsm_log"
+}
+close $fsm_fd
+puts "timing_reports.tcl: wrote $fsm_rpt"
 ## Optional reports: a failure to run one of them is printed, not fatal.
 proc try_report {label script} {
     if {[catch {uplevel 1 $script} msg]} {
@@ -157,17 +209,24 @@ try_report methodology {report_methodology -file ${prefix}_methodology.rpt}
 
 ## Paths with a pad buffer at the start or the end. min_max prints every path
 ## twice: "Max at Slow Process Corner" and "Min at Fast Process Corner". The
-## parser takes the IBUF/OBUF cell delays from these blocks. -unconstrained
-## lists paths that the XDC does not constrain; without it a port that has no
-## set_input_delay/set_output_delay would not appear at all.
+## parser takes the IBUF/OBUF cell delays from these blocks. Vivado 2022.2
+## report_timing has no -unconstrained switch: unconstrained paths are included
+## by default, and -no_report_unconstrained hides them. False-path I/O is
+## reported separately with -user_ignored so the pad buffers still appear.
 set rpt ${prefix}_timing_paths.rpt
 file delete -force $rpt
 report_timing -from [all_inputs]    -to [all_registers] -delay_type min_max \
-    -max_paths 200 -unique_pins -unconstrained -append -file $rpt
+    -max_paths 200 -unique_pins -append -file $rpt
 report_timing -from [all_registers] -to [all_outputs]   -delay_type min_max \
-    -max_paths 200 -unique_pins -unconstrained -append -file $rpt
+    -max_paths 200 -unique_pins -append -file $rpt
+report_timing -from [all_inputs]    -to [all_registers] -delay_type min_max \
+    -max_paths 200 -unique_pins -user_ignored -append -file $rpt
+report_timing -from [all_registers] -to [all_outputs]   -delay_type min_max \
+    -max_paths 200 -unique_pins -user_ignored -append -file $rpt
 report_timing -from [get_ports $p2p_from] -to [get_ports $p2p_to] \
     -delay_type min_max -max_paths 50 -unique_pins -append -file $rpt
+
+write_bitstream -force ${prefix}.bit
 
 ## ----------------------------------------------------- timing simulation
 if {$want_timesim} {

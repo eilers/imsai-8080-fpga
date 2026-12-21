@@ -133,7 +133,7 @@ def add_text(board, txt, x, y, size=0.9, thick=0.18, layer=None, just='left', ro
 
 def add_silk(board):
     add_text(board, 'S-100 J5 Serial Adapter (profile serial v1)', 45.0, 1.8, 1.2, 0.2, just='center')
-    add_text(board, 'Rev. 1   2026-12-20   3.3 V TTL, J1 = client J5', 45.0, 3.55, 0.8, 0.15, just='center')
+    add_text(board, 'Rev. 1   2026-12-21   RS-232 DB9, J1 = client J5', 45.0, 3.55, 0.8, 0.15, just='center')
     add_text(board, '1', 18.0, 11.0, 1.0, 0.18, just='center')
     names2 = ['GND', 'CTS#', 'VCC', 'TXD', 'RXD', 'DTR#']
     for i, n in enumerate(names2):
@@ -145,7 +145,7 @@ def add_silk(board):
     add_text(board, 'CH2 (DNP)', 3.0, 17.0, 0.8, 0.15, just='left')
     add_text(board, 'VCC_HOST', 82.2, 40.0, 0.9, 0.18, just='left')
     add_text(board, 'open=off', 82.2, 42.5, 0.8, 0.15, just='left')
-    add_text(board, 'RS-232 (DNP)', 18.0, 39.0, 0.8, 0.15, just='center')
+    add_text(board, 'RS-232 DB9', 18.0, 39.0, 0.8, 0.15, just='center')
     add_text(board, 'TX', 48.5, 23.5, 0.9, 0.18, just='right')
     add_text(board, 'RX', 48.5, 28.5, 0.9, 0.18, just='right')
     add_text(board, 'PWR', 48.5, 33.5, 0.9, 0.18, just='right')
@@ -192,9 +192,9 @@ def build():
     board.SetCopperLayerCount(2)
     tb = board.GetTitleBlock()
     tb.SetTitle('S-100 J5 Serial Adapter (profile serial v1)')
-    tb.SetDate('2026-12-20')
+    tb.SetDate('2026-12-21')
     tb.SetRevision('1')
-    tb.SetComment(0, 'Adapter for the J5 expansion header of the S-100 bus client; 3.3 V TTL, optional RS-232')
+    tb.SetComment(0, 'Adapter for the J5 expansion header of the S-100 bus client; RS-232 DB9, TTL receive links open')
     tb.SetComment(1, '90 x 60 mm, 2 layers, 1.6 mm; silk >= 0.15 mm stroke, text >= 0.8 mm')
 
     nets_by_name = {}

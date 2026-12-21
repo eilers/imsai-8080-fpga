@@ -1,219 +1,218 @@
-# IMSAI-Karten: Port-Belegung und Verhalten
+# IMSAI cards: port assignment and behaviour
 
-Quelle: `IMSAI 8080 Manual`, eingescannte PDF-Datei (Portable Document Format) mit 621 Seiten. Die Seitenangaben
-beziehen sich auf die PDF-Seitennummer. Der Text stammt aus einer optischen
-Zeichenerkennung (OCR). Die Bit-Tabellen der RAM 4A-4 wurden am Scan
-gegengeprüft (PDF-Seiten 198 und 199). Andere Textstellen können Erkennungsfehler
-enthalten.
+Source: `IMSAI 8080 Manual`, scanned PDF file (Portable Document Format) with 621 pages. The page references
+refer to the PDF page number. The text comes from optical
+character recognition (OCR). The bit tables of the RAM 4A-4 were cross-checked against the scan
+(PDF pages 198 and 199). Other text passages may contain recognition errors.
 
-Bit-Schreibweise: `D7 … D0` bezeichnet die Datenbits des Bytes, das per
-`OUT` bzw. `INP` übertragen wird. `D0` ist das niederwertigste Bit.
+Bit notation: `D7 … D0` denotes the data bits of the byte transferred by
+`OUT` or `INP`. `D0` is the least significant bit.
 
 ---
 
-## 1. IMSAI RAM 4A-4 (PDF-Seiten 181 bis 200)
+## 1. IMSAI RAM 4A-4 (PDF pages 181 to 200)
 
-### Funktion
+### Function
 
-- Bis zu 4 Blöcke zu je 1 KiB (Kibibyte, 1024 Byte) pro Karte, schreibgeschützt schaltbar.
-- Bis zu 16 Karten je Bus, jede Karte mit eigener Kartenadresse.
-- Jeder Block hat eine rote LED (Schutzzustand) und eine grüne LED (Zugriff).
+- Up to 4 blocks of 1 KiB each (kibibyte, 1024 bytes) per card, switchable to write-protect.
+- Up to 16 cards per bus, each card with its own card address.
+- Each block has a red LED (protect state) and a green LED (access).
 
-### Kartenadresse
+### Card address
 
-- Die Adressbits `A12` bis `A15` werden per Steckbrücken an der Stiftleiste
-  `C5` decodiert. Die Steckbrücken bestimmen, welche Polarität jedes Bit haben
-  muss (PDF-Seite 196 bis 197, Tabelle 1).
-- Beim Port `FEh` gilt dieselbe Kartenadressierung, nur auf den Datenbits
-  `D7` bis `D4` statt auf den Adressbits.
+- Address bits `A12` to `A15` are decoded by jumpers on pin header
+  `C5`. The jumpers determine which polarity each bit must have
+  (PDF pages 196 to 197, Table 1).
+- On port `FEh` the same card addressing applies, only on data bits
+  `D7` to `D4` instead of on the address bits.
 
-### Port `FEh`, OUT (Schutz setzen, freigeben, Interrupt löschen)
+### Port `FEh`, OUT (set protect, unprotect, clear interrupt)
 
-Datenbits (PDF-Seite 198, Tabelle 2):
+Data bits (PDF page 198, Table 2):
 
-| Datenbits | Bedeutung |
+| Data bits | Meaning |
 |-----------|-----------|
-| `D7` bis `D4` | Kartenadresse (entspricht `A15` bis `A12`) |
-| `D3` bis `D2` | Block innerhalb der Karte (entspricht `A11` bis `A10`) |
-| `D1` `D0` | Funktion |
+| `D7` to `D4` | Card address (corresponds to `A15` to `A12`) |
+| `D3` to `D2` | Block within the card (corresponds to `A11` to `A10`) |
+| `D1` `D0` | Function |
 
-Funktionen (`D1 D0`):
+Functions (`D1 D0`):
 
-- `00`: Interrupt löschen
-- `01`: Adressierten Block freigeben (Unprotect)
-- `10`: Adressierten Block schützen (Protect)
-- `11`: Karte für den nächsten Statusabruf auswählen
+- `00`: Clear interrupt
+- `01`: Unprotect the addressed block (Unprotect)
+- `10`: Protect the addressed block (Protect)
+- `11`: Select the card for the next status read
 
-Hinweise aus dem Handbuch:
+Notes from the manual:
 
-- Die Adresse `FEh` ist fest. Sie kann durch Umverdrahten der Inverter an
-  `C7` (Pins 1 bis 4) geändert werden (PDF-Seite 198, Fußnote).
+- Address `FEh` is fixed. It can be changed by rewiring the inverters at
+  `C7` (pins 1 to 4) (PDF page 198, footnote).
 
-### Port `FEh`, INP (Status lesen)
+### Port `FEh`, INP (read status)
 
-Ablauf: Zuerst `OUT FEh` mit Funktion `11` und der Kartenadresse. Danach
-antwortet die ausgewählte Karte auf den nächsten `INP FEh` und wählt sich
-anschließend wieder ab (PDF-Seite 198).
+Sequence: First `OUT FEh` with function `11` and the card address. Then
+the selected card answers the next `INP FEh` and deselects itself
+afterwards (PDF page 198).
 
-Datenbits (PDF-Seite 199, Tabelle 3):
+Data bits (PDF page 199, Table 3):
 
-- `D0` bis `D3`: Schutzzustand der Blöcke 0 bis 3. `1` = frei, `0` = geschützt.
-- `D4` bis `D7`: Kartenadresse.
+- `D0` to `D3`: Protect state of blocks 0 to 3. `1` = unprotected, `0` = protected.
+- `D4` to `D7`: Card address.
 
-Warnung aus dem Handbuch: Ist das Interrupt-Flipflop gesetzt, antwortet die
-Karte auf den nächsten Statusabruf auch dann, wenn zwischen Kartenauswahl und
-Lesen eine Interrupt-Anforderung liegt. Das Handbuch empfiehlt, Kartenauswahl,
-Lesen und Interrupt-Freigabe in einer Unterroutine ohne Interrupts zu
-verbinden (PDF-Seite 199).
+Warning from the manual: If the interrupt flip-flop is set, the
+card answers the next status read even if an interrupt request lies
+between card selection and the read. The manual recommends combining card selection,
+the read, and interrupt enable in a subroutine without interrupts
+(PDF page 199).
 
-### Schreibschutz-Verletzung
+### Write-protect violation
 
-- Ein Schreibzyklus in einen geschützten Block wird nicht ausgeführt. Der
-  Speicherinhalt bleibt unverändert.
-- Das Interrupt-Flipflop wird gesetzt (PDF-Seite 186 und 199).
-- Der Interrupt-Ausgang ist ein Open-Collector-Ausgang (Ausgang mit offenem Kollektor, der nur nach Masse ziehen kann). Er wird per Steckbrücke
-  auf `PINT` (Interrupt-Anforderung, Pin 73) oder auf eine der Vektorleitungen (`VI`, Vectored Interrupt) `VI0*` bis `VI7*`
-  (Pins 4 bis 11) gelegt (PDF-Seite 199, Abbildung 2).
-- Das Handbuch nennt die direkte Verbindung auf `PINT` ausdrücklich nur für
-  Systeme ohne PIC-8 (PDF-Seite 200).
-- Der Interrupt wird durch `OUT FEh` mit Funktion `00` gelöscht. Das Handbuch
-  nennt `SLAVE_CLR*` für diesen Zweck nicht.
+- A write cycle into a protected block is not executed. The
+  memory contents remain unchanged.
+- The interrupt flip-flop is set (PDF pages 186 and 199).
+- The interrupt output is an open-collector output (an output with an open collector that can only pull to ground). It is placed by jumper
+  on `PINT` (interrupt request, pin 73) or on one of the vector lines (`VI`, Vectored Interrupt) `VI0*` to `VI7*`
+  (pins 4 to 11) (PDF page 199, Figure 2).
+- The manual names the direct connection to `PINT` expressly only for
+  systems without a PIC-8 (PDF page 200).
+- The interrupt is cleared by `OUT FEh` with function `00`. The manual
+  does not name `SLAVE_CLR*` for this purpose.
 
 ### Reset
 
-- Ein Systemreset hebt den Schutz aller Blöcke auf (PDF-Seiten 197 und 185).
-  Das Handbuch nennt das Signal nicht namentlich.
+- A system reset removes the protect of all blocks (PDF pages 197 and 185).
+  The manual does not name the signal.
 
-### Hardware-Schutzschalter
+### Hardware protect switch
 
-- Der Front-Schalter `PROTECT/UNPROTECT` wird über Pin 20 (`UNPROT`) des Ein-/Ausgabebusses (`I/O`, Input/Output) angeschlossen
-  angeschlossen (PDF-Seite 197).
-- Bei der Frontplatte `CP-A` Rev. 4 liegt dieser Pin dauerhaft auf High. Dann muss der
-  Schaltungseingang der Karte an Masse gelegt werden (PDF-Seite 197).
+- The front switch `PROTECT/UNPROTECT` is connected via pin 20 (`UNPROT`) of the input/output bus (`I/O`, Input/Output)
+  (PDF page 197).
+- On front panel `CP-A` Rev. 4 this pin is permanently high. Then the
+  circuit input of the card must be tied to ground (PDF page 197).
 
-### Wartezyklen
+### Wait cycles
 
-- Eine Steckbrücke wählt 0 oder 1 Wartezyklus (PDF-Seite 195, Punkte A und B).
+- A jumper selects 0 or 1 wait cycle (PDF page 195, points A and B).
 
-### Gültigkeit der Revisionen
+### Validity of the revisions
 
-- Das Kapitel gilt für RAM 4A-4 Rev. 2 und Rev. 3 (PDF-Seite 209). Die
-  Unterschiede zwischen den beiden Revisionen sind nicht geprüft.
+- The chapter applies to RAM 4A-4 Rev. 2 and Rev. 3 (PDF page 209). The
+  differences between the two revisions are not checked.
 
 ---
 
-## 2. IMSAI PIC-8 (PDF-Seiten 344 bis 364)
+## 2. IMSAI PIC-8 (PDF pages 344 to 364)
 
-### Funktion
+### Function
 
-- Prioritäts-Interrupt-Controller mit dem Intel-8214-Baustein. Überwacht die
-  acht Prioritätsleitungen auf der Rückwandplatine (`VI0*` bis `VI7*`).
-- Software-Statusregister für die aktuelle Priorität. Anforderungen mit
-  niedrigerer Priorität werden unterdrückt, bis das Register zurückgesetzt wird.
-  Wert `0` lässt alle Ebenen zu (PDF-Seite 346).
-- Ein programmierbarer Zeitgeber (Programmable Clock) mit Intervallen von 0,1 ms
-  bis 1 s.
+- Priority interrupt controller with the Intel 8214 device. Monitors the
+  eight priority lines on the backplane (`VI0*` to `VI7*`).
+- Software status register for the current priority. Requests of
+  lower priority are suppressed until the register is reset.
+  Value `0` allows all levels (PDF page 346).
+- A programmable timer (Programmable Clock) with intervals from 0.1 ms
+  to 1 s.
 
-### Steuerport
+### Control port
 
-- Ein einziger `OUT`-Port steuert die Karte. Seine Adresse wird über die
-  Sockelpositionen `E4` und `E5` festgelegt (PDF-Seite 347).
-- Die Datenbits (PDF-Seite 347 bis 348):
-  - `D0` bis `D3`: gehen an den 8214 (Prioritätsstatus)
-  - `D4` bis `D6`: wählen eines von drei per Steckbrücke festgelegten Zeitgeber-Intervallen
-    (oder das Abschalten)
-  - `D7`: Benutzerausgang über einen Transistor mit Vorwiderstand
+- A single `OUT` port controls the card. Its address is set via
+  socket positions `E4` and `E5` (PDF page 347).
+- The data bits (PDF pages 347 to 348):
+  - `D0` to `D3`: go to the 8214 (priority status)
+  - `D4` to `D6`: select one of three timer intervals set by jumper
+    (or the shutdown)
+  - `D7`: user output via a transistor with a series resistor
 
-### Zeitgeber
+### Timer
 
-- Der Takt ist der Phase-II-Takt mit 2 MHz (Megahertz, PDF-Seite 347). Er wird durch 200
-  geteilt und ergibt 0,1 ms.
-- Die Intervalle sind per Steckbrücke auf eine der Stufen 0,1 ms, 0,2 ms, 1 ms,
-  2 ms, 10 ms, 20 ms, 100 ms, 200 ms oder 1000 ms festgelegt (PDF-Seite 346).
-- Der Zeitgeber erzeugt eine Interrupt-Anforderung. Sie wird durch die
-  Quittierung `sINTA` wieder zurückgenommen (PDF-Seite 347 bis 348).
-- Die Anforderung wird über eine Steckbrücke auf eine der Vektorleitungen
-  gelegt und vom 8214 wie jede andere Anforderung behandelt.
+- The clock is the Phase-II clock at 2 MHz (megahertz, PDF page 347). It is divided by 200
+  and yields 0.1 ms.
+- The intervals are set by jumper to one of the steps 0.1 ms, 0.2 ms, 1 ms,
+  2 ms, 10 ms, 20 ms, 100 ms, 200 ms, or 1000 ms (PDF page 346).
+- The timer generates an interrupt request. It is withdrawn again by the
+  acknowledge `sINTA` (PDF pages 347 to 348).
+- The request is placed by jumper on one of the vector lines
+  and is treated by the 8214 like any other request.
 
-### Interrupt-Quittierung
+### Interrupt acknowledge
 
-- Bei `sINTA` (Interrupt-Quittierung, Interrupt Acknowledge) gibt der PIC-8 einen Restart-Befehl (`RST`) auf den Datenbus aus.
-  Die Ebene steht in den Bits 3 bis 5 (Befehlsform `11AAA111`, also
+- On `sINTA` (interrupt acknowledge) the PIC-8 issues a restart instruction (`RST`) on the data bus.
+  The level is in bits 3 to 5 (instruction form `11AAA111`, that is
   `RST n = C7h + 8·n`).
 
-### Offen
+### Open
 
-- Die Belegung des 8214 im Detail steht im Intel-Datenblatt und nicht im
-  Handbuch.
+- The detailed pin assignment of the 8214 is in the Intel datasheet and not in the
+  manual.
 
 ---
 
-## 3. IMSAI MIO (PDF-Seiten 403 bis etwa 474; Ende nicht eindeutig geprüft)
+## 3. IMSAI MIO (PDF pages 403 to about 474; end not unambiguously checked)
 
-### Umfang
+### Scope
 
-Der MIO bietet laut Handbuch vier Ports (PDF-Seite 405 und 411):
+According to the manual the MIO offers four ports (PDF pages 405 and 411):
 
-- zwei parallele Ports `PIO` (Parallel Input/Output)
-- einen Steuerport `CTL` (Control)
-- einen seriellen Port `SIO` (Serial Input/Output)
-- eine Kassetten-Schnittstelle `CRI` (Cassette Recorder Interface)
+- two parallel ports `PIO` (Parallel Input/Output)
+- one control port `CTL` (Control)
+- one serial port `SIO` (Serial Input/Output)
+- one cassette interface `CRI` (Cassette Recorder Interface)
 
-### Adressierung
+### Addressing
 
-- Die Gruppenadresse wird per Steckbrücke aus 64 Gruppen zu je vier Ports
-  gewählt. Die Reihenfolge der vier Ports innerhalb der Gruppe ist ebenfalls
-  per Steckbrücke frei wählbar (PDF-Seite 405).
+- The group address is selected by jumper from 64 groups of four ports each.
+  The order of the four ports within the group is likewise
+  freely selectable by jumper (PDF page 405).
 
-### Parallele Ports `PIO`
+### Parallel ports `PIO`
 
-- Ausgabeport: 8 Datenleitungen und 3 Steuer- und Handshake-Leitungen. Dazu
-  gehört `ODR` (Output Data Ready) (PDF-Seite 408).
-- Eingabeport: 8 Datenleitungen und 2 Steuer- und Handshake-Leitungen. Dazu
-  gehört `IDA` (Input Data Accepted) (PDF-Seite 408).
-- Strobe-Arten: positive Flanke, negative Flanke, positiver Pegel, negativer
-  Pegel. Außerdem ist ein dauerhaftes Durchschalten des Eingangs möglich
-  (PDF-Seite 407 bis 408).
-- Die Statussignale der PIO-Ports lassen sich über `CTL` abfragen oder für
-  Interrupts verwenden.
+- Output port: 8 data lines and 3 control and handshake lines. This
+  includes `ODR` (Output Data Ready) (PDF page 408).
+- Input port: 8 data lines and 2 control and handshake lines. This
+  includes `IDA` (Input Data Accepted) (PDF page 408).
+- Strobe types: positive edge, negative edge, positive level, negative
+  level. In addition, a permanent pass-through of the input is possible
+  (PDF pages 407 to 408).
+- The status signals of the PIO ports can be queried via `CTL` or used for
+  interrupts.
 
-### Serieller Port `SIO`
+### Serial port `SIO`
 
 - UART (Universal Asynchronous Receiver/Transmitter).
-- Baudrate per Steckbrücke 45,5 bis 9600 Baud.
-- Wortlänge, Parität (ein/aus, gerade/ungerade) per Steckbrücke.
-- Ausgang und Eingang jeweils als `TTL` (Transistor-Transistor-Logik), `EIA` (Pegelnorm der Electronic Industries Alliance) oder Stromschleife.
-- Statussignale: `TRDY` (Sendebereit), `RRDY` (Empfangsbereit), `PE` (Paritätsfehler), `OE` (Überlauf),
-  `FE` (Rahmenfehler) und deren Negationen. `SIOS` ist die ODER-Verknüpfung
-  der drei Fehler (PDF-Seite 407 und 411).
+- Baud rate by jumper 45.5 to 9600 baud.
+- Word length, parity (on/off, even/odd) by jumper.
+- Output and input each as `TTL` (Transistor-Transistor Logic), `EIA` (level standard of the Electronic Industries Alliance), or current loop.
+- Status signals: `TRDY` (Transmit Ready), `RRDY` (Receive Ready), `PE` (Parity Error), `OE` (Overrun),
+  `FE` (Framing Error) and their negations. `SIOS` is the OR combination
+  of the three errors (PDF pages 407 and 411).
 
-### Steuerport `CTL`
+### Control port `CTL`
 
-- Eingabebits: Statussignale und serielle Eingangsdaten.
-- Ausgabebits: serielle Ausgangsdaten und Steuerfunktionen.
-- Die genaue Bitbelegung steht in den Kapiteln ab PDF-Seite 413 und ist hier
-  noch nicht ausgewertet.
+- Input bits: status signals and serial input data.
+- Output bits: serial output data and control functions.
+- The exact bit assignment is in the chapters from PDF page 413 and has
+  not yet been evaluated here.
 
-### Kassetten-Schnittstelle `CRI`
+### Cassette interface `CRI`
 
-- Aufzeichnungsrate 500 bis 62.500 Bit/s.
-- Phase des Signals per Steckbrücke einstellbar (PDF-Seite 408).
+- Recording rate 500 to 62,500 bit/s.
+- Phase of the signal adjustable by jumper (PDF page 408).
 
 ### Interrupts
 
-- Jedes Statussignal kann auf eine Vektorleitung des PIC-8 oder direkt auf die
-  CPU-Interrupt-Leitung gelegt werden (PDF-Seite 406 und 411).
+- Each status signal can be placed on a vector line of the PIC-8 or directly on the
+  CPU interrupt line (PDF pages 406 and 411).
 
-### Offen
+### Open
 
-- Bitbelegung von `CTL` und Ablauf der Strobes im Detail (PDF-Seiten 413 bis 473).
+- Bit assignment of `CTL` and detailed sequence of the strobes (PDF pages 413 to 473).
 
 ---
 
-## Offene Punkte aus dem Handbuch
+## Open points from the manual
 
-- MIO: Bitbelegung von `CTL` und Detailablauf (siehe oben).
-- PIC-8: 8214-Belegung im Intel-Datenblatt prüfen.
-- RAM 4A-4: Unterschiede zwischen Rev. 2 und Rev. 3 prüfen.
-- Systemreset: Welches S-100-Signal im Handbuch gemeint ist, ist nicht
-  eindeutig.
+- MIO: Bit assignment of `CTL` and detailed sequence (see above).
+- PIC-8: Check the 8214 assignment in the Intel datasheet.
+- RAM 4A-4: Check the differences between Rev. 2 and Rev. 3.
+- System reset: Which S-100 signal is meant in the manual is not
+  unambiguous.

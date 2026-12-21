@@ -18,7 +18,7 @@
 -- Write hold: after every rising edge of pWR*, address, status and data
 -- must stay unchanged (and the bus must not be handed over) for at least
 -- 100 ns (IEEE 696-1983 tWRASD = 0.2 tCY); the CP-A front panel ends MWRT
--- 12..65 ns after pWR*.
+-- 12..58 ns after pWR* on the fitted CP-A (U25 = 74LS00).
 -- Read hold: after every falling edge of pDBIN, address and status must stay
 -- unchanged (and the bus must not be handed over) for at least 50 ns
 -- (IEEE 696-1983 Table 8 tDBAS), also between back-to-back reads with
@@ -31,6 +31,8 @@
 -- and two wait states (RDY or XRDY low) check that pWR* is already low at the
 -- first wait-state clock edge, stays low for the whole wait period, falls
 -- once and rises once, and is 630 ns plus 500 ns per wait state wide.
+-- HOLD* during HALT: after the halt cycle, pHLDA rises and the drivers turn
+-- off. Releasing HOLD* returns to HALT while halt is still high.
 --
 -- Run with simulate.sh. The bench ends with "ALL OK" or stops with a failure.
 -------------------------------------------------------------------------------
@@ -62,10 +64,11 @@ architecture sim of tb_s100_master is
   signal addr_inc : boolean := false;
   signal rdy_in   : std_logic := '1';
   signal xrdy_in  : std_logic := '1';
+  signal halt_in  : std_logic := '0';
   signal pwr_falls : natural := 0;
   signal pwr_rises : natural := 0;
 
-  constant T_PWR_HOLD     : time := 100 ns;   -- IEEE 696-1983 tWRASD = 0.2 tCY (Table 8); CP-A MWRT ends 12..65 ns after pWR*
+  constant T_PWR_HOLD     : time := 100 ns;   -- IEEE 696-1983 tWRASD = 0.2 tCY (Table 8); fitted CP-A MWRT ends 12..58 ns after pWR*
   constant T_DBAS         : time := 50 ns;    -- IEEE 696-1983 tDBAS (Table 8): address and status hold after pDBIN falls
   constant T_PWR_WIDTH    : time := 450 ns;   -- IEEE 696-1983 tWR = 0.9 tCY (Table 8)
   constant T_DWR          : time := 50 ns;    -- IEEE 696-1983 tDWR = 0.1 tCY (Table 8)
@@ -99,7 +102,7 @@ begin
       cyc_req => req, cyc_kind => kind, cyc_m1 => m1, cyc_stack => stack,
       cyc_addr => addr_s, cyc_wdata => x"A5",
       cyc_rdata => rdata, cyc_ack => ack,
-      halt => '0', inte => '0',
+      halt => halt_in, inte => '0',
       int_req => open, nmi_req => open, in_hold => open);
 
   -- Every status wire must follow its bit of the expected status byte for
@@ -131,7 +134,7 @@ begin
             bus_out.bus_enable, bus_out.do_enable for T_PWR_HOLD;
     assert now - t_rise >= T_PWR_HOLD
       report "address/data/bus changed only " & time'image(now - t_rise) &
-             " after pWR* rose (IEEE 696 tWRASD; CP-A MWRT ends 12..65 ns after pWR*)" severity failure;
+             " after pWR* rose (IEEE 696 tWRASD; fitted CP-A MWRT ends 12..58 ns after pWR*)" severity failure;
     pwr_hold_checks <= pwr_hold_checks + 1;
   end process;
 
@@ -372,6 +375,90 @@ begin
     assert pwr_hold_checks >= 16 report "too few pWR* hold checks" severity failure;
     assert dbas_checks >= 25 report "too few pDBIN hold checks (tDBAS)" severity failure;
     assert pwr_width_checks >= 17 report "too few pWR* width checks" severity failure;
+
+    -- HOLD* while XRDY holds the cycle in TW, as the CP-A STOP switch does.
+    -- The 8080 recognises HOLD in T2 or TW only when READY is active, and
+    -- IEEE 696-1983 section 2.3.3.6 enters the hold state after BS3. pHLDA
+    -- must stay low until XRDY returns and that cycle has finished.
+    kind <= CYC_MEM_READ; m1 <= '1'; stack <= '0';
+    req <= '1';
+    wait until rising_edge(bus_out.psync) for 3 us;
+    assert bus_out.psync = '1' report "STOP hold: no pSYNC" severity failure;
+    wait until falling_edge(bus_out.psync) for 1 us;
+    xrdy_in <= '0';
+    wait until bus_out.pwait = '1' for 1 us;
+    assert bus_out.pwait = '1' report "STOP hold: no PWAIT while XRDY is low" severity failure;
+    hold_n <= '0';
+    wait for 5 us;
+    assert bus_out.phlda = '0'
+      report "STOP hold: pHLDA rose while XRDY held the cycle in TW" severity failure;
+    assert bus_out.pwait = '1' and bus_out.bus_enable = '1'
+      report "STOP hold: master left the wait state or released the bus" severity failure;
+    xrdy_in <= '1';
+    wait until bus_out.phlda = '1' for 3 us;
+    assert bus_out.phlda = '1'
+      report "STOP hold: no pHLDA after XRDY returned and the cycle ended" severity failure;
+    assert bus_out.pdbin = '0' and bus_out.pwr_n = '1'
+      report "STOP hold: pHLDA rose before the read strobe ended" severity failure;
+    hold_n <= '1';
+    wait until bus_out.phlda = '0' for 1 us;
+    assert bus_out.phlda = '0' report "STOP hold: pHLDA stuck after HOLD* release" severity failure;
+    req <= '0';
+    wait for 2 us;
+    report "HOLD* during XRDY wait: pHLDA only after the cycle ok";
+
+    -- HOLD* in HALT. The 8080 recognises HOLD while halted. The halt cycle
+    -- must finish first. After HOLD* is released the master stays halted
+    -- until halt drops.
+    req <= '0';
+    halt_in <= '1';
+    wait until rising_edge(bus_out.psync) for 3 us;
+    assert bus_out.psync = '1' report "HALT hold: no halt cycle" severity failure;
+    assert bus_out.shlta = '1' report "HALT hold: sHLTA low in the halt cycle" severity failure;
+    wait until bus_out.pwait = '1' for 2 us;
+    assert bus_out.pwait = '1' and bus_out.psync = '0'
+      report "HALT hold: master did not stay halted after the halt cycle" severity failure;
+    hold_n <= '0';
+    wait until bus_out.phlda = '1' for 2 us;
+    assert bus_out.phlda = '1' report "HALT hold: no pHLDA while halted" severity failure;
+    assert bus_out.phi = '1' and bus_out.phi'last_event <= 10 ns
+      report "HALT hold: pHLDA not on a rising PHI edge" severity failure;
+    assert bus_out.bus_enable = '0' and bus_out.do_enable = '0'
+      report "HALT hold: bus drivers still on after pHLDA" severity failure;
+    wait for 2 us;
+    assert bus_out.phlda = '1' and bus_out.psync = '0'
+      report "HALT hold: cycle started while HOLD* is low" severity failure;
+    hold_n <= '1';
+    wait until bus_out.phlda = '0' for 1 us;
+    assert bus_out.phlda = '0' report "HALT hold: pHLDA stuck after HOLD* release" severity failure;
+    wait for 2 us;
+    assert bus_out.pwait = '1' and bus_out.shlta = '1' and bus_out.psync = '0'
+      report "HALT hold: master left HALT when HOLD* was released" severity failure;
+    assert bus_out.bus_enable = '1'
+      report "HALT hold: bus drivers stayed off after HOLD* release" severity failure;
+    halt_in <= '0';
+    wait until bus_out.pwait = '0' for 1 us;
+    assert bus_out.pwait = '0' report "HALT hold: PWAIT stayed high after halt dropped" severity failure;
+    wait for 1 us;
+
+    -- halt asserted while the bus is already held: the halt cycle runs after
+    -- HOLD* is released, it is not skipped.
+    hold_n <= '0';
+    wait until bus_out.phlda = '1' for 2 us;
+    assert bus_out.phlda = '1' report "HALT after hold: no pHLDA in idle" severity failure;
+    halt_in <= '1';
+    wait for 2 us;
+    assert bus_out.psync = '0' and bus_out.phlda = '1'
+      report "HALT after hold: halt cycle started while the bus was held" severity failure;
+    hold_n <= '1';
+    wait until rising_edge(bus_out.psync) for 3 us;
+    assert bus_out.psync = '1' and bus_out.shlta = '1'
+      report "HALT after hold: halt cycle missing after HOLD* release" severity failure;
+    wait until bus_out.pwait = '1' for 2 us;
+    halt_in <= '0';
+    wait until bus_out.pwait = '0' for 1 us;
+    wait for 1 us;
+    report "HOLD* during HALT: granted, and HALT resumed after release ok";
 
     report "ALL OK";
     done <= true;

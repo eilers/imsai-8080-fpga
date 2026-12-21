@@ -116,6 +116,10 @@ set_property -dict {PACKAGE_PIN A5  IOSTANDARD LVCMOS33} [get_ports f_cdsb_drv] 
 set_property -dict {PACKAGE_PIN A4  IOSTANDARD LVCMOS33 SLEW FAST DRIVE 12} [get_ports f_psync_o] ;# J4-28  B35_L8_P
 set_property -dict {PACKAGE_PIN D5  IOSTANDARD LVCMOS33 SLEW FAST DRIVE 12} [get_ports f_pdbin_o] ;# J4-30  B35_L11_P SRCC
 set_property -dict {PACKAGE_PIN M4  IOSTANDARD LVCMOS33 SLEW FAST DRIVE 12} [get_ports f_pwr_n_o] ;# J3-36  B34_L16_P,
+## The 9 ns strobe budget is clock pin to output pin (TICKOF in port-plan.md
+## section 8.2). IOB packing of the strobe registers is applied after synthesis
+## in vivado/timing_reports.tcl, and only when the pad is still driven by a flop.
+## f_pdbin_o and f_pwr_n_o are constant in the default DMA_CTRL_EN=false build.
 
 ## Level-shifter output enables (active low, pulled up to 3.3 V on the card).
 ## ls_ctl_tx_oe_n enables the control line drivers (pSYNC, pDBIN, pWR*) and is
@@ -176,15 +180,16 @@ set_property -dict {PACKAGE_PIN A3  IOSTANDARD LVCMOS33} [get_ports {exp[15]}] ;
 ## synchronized in logic; the constraints only exclude them from timing analysis.
 ## ---------------------------------------------------------------------------
 set_false_path -from [get_ports {f_* exp[*]}] -to [all_registers]
-## PROPOSAL, UNVERIFIED (no Vivado run): the three strobes are checked instead of
-## being excluded. Numbers need review.
-## Budget: clock to pad of at most 9.000 ns, that is set_output_delay -max 1.000 on
-## the 10 ns clock. port-plan.md section 8.2 gives 8.09 ns (TICKOF based, 12 mA fast),
-## the 0.9 ns above that is reserve, not a derived value. No -min value is set:
-## there is no documented hold requirement for these pins.
-set strobe_ports [get_ports {f_psync_o f_pdbin_o f_pwr_n_o}]
-set_false_path -from [all_registers] -to [remove_from_collection [get_ports {f_* ls_* ui_* exp[*]}] $strobe_ports]
-set_output_delay -clock clk_100mhz -max 1.000 $strobe_ports
+## The three strobes are checked instead of being excluded.
+## Budget: clock pin to pad of at most 9.000 ns, that is set_output_delay -max 1.000
+## on the 10 ns clock. port-plan.md section 8.2 gives 8.09 ns (TICKOF based, 12 mA
+## fast): TICKOF is clock input pin to output pin, so the 9 ns limit applies to
+## this 100 MHz clock. The 0.9 ns above 8.09 ns is reserve, not a derived value.
+## No -min value is set: there is no documented hold requirement for these pins.
+## Vivado 2022.2 XDC does not accept remove_from_collection, so the false-path
+## destinations are listed without the three strobe ports.
+set_false_path -from [all_registers] -to [get_ports {led f_a[*] f_d[*] f_sout f_sinp f_smemr f_swo_n f_rdy f_xrdy f_int_n f_hold_n f_reset_n f_slave_clr_n f_poc_n f_phantom_n f_vi_n[*] f_dsb_drv f_cdsb_drv ls_dma_tx_oe_n ls_do_tx_oe_n ls_bus_rx_oe_n ls_di_rx_oe_n ls_do_rx_oe_n ls_di_tx_oe_n ls_ctl_tx_oe_n ui_sck ui_latch ui_mosi exp[*]}]
+set_output_delay -clock clk_100mhz -max 1.000 [get_ports {f_psync_o f_pdbin_o f_pwr_n_o}]
 
 ## Two combinational paths are deliberate and must not be left unconstrained:
 ##   f_pdbin  -> ls_di_tx_oe_n  (slave read: data on the bus within 70 ns of pDBIN)
@@ -200,15 +205,27 @@ set_max_delay -from [get_ports f_phlda] -to [get_ports ls_ctl_tx_oe_n] 12.000
 ## the existing planning value, not a derived one.
 set_max_delay -from [get_ports f_phlda] -to [get_ports ls_di_tx_oe_n] 12.000
 
-## PROPOSAL, UNVERIFIED (no Vivado run). ASYNC_REG on the synchronizer flops (two
-## stages each: *_meta and *_s in personality_ram4a4.vhdl, *_sync in
-## s100_client_main.vhdl). Keeps the stages together, stops synthesis from merging
-## or moving them, and lets report_cdc recognize the chains.
-foreach sig {pdbin_meta pdbin_s pwr_meta pwr_s mwrt_meta mwrt_s phantom_meta phantom_s \
-             smemr_meta smemr_s sout_meta sout_s sinp_meta sinp_s sinta_meta sinta_s \
-             reset_sync poc_sync slave_clr_sync} {
-    set cells [get_cells -quiet -hierarchical -filter "NAME =~ *${sig}_reg*"]
-    if {[llength $cells] > 0} {
-        set_property ASYNC_REG TRUE $cells
-    }
-}
+## ASYNC_REG on the synchronizer flops (two stages each: *_meta and *_s in
+## personality_ram4a4.vhdl, *_sync in s100_client_main.vhdl). Keeps the stages
+## together, stops synthesis from merging or moving them, and lets report_cdc
+## recognize the chains. Vivado 2022.2 XDC does not accept foreach, so each
+## group is named here.
+set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *pdbin_meta_reg*]
+set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *pdbin_s_reg*]
+set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *pwr_meta_reg*]
+set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *pwr_s_reg*]
+set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *mwrt_meta_reg*]
+set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *mwrt_s_reg*]
+set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *phantom_meta_reg*]
+set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *phantom_s_reg*]
+set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *smemr_meta_reg*]
+set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *smemr_s_reg*]
+set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *sout_meta_reg*]
+set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *sout_s_reg*]
+set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *sinp_meta_reg*]
+set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *sinp_s_reg*]
+set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *sinta_meta_reg*]
+set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *sinta_s_reg*]
+set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *reset_sync_reg*]
+set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *poc_sync_reg*]
+set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *slave_clr_sync_reg*]

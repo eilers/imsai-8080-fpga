@@ -4,7 +4,7 @@
 -- Verified against imsai_cp-a/imsai_cp-a.kicad_sch netlist and IMSAI CP-A Rev 4
 -- Reference Manual (p. 4-16/4-17; Parastream ECO 24-0001 allows 74LS00 for U25):
 --   U15 (74LS04): /~{SOUT}  = NOT sOUT  (static from T1, not on pWR* edge)
---   U25 (7400, ECO 24-0001: 74LS00):
+--   U25 (schematic 7400; fitted CP-A and ECO 24-0001: 74LS00):
 --                 /WR_OR_DEP = NOT (pWR* AND ~DEPOSIT)
 --                 /~{MEM_WR} = NOT (/WR_OR_DEP AND /~{SOUT})
 --                 /MWRITE_A  = NOT /~{MEM_WR}

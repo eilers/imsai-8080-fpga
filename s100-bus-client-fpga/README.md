@@ -39,7 +39,8 @@ Docker image `ghdl/ghdl`. The bench does not test `RESET*` and `POC*`.
 ## Revision 2: bus hand-over and DMA (direct memory access)
 
 Revision 2 adds the master side. It is described in
-`../s100-bus-client/docs/port-plan.md`, sections 8.4 and 8.5.
+`../s100-bus-client/docs/port-plan.md`, sections 8.4 and 8.5. The step-by-step
+hardware checks are in `../s100-bus-client/docs/commissioning.md`.
 
 - `s100_client_bus_control.vhdl` — ownership of the bus (HOLD*, pHLDA, ADSB*,
   SDSB*, DODSB*, CDSB*) and the level-translator enables, compatible with the
