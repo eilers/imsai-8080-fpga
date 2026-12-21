@@ -34,6 +34,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, List, Optional, Set, Tuple
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from netlist_rules import check_adapter, check_client, check_master  # noqa: E402
+
 KICAD_CLI_MACOS = Path("/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli")
 REPO_ROOT = Path(__file__).resolve().parents[2]
 GEN_DIR = Path(__file__).resolve().parent
@@ -47,6 +50,8 @@ CLIENT_VHD = REPO_ROOT / "s100-bus-client-fpga" / "s100_client_main.vhdl"
 
 MASTER_XML = GEN_DIR / "master_netlist.xml"
 CLIENT_XML = GEN_DIR / "client_netlist.xml"
+ADAPTER_SCH = REPO_ROOT / "s100-j5-serial-adapter" / "s100-j5-serial-adapter.kicad_sch"
+ADAPTER_XML = GEN_DIR / "adapter_netlist.xml"
 
 # Bus wires and FPGA ports that carry strobes; the TIMING stage treats their
 # delay path separately from address/data (see s100_timing_pkg corners).
@@ -567,6 +572,7 @@ def emit_board_vhdl(
     w("use ieee.std_logic_1164.all;")
     w("use work.s100_timing_pkg.all;")
     w("use work.fpga_pad_delays_pkg.all;")
+    w("use work.s100_own_pkg.all;")
     w("")
 
     # Build map from schematic net -> S-100 port expression (or external J5 net)
@@ -601,7 +607,8 @@ def emit_board_vhdl(
         for gname, gtype, gdef in CLIENT_PERSONALITY_GENERICS:
             w(f"    {gname} : {gtype} := {gdef};")
     w("    TIMING_EN  : boolean  := false;")
-    w("    CORNER     : corner_t := C_TYP")
+    w("    CORNER     : corner_t := C_TYP;")
+    w("    FPGA_UNCONFIGURED : boolean := false")
     w("  );")
     w("  port (")
     w("    clk_100mhz  : in    std_logic;")
@@ -689,8 +696,8 @@ def emit_board_vhdl(
         ]
 
     for i, bp in enumerate(bus_ports):
-        sep = ";" if i < len(bus_ports) - 1 else ""
-        w(f"    {bp}{sep}")
+        w(f"    {bp};")
+    w("    bus_drv     : out   push_drv_t := PUSH_DRV_NONE")
     w("  );")
     w(f"end entity {entity_name};")
     w("")
@@ -817,11 +824,26 @@ def emit_board_vhdl(
         for nname, sname in sorted(nc_sigs.items(), key=lambda x: x[1]):
             w(f"  signal {sname} : std_logic;")
         w("")
+    w("  -- Strong-drive flags from each translator (filled by the instances below)")
+    for ref, val in sorted(nl.comps.items()):
+        if val in ("74ACT245", "74LVC245", "74LVC245A"):
+            w(f"  signal {ref.lower()}_a_drv : std_logic_vector(7 downto 0);")
+            w(f"  signal {ref.lower()}_b_drv : std_logic_vector(7 downto 0);")
+    w("  signal clk_fpga : std_logic;")
+    w("  -- Concurrent external names. nvc 1.23.1 crashes if these sit inside process(all).")
+    w("  signal sim_fd_strong : std_logic;")
+    if board_kind == "client":
+        w("  signal sim_as_strong : std_logic;")
+    w("")
 
     w("begin")
     w("  rail_0v  <= '0';")
     w("  rail_3v3 <= '1';")
     w("  rail_5v  <= '1';")
+    w("  clk_fpga <= '0' when FPGA_UNCONFIGURED else clk_100mhz;")
+    w("  sim_fd_strong <= <<signal u_fpga.sim_fd_strong : std_logic>>;")
+    if board_kind == "client":
+        w("  sim_as_strong <= <<signal u_fpga.sim_as_strong : std_logic>>;")
     w("")
 
     # Instantiate FPGA top level
@@ -838,7 +860,7 @@ def emit_board_vhdl(
         w("      DMA_CTRL_EN    => DMA_CTRL_EN")
     w("    )")
     w("    port map (")
-    fpga_maps = ["clk_100mhz => clk_100mhz", "led => led"]
+    fpga_maps = ["clk_100mhz => clk_fpga", "led => led"]
     for pname in sorted(vhdl_ports):
         if pname in ("clk_100mhz", "led"):
             continue
@@ -872,6 +894,7 @@ def emit_board_vhdl(
 
     # Emit 74ACT245 / 74LVC245* transceivers directly from netlist pins
     w("  -- Level-shifter transceivers (pin-accurate from KiCad netlist)")
+    drive_refs: List[str] = []
     for ref in sorted(nl.comps, key=lambda x: (x.rstrip("0123456789"), int("0" + "".join(c for c in x if c.isdigit())))):
         val = nl.comps[ref]
         pins = nl.comp_pins[ref]
@@ -921,8 +944,10 @@ def emit_board_vhdl(
             w("      " + ", ".join(a_assocs[:4]) + ",")
             w("      " + ", ".join(a_assocs[4:]) + ",")
             w("      " + ", ".join(b_assocs[:4]) + ",")
-            w("      " + ", ".join(b_assocs[4:]))
+            w("      " + ", ".join(b_assocs[4:]) + ",")
+            w(f"      a_drv => {ref.lower()}_a_drv, b_drv => {ref.lower()}_b_drv")
             w("    );")
+            drive_refs.append(ref.lower())
         elif val == "74HC595":
             w(f"  {ref.lower()} : entity work.ttl_74hc595")
             w("    port map (")
@@ -1020,6 +1045,136 @@ def emit_board_vhdl(
                     continue
                 w(f"  {resolve_net(nname)} <= 'H';  -- {ref}.{pno} pull-up to {common}")
 
+    w("")
+    w("  -- Push-pull driver flags for the ownership monitor")
+    if board_kind == "master":
+        w("  bus_drv.a(7 downto 0)   <= u5_b_drv;")
+        w("  bus_drv.a(15 downto 8)  <= u6_b_drv;")
+        w("  bus_drv.a(23 downto 16) <= u7_b_drv;")
+        w("  bus_drv.do_bus  <= u11_b_drv;")
+        w("  bus_drv.di_bus  <= (others => '0');")
+        w("  bus_drv.sm1     <= u8_b_drv(0);")
+        w("  bus_drv.sout    <= u8_b_drv(1);")
+        w("  bus_drv.sinp    <= u8_b_drv(2);")
+        w("  bus_drv.smemr   <= u8_b_drv(3);")
+        w("  bus_drv.shlta   <= u8_b_drv(4);")
+        w("  bus_drv.sinta   <= u8_b_drv(5);")
+        w("  bus_drv.swo_n   <= u8_b_drv(6);")
+        w("  bus_drv.psync   <= u9_b_drv(0);")
+        w("  bus_drv.pstval_n <= u9_b_drv(1);")
+        w("  bus_drv.pdbin   <= u9_b_drv(2);")
+        w("  bus_drv.pwr_n   <= u9_b_drv(3);")
+        w("  bus_drv.sstack  <= u9_b_drv(4);")
+        w("  bus_drv.phi     <= u10_b_drv(0);")
+        w("  bus_drv.phlda   <= u10_b_drv(1);")
+        w("  bus_drv.pwait   <= u10_b_drv(2);")
+        w("  bus_drv.clock   <= u10_b_drv(3);")
+        w("  bus_drv.pinte   <= u10_b_drv(4);")
+        w("  bus_drv.mwrt    <= '1' when JP1_CLOSED else '0';")
+    else:
+        w("  bus_drv.a(7 downto 0)   <= u8_b_drv;")
+        w("  bus_drv.a(15 downto 8)  <= u9_b_drv;")
+        w("  bus_drv.a(23 downto 16) <= (others => '0');")
+        w("  bus_drv.do_bus  <= u14_b_drv;")
+        w("  bus_drv.di_bus  <= u16_b_drv;")
+        w("  bus_drv.swo_n   <= u10_b_drv(0);")
+        w("  bus_drv.smemr   <= u10_b_drv(1);")
+        w("  bus_drv.sinp    <= u10_b_drv(2);")
+        w("  bus_drv.sout    <= u10_b_drv(3);")
+        w("  bus_drv.sm1     <= u10_b_drv(4);")
+        w("  bus_drv.shlta   <= u10_b_drv(5);")
+        w("  bus_drv.sinta   <= u10_b_drv(6);")
+        w("  bus_drv.sstack  <= u10_b_drv(7);")
+        w("  bus_drv.psync   <= u12_b_drv(0);")
+        w("  bus_drv.pdbin   <= u12_b_drv(1);")
+        w("  bus_drv.pwr_n   <= u12_b_drv(2);")
+        w("  bus_drv.pstval_n <= '0';")
+        w("  bus_drv.mwrt    <= '0';")
+        w("  bus_drv.phi     <= '0';")
+        w("  bus_drv.clock   <= '0';")
+        w("  bus_drv.phlda   <= '0';")
+        w("  bus_drv.pwait   <= '0';")
+        w("  bus_drv.pinte   <= '0';")
+
+    # FPGA-net driver counts and enable windows. External names read the
+    # simulation drive flags inside the FPGA instance.
+    w("")
+    w("  own_mon : postponed process (all)")
+    w("    variable n : natural;")
+    w("  begin")
+    w("    if not FPGA_UNCONFIGURED then")
+    if board_kind == "master":
+        w("      for i in 0 to 7 loop")
+        w("        n := 0;")
+        w("        if sim_fd_strong = '1' then n := n + 1; end if;")
+        w("        if u13_a_drv(i) = '1' then n := n + 1; end if;")
+        w("        if u14_a_drv(i) = '1' then n := n + 1; end if;")
+        w("        assert n <= 1 report \"master F_D has two strong drivers\" severity error;")
+        w("      end loop;")
+        w("      if to_x01(core_ls_bus_oe_n) = '0' and")
+        w("         (to_x01(fpga_f_phlda) = '1' or to_x01(fpga_f_adsb_n) = '0' or")
+        w("          to_x01(fpga_f_cdsb_n) = '0' or to_x01(fpga_f_sdsb_n) = '0') then")
+        w("        assert false report \"master bus transmit enable is on outside the ownership window\" severity error;")
+        w("      end if;")
+        w("      if to_x01(core_ls_do_oe_n) = '0' and (to_x01(fpga_f_phlda) = '1' or to_x01(fpga_f_dodsb_n) = '0') then")
+        w("        assert false report \"master DO transmit enable is on outside the ownership window\" severity error;")
+        w("      end if;")
+        w("      if oc_pin_bad(fpga_f_rdy) or oc_pin_bad(fpga_f_xrdy) or oc_pin_bad(fpga_f_int_n) or")
+        w("         oc_pin_bad(fpga_f_nmi_n) or oc_pin_bad(fpga_f_hold_n) or oc_pin_bad(fpga_f_mwrt) or")
+        w("         oc_pin_bad(fpga_f_pwrfail_n) or oc_pin_bad(fpga_f_vi_n) or oc_pin_bad(fpga_f_tma_n) or")
+        w("         oc_pin_bad(fpga_f_sdsb_n) or oc_pin_bad(fpga_f_cdsb_n) or oc_pin_bad(fpga_f_adsb_n) or")
+        w("         oc_pin_bad(fpga_f_dodsb_n) or oc_pin_bad(fpga_f_reset_n) or oc_pin_bad(fpga_f_slave_clr_n) or")
+        w("         oc_pin_bad(fpga_f_poc_n) or oc_pin_bad(fpga_f_phantom_n) or oc_pin_bad(fpga_f_ssw_dsb_n) then")
+        w("        assert false report \"master open-collector FPGA pin is not 0 or released\" severity error;")
+        w("      end if;")
+    else:
+        w("      for i in 0 to 7 loop")
+        w("        n := 0;")
+        w("        if sim_fd_strong = '1' then n := n + 1; end if;")
+        w("        if u13_a_drv(i) = '1' then n := n + 1; end if;")
+        w("        if u15_a_drv(i) = '1' then n := n + 1; end if;")
+        w("        assert n <= 1 report \"client F_D has two strong drivers\" severity error;")
+        w("      end loop;")
+        w("      for i in 0 to 15 loop")
+        w("        n := 0;")
+        w("        if sim_as_strong = '1' then n := n + 1; end if;")
+        w("        if i < 8 then")
+        w("          if u5_a_drv(i) = '1' then n := n + 1; end if;")
+        w("        else")
+        w("          if u6_a_drv(i-8) = '1' then n := n + 1; end if;")
+        w("        end if;")
+        w("        assert n <= 1 report \"client F_A has two strong drivers\" severity error;")
+        w("      end loop;")
+        w("      if to_x01(core_ls_di_tx_oe_n) = '0' and (to_x01(core_f_phlda) = '1' or to_x01(core_f_pdbin) = '0') then")
+        w("        assert false report \"client DI transmit enable is on outside the slave-read window\" severity error;")
+        w("      end if;")
+        w("      if to_x01(core_ls_dma_tx_oe_n) = '0' and to_x01(core_f_phlda) = '0' then")
+        w("        assert false report \"client address transmit enable is on while pHLDA is low\" severity error;")
+        w("      end if;")
+        w("      if to_x01(core_ls_do_tx_oe_n) = '0' and to_x01(core_f_phlda) = '0' then")
+        w("        assert false report \"client DO transmit enable is on while pHLDA is low\" severity error;")
+        w("      end if;")
+        w("      if to_x01(core_ls_ctl_tx_oe_n) = '0' and to_x01(core_f_phlda) = '0' then")
+        w("        assert false report \"client control transmit enable is on while pHLDA is low\" severity error;")
+        w("      end if;")
+        w("      if oc_pin_bad(fpga_f_rdy) or oc_pin_bad(fpga_f_xrdy) or oc_pin_bad(fpga_f_int_n) or")
+        w("         oc_pin_bad(fpga_f_hold_n) or oc_pin_bad(fpga_f_reset_n) or oc_pin_bad(fpga_f_slave_clr_n) or")
+        w("         oc_pin_bad(fpga_f_poc_n) or oc_pin_bad(fpga_f_phantom_n) or oc_pin_bad(fpga_f_vi_n) then")
+        w("        assert false report \"client open-collector FPGA pin is not 0 or released\" severity error;")
+        w("      end if;")
+        w("      if sim_fd_strong = '1' and")
+        w("         (to_x01(core_ls_do_rx_oe_n) = '0' or to_x01(core_ls_di_rx_oe_n) = '0') then")
+        w("        assert false report \"client F_D receive enable overlaps FPGA drive\" severity error;")
+        w("      end if;")
+        w("      if to_x01(core_ls_do_rx_oe_n) = '0' and to_x01(core_ls_di_tx_oe_n) = '0' then")
+        w("        assert false report \"client DO receive and DI transmit enables overlap\" severity error;")
+        w("      end if;")
+        w("      if to_x01(core_ls_di_rx_oe_n) = '0' and to_x01(core_ls_do_tx_oe_n) = '0' then")
+        w("        assert false report \"client DI receive and DO transmit enables overlap\" severity error;")
+        w("      end if;")
+    w("    end if;")
+    w("  end process;")
+
     w("end architecture struct;")
     out_path.write_text("\n".join(lines) + "\n")
     print(f"[GEN] Wrote {out_path.relative_to(REPO_ROOT)}")
@@ -1033,14 +1188,23 @@ def main() -> None:
     if not args.no_export:
         export_netlist(MASTER_SCH, MASTER_XML)
         export_netlist(CLIENT_SCH, CLIENT_XML)
+        export_netlist(ADAPTER_SCH, ADAPTER_XML)
     else:
-        for xml in (MASTER_XML, CLIENT_XML):
+        for xml in (MASTER_XML, CLIENT_XML, ADAPTER_XML):
             if not xml.exists():
                 fail(f"--no-export given but {xml} does not exist")
         print("[WARN] --no-export: using existing netlist XML files; they may be stale vs. the schematics")
 
     m_nl = Netlist(MASTER_XML)
     c_nl = Netlist(CLIENT_XML)
+    a_nl = Netlist(ADAPTER_XML)
+
+    safety = check_master(m_nl) + check_client(c_nl) + check_adapter(a_nl)
+    if safety:
+        for msg in safety:
+            print(f"STATIC CHECK ERROR: {msg}", file=sys.stderr)
+        sys.exit(1)
+    print("[OK] netlist safety rules: OE pull-ups, U10 pull-downs, J5 protection, adapter OE, client MWRT, OC topology")
 
     m_xdc = parse_xdc(MASTER_XDC)
     c_xdc = parse_xdc(CLIENT_XDC)

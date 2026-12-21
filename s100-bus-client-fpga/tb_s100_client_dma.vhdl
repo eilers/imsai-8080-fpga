@@ -538,16 +538,18 @@ begin
           report "ADSB*/SDSB*/DODSB* released before pHLDA went low"
           severity failure;
       end if;
-      -- Control drivers stay on 30 ns after ADSB*/SDSB*/DODSB* went up.
+      -- Control drivers turn off when pHLDA falls. The permanent master drives
+      -- the control lines again as soon as pHLDA is low, so a later release
+      -- would put two strong drivers on pSYNC, pDBIN and pWR*.
       if p_ctl_tx_oe_n'event and p_ctl_tx_oe_n = '1' then
-        assert now - t_dsb_rise >= 29 ns
-          report "control drivers off less than 30 ns after ADSB*/SDSB*/DODSB* up"
+        assert b_phlda = '0'
+          report "control drivers off while pHLDA is still high"
           severity failure;
-        assert b_phlda = '0' and b_phlda'last_event >= 29 ns
-          report "control drivers off before the master had 30 ns with pHLDA low"
+        assert b_phlda'last_event <= 40 ns
+          report "control drivers stayed on more than 40 ns after pHLDA fell"
           severity failure;
-        assert p_dsb_n = '1' and p_hold_n = '1' and p_cdsb_n = '1'
-          report "control drivers off while a disable line or HOLD* is still asserted"
+        assert p_hold_n = '1' and p_cdsb_n = '1'
+          report "control drivers off while HOLD* or CDSB* is still asserted"
           severity failure;
       end if;
     end if;

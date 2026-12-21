@@ -34,7 +34,8 @@ entity s100_ext_devices is
     phantom_en  : in    std_logic := '0';
     phantom_adr : in    std_logic_vector(15 downto 0) := x"0010";
     phantom_dat : in    std_logic_vector(7 downto 0) := x"C3";
-    dma_mem_en  : in    std_logic := '1'   -- responds during DMA (pHLDA='1')
+    dma_mem_en  : in    std_logic := '1';  -- responds during DMA (pHLDA='1')
+    di_strong   : out   std_logic_vector(7 downto 0) := (others => '0')
   );
 end entity s100_ext_devices;
 
@@ -135,4 +136,7 @@ begin
   end process;
 
   di_bus <= di_drv;
+  gen_di_strong : for i in 0 to 7 generate
+    di_strong(i) <= '1' when (di_drv(i) = '0' or di_drv(i) = '1') else '0';
+  end generate;
 end architecture behav;

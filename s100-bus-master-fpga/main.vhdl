@@ -146,6 +146,14 @@ architecture rtl of main is
 
   -- turn-around state of the push-pull lines
   signal bus_to_bus, bus_oe : std_logic := '0';
+  -- After pHLDA falls the client still drives pSYNC, pDBIN and pWR* until it
+  -- sees pHLDA low through its receiver and disables its control translator.
+  -- Worst modelled path is about 36 ns (this FPGA pad, U10, client U11, client
+  -- pad, client control translator disable). 6 clocks (60 ns) keep these
+  -- transmitters off until that driver has released. Same-level dual drive is
+  -- still a bus fight.
+  constant BUS_RESUME_CLKS : positive := 6;
+  signal bus_resume : integer range 0 to BUS_RESUME_CLKS := BUS_RESUME_CLKS;
 
   -- data port state
   signal data_master : std_logic := '0';  -- orientation of the DO/DI transceivers
@@ -172,6 +180,11 @@ architecture rtl of main is
 
   signal heartbeat : unsigned(26 downto 0) := (others => '0');
 
+  -- Co-simulation drive flags. '1' means this FPGA strongly drives the pins.
+  -- Not board pins; the board wrappers read them with external names.
+  signal sim_bus_strong : std_logic;
+  signal sim_fd_strong  : std_logic;
+
 begin
 
   clk <= clk_100mhz;
@@ -197,11 +210,25 @@ begin
     if rising_edge(clk) then
       bus_to_bus <= bus_out.master or bus_oe;
       bus_oe     <= bus_out.master and bus_to_bus;
+      if bus_out.phlda = '1' then
+        bus_resume <= 0;
+      elsif bus_resume < BUS_RESUME_CLKS then
+        bus_resume <= bus_resume + 1;
+      end if;
     end if;
   end process;
 
   ls_bus_dir  <= dir_pin(bus_to_bus);
-  ls_bus_oe_n <= not bus_out.bus_enable;
+  -- Drop the bus transmitters in the same cycle pHLDA rises or a disable
+  -- line falls. The synchronized bus_enable alone leaves the translators on
+  -- after the ownership window has closed. After pHLDA falls, wait
+  -- BUS_RESUME_CLKS so the client control drivers are off before these
+  -- transmitters turn on again.
+  ls_bus_oe_n <= '0' when bus_out.bus_enable = '1' and bus_out.phlda = '0' and
+                          bus_resume = BUS_RESUME_CLKS and
+                          to_x01(f_adsb_n) = '1' and to_x01(f_cdsb_n) = '1' and
+                          to_x01(f_sdsb_n) = '1'
+                 else '1';
 
   f_a        <= bus_out.a        when bus_oe = '1' else (others => 'Z');
   f_sm1      <= bus_out.sm1      when bus_oe = '1' else 'Z';
@@ -314,7 +341,10 @@ begin
   end process;
 
   ls_data_dir <= dir_pin(not data_master);   -- DIR pin of the DI transceiver
-  ls_do_oe_n  <= not do_en;
+  -- DO must be off as soon as pHLDA is high or DODSB* is low. do_en alone
+  -- stays on for the data-sequencer clock after those conditions change.
+  ls_do_oe_n  <= '1' when do_en = '0' or bus_out.phlda = '1' or to_x01(f_dodsb_n) = '0'
+                 else '0';
   ls_di_oe_n  <= not di_en;
 
   -- SSW_DSB* low forces the pin off in the same cycle. ssw_block keeps it off
@@ -377,6 +407,10 @@ begin
   ---------------------------------------------------------------------------
   spare0 <= 'Z';
   spare1 <= 'Z';
+
+  sim_bus_strong <= bus_oe;
+  sim_fd_strong  <= '1' when d_oe = '1' and ssw_block = '0' and to_x01(f_ssw_dsb_n) = '1'
+                    else '0';
 
   -- LED toggles about every 0.67 s: proof that the bitstream is running
   heartbeat_counter : process (clk)

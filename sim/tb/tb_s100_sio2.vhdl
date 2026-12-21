@@ -35,6 +35,7 @@ use work.uart_term_pkg.all;
 use work.bootrom_image_pkg.all;
 use work.sio2_testprog_pkg.all;
 use work.s100_mem_card_pkg.all;
+use work.s100_own_pkg.all;
 
 entity tb_s100_sio2 is
   generic (
@@ -135,6 +136,10 @@ architecture sim of tb_s100_sio2 is
   signal ovl_exp           : boolean := true;
   signal ovl_off_t         : time := 0 ns;
   signal poc_released      : boolean := false;
+  signal m_bus_drv         : push_drv_t;
+  signal c_bus_drv         : push_drv_t;
+  signal other_di_strong   : std_logic_vector(7 downto 0) := (others => '0');
+  signal cpa_mwrt_strong   : std_logic;
 
   -- J5 and the host side of the serial adapter
   signal exp          : std_logic_vector(15 downto 0);
@@ -313,7 +318,8 @@ begin
         pwrfail_n => pwrfail_n, vi_n => vi_n, tma_n => tma_n,
         adsb_n => adsb_n, sdsb_n => sdsb_n, dodsb_n => dodsb_n, cdsb_n => cdsb_n,
         reset_n => reset_n, slave_clr_n => slave_clr_n, poc_n => poc_n,
-        phantom_n => phantom_n, ssw_dsb_n => ssw_dsb_n, cpa_cd => cpa_cd
+        phantom_n => phantom_n, ssw_dsb_n => ssw_dsb_n, cpa_cd => cpa_cd,
+        bus_drv => m_bus_drv
       );
 
     u_client : entity work.client_board_behav
@@ -335,7 +341,7 @@ begin
         rdy => rdy, xrdy => xrdy, int_n => int_n, hold_n => hold_n, vi_n => vi_n,
         adsb_n => adsb_n, sdsb_n => sdsb_n, dodsb_n => dodsb_n, cdsb_n => cdsb_n,
         reset_n => reset_n, slave_clr_n => slave_clr_n, poc_n => poc_n, phantom_n => phantom_n,
-        exp => exp
+        exp => exp, bus_drv => c_bus_drv
       );
   end generate;
 
@@ -356,7 +362,8 @@ begin
         pwrfail_n => pwrfail_n, vi_n => vi_n, tma_n => tma_n,
         adsb_n => adsb_n, sdsb_n => sdsb_n, dodsb_n => dodsb_n, cdsb_n => cdsb_n,
         reset_n => reset_n, slave_clr_n => slave_clr_n, poc_n => poc_n,
-        phantom_n => phantom_n, ssw_dsb_n => ssw_dsb_n, cpa_cd => cpa_cd
+        phantom_n => phantom_n, ssw_dsb_n => ssw_dsb_n, cpa_cd => cpa_cd,
+        bus_drv => m_bus_drv
       );
 
     u_client : entity work.client_board_struct
@@ -379,7 +386,7 @@ begin
         rdy => rdy, xrdy => xrdy, int_n => int_n, hold_n => hold_n, vi_n => vi_n,
         adsb_n => adsb_n, sdsb_n => sdsb_n, dodsb_n => dodsb_n, cdsb_n => cdsb_n,
         reset_n => reset_n, slave_clr_n => slave_clr_n, poc_n => poc_n, phantom_n => phantom_n,
-        exp => exp
+        exp => exp, bus_drv => c_bus_drv
       );
   end generate;
 
@@ -399,7 +406,8 @@ begin
 
   u_cpa : entity work.cpa_mwrt
     generic map (T_MWRT => T_MWRT_DLY)
-    port map (pwr_n => pwr_n, sout => sout, deposit => tb_deposit, mwrt => mwrt);
+    port map (pwr_n => pwr_n, sout => sout, deposit => tb_deposit, mwrt => mwrt,
+              mwrt_strong => cpa_mwrt_strong);
 
   gen_other : if cfg_other generate
     u_other : entity work.s100_mem_card_model
@@ -408,7 +416,8 @@ begin
         pdbin => pdbin, mwrt => mwrt, smemr => smemr, phantom_n => phantom_n,
         bd_we => oc_bd_we, bd_addr => oc_bd_addr, bd_data => oc_bd_data,
         rd_answered => oc_rd_ans, rd_blocked => oc_rd_blk,
-        wr_stored => oc_wr_ok, wr_blocked => oc_wr_blk
+        wr_stored => oc_wr_ok, wr_blocked => oc_wr_blk,
+        di_strong => other_di_strong
       );
   end generate;
 
@@ -483,6 +492,49 @@ begin
   -----------------------------------------------------------------------------
   -- Bus monitors
   -----------------------------------------------------------------------------
+  own_mon : process (all)
+    variable both : push_drv_t;
+    procedure flag(name : string; v : std_logic) is
+    begin
+      if poc_released and v = 'X' then
+        assert false report "second strong driver on " & name severity error;
+      end if;
+    end procedure;
+  begin
+    both := add_drv(m_bus_drv, c_bus_drv);
+    for i in 0 to 7 loop
+      both.di_bus(i) := add_drv(both.di_bus(i), other_di_strong(i));
+    end loop;
+    both.mwrt := add_drv(both.mwrt, cpa_mwrt_strong);
+    if poc_released then
+      for i in 0 to 15 loop
+        flag("A(" & integer'image(i) & ")", both.a(i));
+      end loop;
+      for i in 0 to 7 loop
+        flag("DO(" & integer'image(i) & ")", both.do_bus(i));
+        flag("DI(" & integer'image(i) & ")", both.di_bus(i));
+      end loop;
+      flag("pSYNC", both.psync);
+      flag("pSTVAL*", both.pstval_n);
+      flag("pDBIN", both.pdbin);
+      flag("pWR*", both.pwr_n);
+      flag("MWRT", both.mwrt);
+      flag("sM1", both.sm1);
+      flag("sOUT", both.sout);
+      flag("sINP", both.sinp);
+      flag("sMEMR", both.smemr);
+      flag("sHLTA", both.shlta);
+      flag("sINTA", both.sinta);
+      flag("sWO*", both.swo_n);
+      flag("sSTACK", both.sstack);
+      flag("PHI", both.phi);
+      flag("CLOCK", both.clock);
+      flag("pHLDA", both.phlda);
+      flag("PWAIT", both.pwait);
+      flag("PINTE", both.pinte);
+    end if;
+  end process;
+
   contention_mon : process (clk_100mhz)
   begin
     if rising_edge(clk_100mhz) then

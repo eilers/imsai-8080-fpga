@@ -36,8 +36,7 @@
 --      pHLDA pin, with idle levels already applied by the cycle generator. The
 --      IMSAI bus master floats them at the same moment, so this closes the gap.
 --   3. After 40 ns: ADSB*, SDSB*, DODSB* low.
---   4. After 250 ns in total (both masters drive the control lines): wait for
---      the next PHI edge, then CDSB* low.
+--   4. After 250 ns, wait for the next PHI edge, then CDSB* low.
 --   5. A/S and DO drivers on.
 -- XS II (give back):
 --   0. After the last strobe the drivers stay on for 100 ns (hold time; the
@@ -45,10 +44,9 @@
 --   1. A/S and DO drivers off, 30 ns pause.
 --   2. HOLD* and CDSB* released together.
 --   3. Wait for pHLDA low (at most 450 ns), then ADSB*, SDSB*, DODSB* released.
---   4. Control lines stay driven until pHLDA is low and 30 ns have passed.
---      The IMSAI master switches its control lines on only when pHLDA falls
---      (not at CDSB*), and it may start a cycle 100 ns later. A longer
---      overlap would collide with that cycle.
+--   4. Control lines turn off when raw pHLDA falls. The IMSAI master switches
+--      its control lines on at that same edge, so holding the client drivers
+--      past pHLDA would put two strong drivers on pSYNC, pDBIN and pWR*.
 -- The CP-A forms MWRT from pWR* and sOUT. A glitch on pWR* would write memory,
 -- so the control drivers always start at the idle levels.
 --
@@ -405,7 +403,10 @@ begin
   -- for a moment and reads high, while a read may still be armed (O_REQ).
   ls_di_tx_oe_n  <= '0' when (prof = P_SLAVE_RD and pdbin_raw = '1' and phlda_raw = '0')
                     else '1';
-  ls_ctl_tx_oe_n <= '0' when (ctl_on_r = '1' or (hold_r = '1' and phlda_raw = '1'))
+  -- Control transmitters follow raw pHLDA only. Holding them for C_CTL_HOLD
+  -- after pHLDA falls overlaps the permanent master, which turns its own
+  -- control drivers back on at that edge. Same-level dual drive is still a fight.
+  ls_ctl_tx_oe_n <= '0' when phlda_raw = '1' and (ctl_on_r = '1' or hold_r = '1')
                     else '1';
 
   hold_n <= not hold_r;

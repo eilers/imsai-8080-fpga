@@ -20,6 +20,7 @@ use std.env.all;
 use work.s100_pkg.all;
 use work.cosim_ctrl_pkg.all;
 use work.s100_timing_pkg.all;
+use work.s100_own_pkg.all;
 
 entity tb_s100_system is
   generic (
@@ -187,6 +188,10 @@ architecture sim of tb_s100_system is
 
   -- Protocol and 2 MHz timing monitor state
   signal poc_released      : boolean := false;
+  signal m_bus_drv         : push_drv_t;
+  signal c_bus_drv         : push_drv_t;
+  signal ext_di_strong     : std_logic_vector(7 downto 0);
+  signal cpa_mwrt_strong   : std_logic;
   signal b2b_probe_active  : boolean := false;
 
   -- Master FPGA data port (main.vhdl): FPGA drives f_d / DI transceiver on
@@ -400,7 +405,8 @@ begin
         pwrfail_n => pwrfail_n, vi_n => vi_n, tma_n => tma_n,
         adsb_n => adsb_n, sdsb_n => sdsb_n, dodsb_n => dodsb_n, cdsb_n => cdsb_n,
         reset_n => reset_n, slave_clr_n => slave_clr_n, poc_n => poc_n,
-        phantom_n => phantom_n, ssw_dsb_n => ssw_dsb_n, cpa_cd => cpa_cd
+        phantom_n => phantom_n, ssw_dsb_n => ssw_dsb_n, cpa_cd => cpa_cd,
+        bus_drv => m_bus_drv
       );
 
     u_client : entity work.client_board_behav
@@ -414,11 +420,12 @@ begin
         phi => phi, clock => clock, phlda => phlda, pinte => pinte,
         rdy => rdy, xrdy => xrdy, int_n => int_n, hold_n => hold_n, vi_n => vi_n,
         adsb_n => adsb_n, sdsb_n => sdsb_n, dodsb_n => dodsb_n, cdsb_n => cdsb_n,
-        reset_n => reset_n, slave_clr_n => slave_clr_n, poc_n => poc_n, phantom_n => phantom_n
+        reset_n => reset_n, slave_clr_n => slave_clr_n, poc_n => poc_n, phantom_n => phantom_n,
+        bus_drv => c_bus_drv
       );
 
-    m_d_oe  <= <<signal .tb_s100_system.gen_behav.u_master.u_fpga.d_oe  : std_logic>>;
-    m_di_en <= <<signal .tb_s100_system.gen_behav.u_master.u_fpga.di_en : std_logic>>;
+    m_d_oe  <= <<signal .tb_s100_system.gen_behav.u_master.gen_fpga_run.u_fpga.d_oe  : std_logic>>;
+    m_di_en <= <<signal .tb_s100_system.gen_behav.u_master.gen_fpga_run.u_fpga.di_en : std_logic>>;
   end generate;
 
   -----------------------------------------------------------------------------
@@ -443,7 +450,8 @@ begin
         pwrfail_n => pwrfail_n, vi_n => vi_n, tma_n => tma_n,
         adsb_n => adsb_n, sdsb_n => sdsb_n, dodsb_n => dodsb_n, cdsb_n => cdsb_n,
         reset_n => reset_n, slave_clr_n => slave_clr_n, poc_n => poc_n,
-        phantom_n => phantom_n, ssw_dsb_n => ssw_dsb_n, cpa_cd => cpa_cd
+        phantom_n => phantom_n, ssw_dsb_n => ssw_dsb_n, cpa_cd => cpa_cd,
+        bus_drv => m_bus_drv
       );
 
     u_client : entity work.client_board_struct
@@ -463,7 +471,8 @@ begin
         phi => phi, clock => clock, phlda => phlda, pinte => pinte,
         rdy => rdy, xrdy => xrdy, int_n => int_n, hold_n => hold_n, vi_n => vi_n,
         adsb_n => adsb_n, sdsb_n => sdsb_n, dodsb_n => dodsb_n, cdsb_n => cdsb_n,
-        reset_n => reset_n, slave_clr_n => slave_clr_n, poc_n => poc_n, phantom_n => phantom_n
+        reset_n => reset_n, slave_clr_n => slave_clr_n, poc_n => poc_n, phantom_n => phantom_n,
+        bus_drv => c_bus_drv
       );
 
     m_d_oe  <= <<signal .tb_s100_system.gen_struct.u_master.u_fpga.d_oe  : std_logic>>;
@@ -493,7 +502,8 @@ begin
       pwr_n   => pwr_n,
       sout    => sout,
       deposit => tb_deposit,
-      mwrt    => mwrt
+      mwrt    => mwrt,
+      mwrt_strong => cpa_mwrt_strong
     );
 
   u_ext : entity work.s100_ext_devices
@@ -518,7 +528,8 @@ begin
       phantom_en  => ext_phantom_en,
       phantom_adr => x"2000",
       phantom_dat => x"C3",
-      dma_mem_en  => ext_dma_mem_en
+      dma_mem_en  => ext_dma_mem_en,
+      di_strong   => ext_di_strong
     );
 
   -- Open-collector testbench drivers
@@ -530,6 +541,51 @@ begin
   -----------------------------------------------------------------------------
   -- Continuous bus monitors: 2 MHz timing & zero-contention checks
   -----------------------------------------------------------------------------
+  -- Driver-count monitor: a second strong driver fails even when the levels match.
+  -- Event-driven, so a fight shorter than one 100 MHz clock still fails.
+  own_mon : process (all)
+    variable both : push_drv_t;
+    procedure flag(name : string; v : std_logic) is
+    begin
+      if poc_released and v = 'X' then
+        assert false report "second strong driver on " & name severity error;
+      end if;
+    end procedure;
+  begin
+    both := add_drv(m_bus_drv, c_bus_drv);
+    for i in 0 to 7 loop
+      both.di_bus(i) := add_drv(both.di_bus(i), ext_di_strong(i));
+    end loop;
+    both.mwrt := add_drv(both.mwrt, cpa_mwrt_strong);
+    if poc_released then
+      for i in 0 to 23 loop
+        flag("A(" & integer'image(i) & ")", both.a(i));
+      end loop;
+      for i in 0 to 7 loop
+        flag("DO(" & integer'image(i) & ")", both.do_bus(i));
+        flag("DI(" & integer'image(i) & ")", both.di_bus(i));
+      end loop;
+      flag("pSYNC", both.psync);
+      flag("pSTVAL*", both.pstval_n);
+      flag("pDBIN", both.pdbin);
+      flag("pWR*", both.pwr_n);
+      flag("MWRT", both.mwrt);
+      flag("sM1", both.sm1);
+      flag("sOUT", both.sout);
+      flag("sINP", both.sinp);
+      flag("sMEMR", both.smemr);
+      flag("sHLTA", both.shlta);
+      flag("sINTA", both.sinta);
+      flag("sWO*", both.swo_n);
+      flag("sSTACK", both.sstack);
+      flag("PHI", both.phi);
+      flag("CLOCK", both.clock);
+      flag("pHLDA", both.phlda);
+      flag("PWAIT", both.pwait);
+      flag("PINTE", both.pinte);
+    end if;
+  end process;
+
   -- 1. Zero 'X'/'U' contention check on S-100 wires after POC* release
   contention_mon : process (clk_100mhz)
   begin

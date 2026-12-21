@@ -64,6 +64,36 @@ Every monitor must make a minimum number of measurements (`COV_MIN_*` in
 `tb/tb_s100_system.vhdl`); otherwise the run fails with `COVERAGE FAIL`. A monitor
 that never triggers can therefore no longer pass silently.
 
+## Ownership, configuration and netlist safety
+
+Abbreviations: OE = output enable of a level translator; OC = open collector;
+FPGA = Field Programmable Gate Array; J5 = client expansion header; TVS =
+transient-voltage suppressor; PTC = positive-temperature-coefficient fuse;
+MWRT = memory-write strobe; CP-A = IMSAI front panel.
+
+`gen_board.py` fails unless the master, client and adapter netlists still have
+an OE pull-up on every FPGA-driven translator enable, the master U10 pull-downs,
+the J5 220 ohm series resistors, TVS diodes and PTC fuses, the adapter OE
+pull-up, no client driver on MWRT, and the unchanged OC topology.
+`test_netlist_rules.py` removes or rewires each of those parts and requires the
+checker to report the fault.
+
+`tb_s100_system.vhdl` and `tb_s100_sio2.vhdl` count strong drivers on every
+push-pull S-100 line, event-driven. A second strong driver fails even when both
+sides drive the same level. After pHLDA falls, the master keeps its bus
+transmitters off for 60 ns so the client can release the control lines first. The board models also count drivers on the shared
+FPGA data and address nets, require OC FPGA pins to be only `0` or released,
+and require transmit enables to stay inside the ownership window, including
+client `F_D` receive/transmit exclusion.
+
+`tb_s100_config.vhdl` holds both FPGAs unconfigured: clocks low, FPGA pins
+disconnected, translators held off only by the pull-ups. Master PHI and CLOCK
+must stay low, and address, data, strobes and J5 must stay undriven.
+
+`tb_harmful_neg.vhdl` is a negative test. `DI_SAME`, `ADDR_SAME`, `CTL_SAME`
+and `JP1_CPA` must each stop with `NEG: second strong driver`. A clean pass of
+those runs fails `run_cosim.sh`.
+
 ## Gating checks: IEEE 696 limits
 
 The verdict at the end of `run_cosim.sh` lists **gating checks** and **findings**

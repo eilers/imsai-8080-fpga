@@ -29,7 +29,11 @@ entity ttl_74act245 is
     dir  : in    std_logic;
     oe_n : in    std_logic;
     a    : inout std_logic_vector(7 downto 0);
-    b    : inout std_logic_vector(7 downto 0)
+    b    : inout std_logic_vector(7 downto 0);
+    -- '1' while this model strongly drives that pin. Defaulted so older
+    -- instantiations stay valid. Used by the driver-count monitors.
+    a_drv : out std_logic_vector(7 downto 0) := (others => '0');
+    b_drv : out std_logic_vector(7 downto 0) := (others => '0')
   );
 end entity ttl_74act245;
 
@@ -70,4 +74,6 @@ begin
 
   b <= to_strong(a_dly) when (oe_eff = '0' and dir_x = '1') else (others => 'Z');
   a <= to_strong(b_dly) when (oe_eff = '0' and dir_x = '0') else (others => 'Z');
+  b_drv <= (others => '1') when (oe_eff = '0' and dir_x = '1') else (others => '0');
+  a_drv <= (others => '1') when (oe_eff = '0' and dir_x = '0') else (others => '0');
 end architecture behav;

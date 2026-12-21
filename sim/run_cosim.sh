@@ -93,6 +93,7 @@ python3 s100-bus-client-fpga/bootrom/asm8080.py sim/tb/sio2_testprog.asm --entry
 if [[ $DO_GEN -eq 1 ]]; then
   echo "[1/3] Running KiCad netlist / XDC / VHDL verification & structural generation..."
   python3 sim/board_gen/gen_board.py ${GEN_ARGS[@]+"${GEN_ARGS[@]}"}
+  python3 sim/board_gen/test_netlist_rules.py
 fi
 
 echo "[2/3] Compiling VHDL-2008 sources with nvc..."
@@ -114,6 +115,7 @@ nvc --std=2008 --work="$WORK_DIR" -a \
   s100-bus-client-fpga/s100_client_main.vhdl \
   sim/models/s100_timing_pkg.vhdl \
   sim/models/fpga_pad_delays_pkg.vhdl \
+  sim/models/s100_own_pkg.vhdl \
   sim/models/ttl_74act245.vhdl \
   sim/models/ttl_74lvc245a.vhdl \
   sim/models/ttl_74hc595.vhdl \
@@ -131,9 +133,41 @@ nvc --std=2008 --work="$WORK_DIR" -a \
   sim/tb/sio2_testprog_pkg.vhdl \
   sim/tb/test_master_8080.vhdl \
   sim/tb/tb_s100_system.vhdl \
-  sim/tb/tb_s100_sio2.vhdl
+  sim/tb/tb_s100_sio2.vhdl \
+  sim/tb/tb_s100_config.vhdl \
+  sim/tb/tb_harmful_neg.vhdl
 
 echo "[3/3] Running co-simulation..."
+
+# Configuration window and negative ownership tests. The negative runs must fail.
+CFG_LOG="$(mktemp -t cosim_cfg.XXXXXX)"
+nvc --std=2008 --work="$WORK_DIR" -e tb_s100_config >/dev/null
+if nvc --std=2008 --work="$WORK_DIR" -r --exit-severity=error tb_s100_config >"$CFG_LOG" 2>&1 \
+   && grep -q "CONFIG RESULT: PASS" "$CFG_LOG"; then
+  echo ">>> CONFIG: PASS"
+else
+  echo ">>> CONFIG: FAIL"
+  cat "$CFG_LOG"
+  exit 1
+fi
+rm -f "$CFG_LOG"
+
+for fault in DI_SAME ADDR_SAME CTL_SAME JP1_CPA; do
+  NEG_LOG="$(mktemp -t cosim_neg.XXXXXX)"
+  nvc --std=2008 --work="$WORK_DIR" -e -gFAULT="$fault" tb_harmful_neg >/dev/null
+  set +e
+  nvc --std=2008 --work="$WORK_DIR" -r --exit-severity=error tb_harmful_neg >"$NEG_LOG" 2>&1
+  neg_rc=$?
+  set -e
+  if [[ $neg_rc -ne 0 ]] && grep -q "NEG: second strong driver" "$NEG_LOG"; then
+    echo ">>> NEG $fault: FAIL as required"
+  else
+    echo ">>> NEG $fault: monitor did not fail"
+    cat "$NEG_LOG"
+    exit 1
+  fi
+  rm -f "$NEG_LOG"
+done
 OVERALL_RC=0
 FAILED_RUNS=()
 FINDING_RUNS=()

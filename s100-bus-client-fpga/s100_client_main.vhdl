@@ -146,6 +146,9 @@ architecture rtl of s100_client_main is
   signal f_as_oe   : std_logic;
   signal f_d_o     : std_logic_vector(7 downto 0);
   signal f_d_oe    : std_logic;
+  -- Co-simulation drive flags. '1' means this FPGA strongly drives the pins.
+  signal sim_as_strong : std_logic;
+  signal sim_fd_strong : std_logic;
   signal a_i       : std_logic_vector(15 downto 0);
   signal d_i       : std_logic_vector(7 downto 0);
   signal smemr_i   : std_logic;
@@ -282,6 +285,8 @@ begin
   f_smemr <= f_as_o(18)          when f_as_oe = '1' else 'Z';
   f_swo_n <= f_as_o(19)          when f_as_oe = '1' else 'Z';
   f_d     <= f_d_o               when f_d_oe  = '1' else (others => 'Z');
+  sim_as_strong <= f_as_oe;
+  sim_fd_strong <= f_d_oe;
 
   a_i       <= to_x01(f_a);
   d_i       <= to_x01(f_d);
