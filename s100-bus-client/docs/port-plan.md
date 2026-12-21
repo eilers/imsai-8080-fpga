@@ -1,6 +1,6 @@
 # Revision 2 of the S-100 client: decisions and port assignment
 
-As of: 20 December 2026. Branch `rev2-s100-bus-client`.
+As of: 21 December 2026. Branch `rev2-s100-bus-client`.
 
 The card is replaced in the directory `s100-bus-client`. Revision 1 remains in the
 Git history. The manual excerpts are in
@@ -75,6 +75,21 @@ assignments of the pin headers to the nets and balls are checked:
   master file.
 - Banks 34 and 35 are, according to the schematic, connected via `0 Ω` to `3.3 V`. This confirms
   the assumption for all signals.
+- Rechecked on 21 December 2026 against `SCH-TE0725-04-21C-1-A.pdf` pages 5, 10
+  and 11: all 84 header pins of the client assignment in section 9 and in
+  `te0725_s100_client_rev2.xdc` match the module schematic (header pin to bank
+  net, bank net to ball). Each of the 84 pins is assigned; none remains free.
+- Clock-capable pins, from the Artix-7 names on pages 10 and 11: `MRCC`
+  (Multi-Region Clock Capable) and `SRCC` (Single-Region Clock Capable). Each
+  bank brings out four such pairs. `F_PHI` sits on `J3-29`, ball `T5`,
+  `IO_L12P_T1_MRCC_34`. `F_CLOCK` sits on `J3-32`, ball `R3`,
+  `IO_L11P_T1_SRCC_34`. `F_PINTE` sits on `J3-33`, ball `P4`,
+  `IO_L14P_T2_SRCC_34`. The other thirteen clock-capable header pins carry
+  ordinary signals; that use is allowed. The current design samples `F_PHI`
+  in the 100 MHz domain and does not use `F_CLOCK` or `F_PINTE` as clocks.
+- Module connector `J1` pin 36 (`B35_L7_P`, card `J4-36`) is drawn with
+  resistor `R28` (100 Ω) to `nRST`, but `R28` is crossed out and not fitted.
+  The pin is therefore a normal FPGA I/O and is used as `LS_DO_TX_OE*`.
 
 ---
 
@@ -89,7 +104,7 @@ The pin numbers are the assignment after the pin swap. They match section 9 and 
 
 | FPGA signal | Pin header | S-100 pin | Direction on the card |
 |---|---|---|---|
-| `F_A0` to `F_A15` | `J3-21` to `J3-24`, `J4-32`, `J3-25` to `J3-27`, `J3-13` to `J3-20` (`A0` to `A3`, `A4`, `A5` to `A7`, `A8` to `A15`) | Address lines `A0` to `A15` (S-100 pin numbers still to be checked) | Input (slave), output (DMA master) |
+| `F_A0` to `F_A15` | `J3-21` to `J3-24`, `J4-32`, `J3-25` to `J3-27`, `J3-13` to `J3-20` (`A0` to `A3`, `A4`, `A5` to `A7`, `A8` to `A15`) | `A0` pin 79, `A1` 80, `A2` 81, `A3` 31, `A4` 30, `A5` 29, `A6` 82, `A7` 83, `A8` 84, `A9` 34, `A10` 37, `A11` 87, `A12` 33, `A13` 85, `A14` 86, `A15` 32 | Input (slave), output (DMA master) |
 | `F_D0` to `F_D7` | `J3-7`, `J3-8`, `J4-40`, `J3-9`, `J4-38`, `J3-10` to `J3-12` (`D0` to `D7`) | Data bus `DO0` to `DO7` and `DI0` to `DI7` | shared, see section 5 |
 | `F_PHI` | `J3-29` | 24 | Input |
 | `F_pHLDA` | `J3-35` | 26 | Input |
@@ -114,9 +129,12 @@ The pin numbers are the assignment after the pin swap. They match section 9 and 
 | `F_POC*` | `J4-26` | 99 | Open collector, bidirectional |
 | `F_PHANTOM*` | `J3-44` | 67 | Open collector, bidirectional |
 
-Note on the table: The S-100 pin numbers come from the designation in the
-manual and from the sequence of the IEEE-696 bus. The pin numbers are to be
-checked against the bus standard before schematic creation.
+Note on the table: The S-100 pin numbers for `A0` to `A15` were checked on
+21 December 2026 against the pin list at
+`https://wiki.eilers-online.net/H4XPmWDY3UEgT4`. That list follows the
+IEEE-696 names. The same numbers are on connector `P1` in
+`s100-bus-client/s100-bus-client.kicad_sch`. The other S-100 pin numbers in
+this table still come from the manual and from the IEEE-696 sequence.
 
 ---
 
@@ -203,10 +221,6 @@ Only errors, risks, and unchecked points:
 - **Pin numbers of the module:** The assignment comes from the master constraint file.
   The device is `XC7A15T-1CSG324C`. The header of the master file incorrectly names
   `XC7A35T/100T`. The assignment of the pin headers to the balls is checked (section 2).
-- **Free pins:** The count of free pins must be checked again after the change to section 4
-  (expansion now 16 instead of 21 pins). The assignment to concrete pin numbers is, however, my choice and
-  not checked: some pins lie in banks with clock capability (`MRCC`, `SRCC`).
-  This must be reconciled with the module datasheet.
 - **JTAG and flash configuration:** Deferred on request. The configuration
   will be handled later.
 - **Direction change:** The shared data lines require FPGA logic
@@ -482,9 +496,9 @@ Vivado; STOP, RUN = switches on the CP-A; XRDY = wait signal of the front panel 
 
 ## 9. Pin assignment after the pin swap (current)
 
-The tables in sections 3 and 4 name the same pin numbers in short form. The following table is the complete assignment. It corresponds to file `s100-bus-client-fpga/te0725_s100_client_rev2.xdc` (constraint file of the FPGA, XDC) and schematic `s100-bus-client/fpga.kicad_sch`. The reassignment ensures that the signals that belong to one level shifter lie on pin positions of the pin header that are as close as possible to that level shifter. Clocks `F_PHI`, `F_CLOCK`, and `F_PINTE` are exempt from this, because they must lie on clock inputs (MRCC and SRCC).
+The tables in sections 3 and 4 name the same pin numbers in short form. The following table is the complete assignment. It corresponds to file `s100-bus-client-fpga/te0725_s100_client_rev2.xdc` (constraint file of the FPGA, XDC) and schematic `s100-bus-client/fpga.kicad_sch`. The reassignment ensures that the signals that belong to one level shifter lie on pin positions of the pin header that are as close as possible to that level shifter. `F_PHI`, `F_CLOCK`, and `F_PINTE` keep the clock-capable pins of the master assignment (`MRCC`, Multi-Region Clock Capable, and `SRCC`, Single-Region Clock Capable). The check against `SCH-TE0725-04-21C-1-A.pdf` is in section 2.
 
-Note: `Ball` is the designation of the connection point on the FPGA. `B34` and `B35` are the banks of the FPGA. Both operate at 3.3 V.
+Note: `Ball` is the designation of the connection point on the FPGA. `B34` and `B35` are the banks of the FPGA. Both operate at 3.3 V. A note `MRCC` or `SRCC` marks a clock-capable pin.
 
 | FPGA port (XDC) | Net in the schematic | Pin header | Ball | Bank pin | Note |
 |---|---|---|---|---|---|
@@ -511,13 +525,13 @@ Note: `Ball` is the designation of the connection point on the FPGA. `B34` and `
 | `f_a[5]` | `F_A5` | `J3-25` | `V1` | `B34_L7_N` |  |
 | `f_a[6]` | `F_A6` | `J3-26` | `U1` | `B34_L7_P` |  |
 | `f_a[7]` | `F_A7` | `J3-27` | `N5` | `B34_L13_P` | MRCC |
-| `f_psync` | `F_pSYNC` | `J3-28` | `P5` | `B34_L13_N` | pSYNC |
+| `f_psync` | `F_pSYNC` | `J3-28` | `P5` | `B34_L13_N` | MRCC, pSYNC |
 | `f_phi` | `None` | `J3-29` | `T5` | `B34_L12_P` | MRCC, Phase II clock (PIC-8 timer) |
-| `ls_ctl_tx_oe_n` | `LS_CTL_TX_OE*` | `J3-30` | `T4` | `B34_L12_N,` |  |
-| `f_pdbin` | `F_pDBIN` | `J3-31` | `T3` | `B34_L11_N` | pDBIN |
+| `ls_ctl_tx_oe_n` | `LS_CTL_TX_OE*` | `J3-30` | `T4` | `B34_L12_N` | MRCC |
+| `f_pdbin` | `F_pDBIN` | `J3-31` | `T3` | `B34_L11_N` | SRCC, pDBIN |
 | `f_clock` | `None` | `J3-32` | `R3` | `B34_L11_P` | SRCC, CLOCK 2 MHz |
 | `f_pinte` | `None` | `J3-33` | `P4` | `B34_L14_P` | SRCC, PINTE |
-| `f_pwr_n` | `F_pWR*` | `J3-34` | `P3` | `B34_L14_N,` | pWR* |
+| `f_pwr_n` | `F_pWR*` | `J3-34` | `P3` | `B34_L14_N` | SRCC, pWR* |
 | `f_phlda` | `F_pHLDA` | `J3-35` | `N4` | `B34_L16_N` | pHLDA (DMA grant) |
 | `f_pwr_n_o` | `F_pWR_O*` | `J3-36` | `M4` | `B34_L16_P,` |  |
 | `f_mwrt` | `F_MWRT` | `J3-37` | `T1` | `B34_L17_N,` | MWRT, input only (the CP-A creates MWRT) |
@@ -534,9 +548,9 @@ Note: `Ball` is the designation of the connection point on the FPGA. `B34` and `
 | `exp[0]` | `EXP0` | `J4-4` | `K2` | `B35_L23_P` |  |
 | `exp[5]` | `EXP5` | `J4-7` | `G2` | `B35_L15_N` |  |
 | `exp[1]` | `EXP1` | `J4-8` | `H2` | `B35_L15_P` |  |
-| `exp[6]` | `EXP6` | `J4-9` | `F3` | `B35_L13_N` |  |
+| `exp[6]` | `EXP6` | `J4-9` | `F3` | `B35_L13_N` | MRCC |
 | `exp[3]` | `EXP3` | `J4-10` | `F4` | `B35_L13_P` | MRCC |
-| `exp[7]` | `EXP7` | `J4-11` | `D3` | `B35_L12_N` |  |
+| `exp[7]` | `EXP7` | `J4-11` | `D3` | `B35_L12_N` | MRCC |
 | `exp[4]` | `EXP4` | `J4-12` | `E3` | `B35_L12_P` | MRCC |
 | `exp[8]` | `EXP8` | `J4-13` | `J3` | `B35_L22_P,` |  |
 | `f_rdy` | `F_RDY` | `J4-14` | `J2` | `B35_L22_N,` | RDY |
@@ -544,7 +558,7 @@ Note: `Ball` is the designation of the connection point on the FPGA. `B34` and `
 | `f_xrdy` | `F_XRDY` | `J4-16` | `H1` | `B35_L17_P` | XRDY |
 | `exp[10]` | `EXP10` | `J4-17` | `E1` | `B35_L18_N,` |  |
 | `f_int_n` | `F_INT*` | `J4-18` | `F1` | `B35_L18_P,` | INT* |
-| `exp[11]` | `EXP11` | `J4-19` | `D2` | `B35_L14_N` |  |
+| `exp[11]` | `EXP11` | `J4-19` | `D2` | `B35_L14_N` | SRCC |
 | `f_hold_n` | `F_HOLD*` | `J4-20` | `E2` | `B35_L14_P` | SRCC HOLD* |
 | `exp[12]` | `EXP12` | `J4-21` | `C2` | `B35_L16_P` |  |
 | `f_reset_n` | `F_RESET*` | `J4-22` | `C1` | `B35_L16_N` | RESET* |
@@ -554,14 +568,14 @@ Note: `Ball` is the designation of the connection point on the FPGA. `B34` and `
 | `f_poc_n` | `F_POC*` | `J4-26` | `B2` | `B35_L10_N` | POC* |
 | `exp[15]` | `EXP15` | `J4-27` | `A3` | `B35_L8_N` |  |
 | `f_psync_o` | `F_pSYNC_O` | `J4-28` | `A4` | `B35_L8_P` |  |
-| `f_dsb_drv` | `F_DSB_DRV` | `J4-29` | `D4` | `B35_L11_N` |  |
+| `f_dsb_drv` | `F_DSB_DRV` | `J4-29` | `D4` | `B35_L11_N` | SRCC |
 | `f_pdbin_o` | `F_pDBIN_O` | `J4-30` | `D5` | `B35_L11_P` | SRCC |
 | `f_cdsb_drv` | `F_CDSB_DRV` | `J4-31` | `A5` | `B35_L3_N` |  |
 | `f_a[4]` | `F_A4` | `J4-32` | `A6` | `B35_L3_P` |  |
 | `ls_bus_rx_oe_n` | `LS_BUS_RX_OE*` | `J4-33` | `B6` | `B35_L2_N` |  |
 | `ls_do_rx_oe_n` | `LS_DO_RX_OE*` | `J4-34` | `B7` | `B35_L2_P` |  |
 | `ls_dma_tx_oe_n` | `LS_DMA_TX_OE*` | `J4-35` | `B4` | `B35_L7_N` |  |
-| `ls_do_tx_oe_n` | `LS_DO_TX_OE*` | `J4-36` | `C4` | `B35_L7_P` |  |
+| `ls_do_tx_oe_n` | `LS_DO_TX_OE*` | `J4-36` | `C4` | `B35_L7_P` | module `R28` to `nRST` is not fitted |
 | `ls_di_rx_oe_n` | `LS_DI_RX_OE*` | `J4-37` | `C5` | `B35_L1_N,` |  |
 | `f_d[4]` | `F_D4` | `J4-38` | `C6` | `B35_L1_P,` |  |
 | `ls_di_tx_oe_n` | `LS_DI_TX_OE*` | `J4-39` | `E5` | `B35_L5_N,` |  |
