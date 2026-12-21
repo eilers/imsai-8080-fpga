@@ -35,8 +35,7 @@ Maßgeblich ist der Schaltplan. Die Spalte "Kandidat" nennt Typ und Gehäuse; Da
 | Referenz | Wert | Footprint | Anzahl | Bestückung | Kandidat / Hinweis |
 |---|---|---|---|---|---|
 | C1 | 10u/10V | `Capacitor_THT:CP_Radial_D5.0mm_P2.00mm` | 1 | bestückt | Radial electrolytic 10 uF / 10 V, 5 mm diameter (bulk, limit inrush on plug-in) |
-| C2, C3, C4, C5 | 100n | `Capacitor_SMD:C_0805_2012Metric` | 4 | bestückt | Ceramic capacitor 0805, X7R, 16 V |
-| C6, C7, C8, C9, C10 | 100n | `Capacitor_SMD:C_0805_2012Metric` | 5 | DNP (nicht bestückt) | Ceramic capacitor 0805, X7R, 16 V |
+| C2, C3, C4, C5, C6, C7, C8, C9, C10 | 100n | `Capacitor_SMD:C_0805_2012Metric` | 9 | bestückt | Ceramic capacitor 0805, X7R, 16 V |
 | D1 | 1N5819 | `Diode_THT:D_DO-41_SOD81_P7.62mm_Horizontal` | 1 | bestückt | 1N5819 (DO-41) or any 1 A Schottky |
 | D2 | LED green | `LED_THT:LED_D3.0mm` | 1 | bestückt | LED 3 mm green, low current |
 | D3 | LED yellow | `LED_THT:LED_D3.0mm` | 1 | bestückt | LED 3 mm yellow, low current |
@@ -47,7 +46,7 @@ Maßgeblich ist der Schaltplan. Die Spalte "Kandidat" nennt Typ und Gehäuse; Da
 | J1 | TO CLIENT J5 (IDC 2x20) | `Connector_IDC:IDC-Header_2x20_P2.54mm_Vertical` | 1 | bestückt | Box header 2x20, 2.54 mm, vertical, with polarising notch (any maker) |
 | J2 | USB-UART MODULE (FTDI 6-pin) | `Connector_PinSocket_2.54mm:PinSocket_1x06_P2.54mm_Vertical` | 1 | bestückt | Socket strip 1x6, 2.54 mm, THT, vertical |
 | J3 | CH2 UART (DNP) | `Connector_PinSocket_2.54mm:PinSocket_1x06_P2.54mm_Vertical` | 1 | DNP (nicht bestückt) | Socket strip 1x6, 2.54 mm, THT (channel 2 option, not fitted) |
-| J4 | DB9 FEMALE (RS-232 DCE, DNP) | `Connector_Dsub:DSUB-9_Female_Horizontal_P2.77x2.84mm_EdgePinOffset4.94mm_Housed_MountingHolesOffset7.48mm` | 1 | DNP (nicht bestückt) | D-Sub 9 female socket, right angle, housed, with M3 mounting holes (not fitted) |
+| J4 | DB9 FEMALE (RS-232 DCE) | `Connector_Dsub:DSUB-9_Female_Horizontal_P2.77x2.84mm_EdgePinOffset4.94mm_Housed_MountingHolesOffset7.48mm` | 1 | bestückt | D-Sub 9 female socket, right angle, housed, with M3 mounting holes |
 | JP1 | VCC_HOST | `Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical` | 1 | bestückt | Pin header 1x2 + jumper shunt (not fitted by default) |
 | R1, R2, R3, R4, R5, R6, R7, R8, R9, R27 | 220 | `Resistor_SMD:R_0805_2012Metric` | 10 | bestückt | Chip resistor 0805, 1 %, thick film |
 | R10, R11 | 1k | `Resistor_SMD:R_0805_2012Metric` | 2 | bestückt | Chip resistor 0805, 1 %, thick film |
@@ -56,8 +55,8 @@ Maßgeblich ist der Schaltplan. Die Spalte "Kandidat" nennt Typ und Gehäuse; Da
 | R23, R24 | 4k7 | `Resistor_SMD:R_0805_2012Metric` | 2 | bestückt | Chip resistor 0805, 1 %, thick film |
 | R25, R26 | 100 | `Resistor_SMD:R_0805_2012Metric` | 2 | bestückt | Chip resistor 0805, 1 %, thick film |
 | R33, R34, R35, R36, R37 | 47k | `Resistor_SMD:R_0805_2012Metric` | 5 | bestückt | Chip resistor 0805, 1 %, thick film |
-| R40, R44, R53 | 0R | `Resistor_SMD:R_0805_2012Metric` | 3 | bestückt | Chip resistor 0805, 1 %, thick film |
-| R42, R43, R45, R52 | 0R | `Resistor_SMD:R_0805_2012Metric` | 4 | DNP (nicht bestückt) | Chip resistor 0805, 1 %, thick film |
+| R40, R44, R45, R52 | 0R | `Resistor_SMD:R_0805_2012Metric` | 4 | DNP (nicht bestückt) | Chip resistor 0805, 1 %, thick film |
+| R42, R43, R53 | 0R | `Resistor_SMD:R_0805_2012Metric` | 3 | bestückt | Chip resistor 0805, 1 %, thick film |
 | R48, R49 | 1k | `Resistor_SMD:R_0805_2012Metric` | 2 | DNP (nicht bestückt) | Chip resistor 0805, 1 %, thick film |
 | R50, R51 | 330 | `Resistor_SMD:R_0805_2012Metric` | 2 | DNP (nicht bestückt) | Chip resistor 0805, 1 %, thick film |
 | TP1 | TP 0V | `TestPoint:TestPoint_THTPad_D2.0mm_Drill1.0mm` | 1 | bestückt | Test pad / hook |
@@ -69,7 +68,7 @@ Maßgeblich ist der Schaltplan. Die Spalte "Kandidat" nennt Typ und Gehäuse; Da
 | TP7 | TP BUF_OE* | `TestPoint:TestPoint_THTPad_D2.0mm_Drill1.0mm` | 1 | bestückt | Test pad / hook |
 | U1, U2 | 74LVC245A | `Package_SO:SOIC-20W_7.5x12.8mm_P1.27mm` | 2 | bestückt | SN74LVC245ADWR (TI, SOIC-20W) - datasheet checked; other makers 74LVC245A |
 | U3 | 24LC02B | `Package_DIP:DIP-8_W7.62mm` | 1 | bestückt | 24LC02B-I/P (Microchip, DIP-8) - datasheet checked; DIP availability not checked |
-| U4 | MAX3232 | `Package_SO:SOIC-16_3.9x9.9mm_P1.27mm` | 1 | DNP (nicht bestückt) | MAX3232 (TI MAX3232DR, SOIC-16) - datasheet checked; not fitted |
+| U4 | MAX3232 | `Package_SO:SOIC-16_3.9x9.9mm_P1.27mm` | 1 | bestückt | MAX3232 (TI MAX3232DR, SOIC-16) - datasheet checked |
 
 ## 3. Netzliste (erzeugt aus `output/s100-j5-serial-adapter.net`)
 

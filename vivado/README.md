@@ -39,7 +39,7 @@ only), which `run_vivado.sh` turns into `--generic NAME=VALUE` options:
 # default configuration (RAM only), pad delay package is written when --which both
 vivado/run_vivado.sh
 # serial configuration, separate output directory, pad delay package is NOT written
-VIVADO_GENERICS="ENABLE_SIO2=true" vivado/run_vivado.sh --which client --out vivado/out_sio2
+VIVADO_GENERICS="ENABLE_SIO2=true ADP_FORCE_ENABLE=true" vivado/run_vivado.sh --which client --out vivado/out_sio2
 ```
 
 The VHDL boolean spelling `true`/`false` in `synth_design -generic` is from memory

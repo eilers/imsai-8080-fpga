@@ -1,8 +1,8 @@
 (export
 	(version "E")
 	(design
-		(source "/tmp/db9_dce/wt/s100-j5-serial-adapter/s100-j5-serial-adapter.kicad_sch")
-		(date "2026-12-20T18:44:41")
+		(source "/agent/repos/imsai-8080-fpga/s100-j5-serial-adapter/s100-j5-serial-adapter.kicad_sch")
+		(date "2026-12-21T10:07:14")
 		(tool "Eeschema 10.0.9-10.0.9~ubuntu24.04.1")
 		(sheet
 			(number "1")
@@ -12,11 +12,11 @@
 				(title "S-100 J5 Serial Adapter (profile serial v1)")
 				(company)
 				(rev "1")
-				(date "2026-12-20")
+				(date "2026-12-21")
 				(source "s100-j5-serial-adapter.kicad_sch")
 				(comment
 					(number "1")
-					(value "Rev. 1: 3.3 V TTL / optional RS-232 adapter for the J5 expansion header of the S-100 bus client")
+					(value "Rev. 1: RS-232 DB9 adapter for the J5 expansion header of the S-100 bus client; TTL receive links left open")
 				)
 				(comment
 					(number "2")
@@ -388,9 +388,6 @@
 				(value "s100-j5-serial-adapter.kicad_sch")
 			)
 			(property
-				(name "dnp")
-			)
-			(property
 				(name "ki_keywords")
 				(value "cap capacitor")
 			)
@@ -449,9 +446,6 @@
 			(property
 				(name "Sheetfile")
 				(value "s100-j5-serial-adapter.kicad_sch")
-			)
-			(property
-				(name "dnp")
 			)
 			(property
 				(name "ki_keywords")
@@ -514,9 +508,6 @@
 				(value "s100-j5-serial-adapter.kicad_sch")
 			)
 			(property
-				(name "dnp")
-			)
-			(property
 				(name "ki_keywords")
 				(value "cap capacitor")
 			)
@@ -577,9 +568,6 @@
 				(value "s100-j5-serial-adapter.kicad_sch")
 			)
 			(property
-				(name "dnp")
-			)
-			(property
 				(name "ki_keywords")
 				(value "cap capacitor")
 			)
@@ -638,9 +626,6 @@
 			(property
 				(name "Sheetfile")
 				(value "s100-j5-serial-adapter.kicad_sch")
-			)
-			(property
-				(name "dnp")
 			)
 			(property
 				(name "ki_keywords")
@@ -1714,11 +1699,11 @@
 		)
 		(comp
 			(ref "J4")
-			(value "DB9 FEMALE (RS-232 DCE, DNP)")
+			(value "DB9 FEMALE (RS-232 DCE)")
 			(footprint "Connector_Dsub:DSUB-9_Female_Horizontal_P2.77x2.84mm_EdgePinOffset4.94mm_Housed_MountingHolesOffset7.48mm")
 			(fields
 				(field
-					(name "Candidate") "D-Sub 9 female socket, right angle, housed, with M3 mounting holes (not fitted)")
+					(name "Candidate") "D-Sub 9 female socket, right angle, housed, with M3 mounting holes")
 				(field
 					(name "Footprint") "Connector_Dsub:DSUB-9_Female_Horizontal_P2.77x2.84mm_EdgePinOffset4.94mm_Housed_MountingHolesOffset7.48mm")
 				(field
@@ -1735,7 +1720,7 @@
 			)
 			(property
 				(name "Candidate")
-				(value "D-Sub 9 female socket, right angle, housed, with M3 mounting holes (not fitted)")
+				(value "D-Sub 9 female socket, right angle, housed, with M3 mounting holes")
 			)
 			(property
 				(name "Sheetname")
@@ -1744,9 +1729,6 @@
 			(property
 				(name "Sheetfile")
 				(value "s100-j5-serial-adapter.kicad_sch")
-			)
-			(property
-				(name "dnp")
 			)
 			(property
 				(name "ki_keywords")
@@ -4113,6 +4095,9 @@
 				(value "s100-j5-serial-adapter.kicad_sch")
 			)
 			(property
+				(name "dnp")
+			)
+			(property
 				(name "ki_keywords")
 				(value "R res resistor")
 			)
@@ -4171,9 +4156,6 @@
 			(property
 				(name "Sheetfile")
 				(value "s100-j5-serial-adapter.kicad_sch")
-			)
-			(property
-				(name "dnp")
 			)
 			(property
 				(name "ki_keywords")
@@ -4236,9 +4218,6 @@
 				(value "s100-j5-serial-adapter.kicad_sch")
 			)
 			(property
-				(name "dnp")
-			)
-			(property
 				(name "ki_keywords")
 				(value "R res resistor")
 			)
@@ -4297,6 +4276,9 @@
 			(property
 				(name "Sheetfile")
 				(value "s100-j5-serial-adapter.kicad_sch")
+			)
+			(property
+				(name "dnp")
 			)
 			(property
 				(name "ki_keywords")
@@ -5595,7 +5577,7 @@
 			(datasheet "https://www.ti.com/lit/ds/symlink/max3232.pdf")
 			(fields
 				(field
-					(name "Candidate") "MAX3232 (TI MAX3232DR, SOIC-16) - datasheet checked; not fitted")
+					(name "Candidate") "MAX3232 (TI MAX3232DR, SOIC-16) - datasheet checked")
 				(field
 					(name "Footprint") "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm")
 				(field
@@ -5611,7 +5593,7 @@
 			)
 			(property
 				(name "Candidate")
-				(value "MAX3232 (TI MAX3232DR, SOIC-16) - datasheet checked; not fitted")
+				(value "MAX3232 (TI MAX3232DR, SOIC-16) - datasheet checked")
 			)
 			(property
 				(name "Sheetname")
@@ -5620,9 +5602,6 @@
 			(property
 				(name "Sheetfile")
 				(value "s100-j5-serial-adapter.kicad_sch")
-			)
-			(property
-				(name "dnp")
 			)
 			(property
 				(name "ki_keywords")

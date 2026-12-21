@@ -32,8 +32,8 @@ DS_PRTR = 'https://assets.nexperia.com/documents/data-sheet/PRTR5V0U2X.pdf'
 DS_PRTR_CAND = ('PRTR5V0U2X (Nexperia, SOT143B; pin 1 GND, 2 I/O1, 3 I/O2, 4 VCC) - datasheet of 1 April 2023 checked, '
                 'VCC pin left open on purpose')
 
-S = Schematic(PROJECT, 'S-100 J5 Serial Adapter (profile serial v1)', '2026-12-20', '1', paper='A1',
-              comments=('Rev. 1: 3.3 V TTL / optional RS-232 adapter for the J5 expansion header of the S-100 bus client',
+S = Schematic(PROJECT, 'S-100 J5 Serial Adapter (profile serial v1)', '2026-12-21', '1', paper='A1',
+              comments=('Rev. 1: RS-232 DB9 adapter for the J5 expansion header of the S-100 bus client; TTL receive links left open',
                         'Buffered protection (2 x 74LVC245), +5V of J1 pin 1 is deliberately not connected',
                         'Net names: * = active low, 0V = ground, +3V3_J5 = 3.3 V from J1 pin 3 only'))
 
@@ -177,18 +177,18 @@ for ref, net in (('R38', 'TXD1_F'), ('R39', 'RTS1_F*'), ('R46', 'TXD2_F'), ('R47
 HX = G * 156
 block('Host side: series resistors, selection links, pull-ups', HX, G * 8, G * 215, G * 98,
       '1k at module inputs, 330 R at module outputs (limits back-feed current).\n'
-      'R40 + R44 populated = TTL module, DTR on pin 6 (default).\n'
-      'R45 instead of R44 = RTS on pin 6. R42/R43 only with the RS-232 option (never together with R40).')
+      'RS-232 build: R42 and R43 populated. TTL links R40, R44 and R45 stay open.\n'
+      'Never fit R40 together with R42, and never fit R45 together with R43.')
 res('R10', '1k', 'TXD1_H', 'HOST_RXD', HX + G * 14, G * 22)
 res('R11', '1k', 'RTS1_H*', 'HOST_CTS*', HX + G * 14, G * 25)
 res('R12', '330', 'HOST_TXD', 'HOST_TXD_S', HX + G * 14, G * 28)
 res('R13', '330', 'HOST_P6', 'HOST_P6_S', HX + G * 14, G * 31)
-res('R40', '0R', 'HOST_TXD_S', 'RXD1_H', HX + G * 14, G * 36)
-res('R42', '0R', 'RS_R1OUT', 'RXD1_H', HX + G * 14, G * 39, dnp=True)
-res('R43', '0R', 'RS_R2OUT', 'CTS1_H*', HX + G * 14, G * 42, dnp=True)
-res('R44', '0R', 'HOST_P6_S', 'DSR1_H*', HX + G * 14, G * 45)
+res('R40', '0R', 'HOST_TXD_S', 'RXD1_H', HX + G * 14, G * 36, dnp=True)
+res('R42', '0R', 'RS_R1OUT', 'RXD1_H', HX + G * 14, G * 39)
+res('R43', '0R', 'RS_R2OUT', 'CTS1_H*', HX + G * 14, G * 42)
+res('R44', '0R', 'HOST_P6_S', 'DSR1_H*', HX + G * 14, G * 45, dnp=True)
 res('R45', '0R', 'HOST_P6_S', 'CTS1_H*', HX + G * 14, G * 48, dnp=True)
-S.text('R44: DTR (default)   R45: RTS', HX + G * 2, G * 52, size=1.27)
+S.text('TTL links R40/R44/R45 open. RS-232 links R42/R43 fitted.', HX + G * 2, G * 52, size=1.27)
 
 xx = HX + G * 3
 pulls = [('R19', '10k', '+3V3_J5', 'HOST_RXD'), ('R32', '10k', '+3V3_J5', 'HOST_CTS*'),
@@ -210,7 +210,8 @@ res('R51', '330', 'HOST2_RTS*', 'CTS2_H*', HX + G * 14, G * 123, dnp=True)
 # ---- J2 + ESD + VCC_HOST option
 JX = G * 232
 block('J2: USB-UART module socket (FTDI pin order) and ESD protection', G * 220, G * 8, G * 296, G * 98,
-      'Pin 1 = GND (square pad). 3.3 V TTL only; check the module jumper before plugging.\n'
+      'Pin 1 = GND (square pad). TTL socket stays on the board, but R40/R44/R45 are open.\n'
+      'Do not plug a TTL module while the DB9 port is the active host connection.\n'
       'D5/D6 are rail-to-rail ESD arrays, VCC pin 4 intentionally open (README 6.5).')
 S.place('Connector:Conn_01x06_Socket', 'J2', 'USB-UART MODULE (FTDI 6-pin)',
         'Connector_PinSocket_2.54mm:PinSocket_1x06_P2.54mm_Vertical', JX + G * 30, G * 32,
@@ -297,12 +298,12 @@ S.connect('D4', 1, '0V')
 
 # =============================================================================== RS-232 option
 RX, RY = G * 130, G * 168
-block('RS-232 option (all parts DNP; either this OR the TTL module, never both)', G * 100, G * 134, G * 215, G * 206,
+block('RS-232 host port (fitted; TTL receive links R40/R44/R45 left open)', G * 100, G * 134, G * 215, G * 206,
       'U4 3.3 V MAX3232, DB9 socket as DCE (modem side, IMSAI SIO-2 computer end, crossed): a straight cable reaches a PC.\n'
       'Pin 2 TXD out (to PC RXD), 3 RXD in (from PC TXD), 7 CTS in (from PC RTS), 8 RTS out (to PC CTS), 5 GND.\n'
       'Pins 1, 4, 6, 9 (DCD, DTR, DSR, RI) not connected: the MAX3232 has only 2 drivers and 2 receivers.')
-S.place('Interface_UART:MAX3232', 'U4', 'MAX3232', SOIC16, RX + G * 30, RY + G * 6, dnp=True, datasheet=DS_MAX3232,
-        fields=cand('U4', 'MAX3232 (TI MAX3232DR, SOIC-16) - datasheet checked; not fitted'),
+S.place('Interface_UART:MAX3232', 'U4', 'MAX3232', SOIC16, RX + G * 30, RY + G * 6, datasheet=DS_MAX3232,
+        fields=cand('U4', 'MAX3232 (TI MAX3232DR, SOIC-16) - datasheet checked'),
         ref_at=(RX + G * 30 - 5.08, RY + G * 6 - 40), val_at=(RX + G * 30 - 5.08, RY + G * 6 + 36))
 U4 = {1: 'CP_C1P', 3: 'CP_C1N', 4: 'CP_C2P', 5: 'CP_C2N', 2: 'CP_VP', 6: 'CP_VN', 11: 'TXD1_H', 10: 'RTS1_H*',
       12: 'RS_R1OUT', 9: 'RS_R2OUT', 14: 'RS_TXD', 7: 'RS_RTS', 13: 'RS_RXD', 8: 'RS_CTS'}
@@ -312,16 +313,16 @@ S.connect('U4', 16, '+3V3_J5')
 S.connect('U4', 15, '0V')
 cx = G * 104
 for ref, a, b in (('C6', 'CP_C1P', 'CP_C1N'), ('C7', 'CP_C2P', 'CP_C2N')):
-    cap(ref, '100n', a, b, cx, G * 168, dnp=True)
+    cap(ref, '100n', a, b, cx, G * 168)
     cx += G * 6
-cap('C8', '100n', 'CP_VP', '0V', cx, G * 168, dnp=True)
-cap('C9', '100n', 'CP_VN', '0V', cx + G * 6, G * 168, dnp=True)
-cap('C10', '100n', '+3V3_J5', '0V', cx + G * 12, G * 168, dnp=True)
+cap('C8', '100n', 'CP_VP', '0V', cx, G * 168)
+cap('C9', '100n', 'CP_VN', '0V', cx + G * 6, G * 168)
+cap('C10', '100n', '+3V3_J5', '0V', cx + G * 12, G * 168)
 S.text('C6..C9: charge pump, C10: VCC bypass (all 100 nF at 3.3 V per datasheet)', G * 102, G * 178, size=1.27)
-S.place('Connector:DE9_Receptacle_MountingHoles', 'J4', 'DB9 FEMALE (RS-232 DCE, DNP)',
+S.place('Connector:DE9_Receptacle_MountingHoles', 'J4', 'DB9 FEMALE (RS-232 DCE)',
         'Connector_Dsub:DSUB-9_Female_Horizontal_P2.77x2.84mm_EdgePinOffset4.94mm_Housed_MountingHolesOffset7.48mm',
-        RX + G * 76, RY + G * 8, dnp=True, rot=180,
-        fields=cand('J4', 'D-Sub 9 female socket, right angle, housed, with M3 mounting holes (not fitted)'),
+        RX + G * 76, RY + G * 8, rot=180,
+        fields=cand('J4', 'D-Sub 9 female socket, right angle, housed, with M3 mounting holes'),
         ref_at=(RX + G * 76 + 5, RY + G * 8 - 18), val_at=(RX + G * 76 + 5, RY + G * 8 + 18))
 for p, n in {1: None, 2: 'RS_TXD', 3: 'RS_RXD', 4: None, 5: '0V', 6: None, 7: 'RS_CTS', 8: 'RS_RTS', 9: None, 0: '0V'}.items():
     S.connect('J4', p, n)

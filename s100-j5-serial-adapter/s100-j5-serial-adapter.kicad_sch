@@ -6,9 +6,9 @@
 	(paper "A1")
 	(title_block
 		(title "S-100 J5 Serial Adapter (profile serial v1)")
-		(date "2026-12-20")
+		(date "2026-12-21")
 		(rev "1")
-		(comment 1 "Rev. 1: 3.3 V TTL / optional RS-232 adapter for the J5 expansion header of the S-100 bus client")
+		(comment 1 "Rev. 1: RS-232 DB9 adapter for the J5 expansion header of the S-100 bus client; TTL receive links left open")
 		(comment 2 "Buffered protection (2 x 74LVC245), +5V of J1 pin 1 is deliberately not connected")
 		(comment 3 "Net names: * = active low, 0V = ground, +3V3_J5 = 3.3 V from J1 pin 3 only")
 	)
@@ -14926,7 +14926,7 @@
 		)
 		(uuid "05b97501-1804-591c-bf4d-22f2d9f5f323")
 	)
-	(text "R40 + R44 populated = TTL module, DTR on pin 6 (default)."
+	(text "RS-232 build: R42 and R43 populated. TTL links R40, R44 and R45 stay open."
 		(exclude_from_sim no)
 		(at 398.78 31.92 0)
 		(effects
@@ -14937,7 +14937,7 @@
 		)
 		(uuid "7283d9e4-554c-5324-8263-98d4f0090c5d")
 	)
-	(text "R45 instead of R44 = RTS on pin 6. R42/R43 only with the RS-232 option (never together with R40)."
+	(text "Never fit R40 together with R42, and never fit R45 together with R43."
 		(exclude_from_sim no)
 		(at 398.78 34.12 0)
 		(effects
@@ -15621,7 +15621,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp no)
+		(dnp yes)
 		(uuid "0ed1e540-e4b7-5492-b0e3-865cbb71ce2c")
 		(property "Reference" "R40"
 			(at 429.26 88.9 0)
@@ -15787,7 +15787,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp yes)
+		(dnp no)
 		(uuid "b696172d-2c93-5380-8bf2-2ba4eafb68a6")
 		(property "Reference" "R42"
 			(at 429.26 96.52 0)
@@ -15953,7 +15953,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp yes)
+		(dnp no)
 		(uuid "5a951081-a043-5c8a-9ccb-77c7a9250f04")
 		(property "Reference" "R43"
 			(at 429.26 104.14 0)
@@ -16119,7 +16119,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp no)
+		(dnp yes)
 		(uuid "50d0c140-16e8-5d5f-892d-cfea4087c928")
 		(property "Reference" "R44"
 			(at 429.26 111.76 0)
@@ -16442,7 +16442,7 @@
 			)
 		)
 	)
-	(text "R44: DTR (default)   R45: RTS"
+	(text "TTL links R40/R44/R45 open. RS-232 links R42/R43 fitted."
 		(exclude_from_sim no)
 		(at 401.32 132.08 0)
 		(effects
@@ -18731,7 +18731,7 @@
 		)
 		(uuid "6e963bbc-e5ae-5254-9011-210b79211bc6")
 	)
-	(text "Pin 1 = GND (square pad). 3.3 V TTL only; check the module jumper before plugging."
+	(text "Pin 1 = GND. TTL socket unused while R40/R44/R45 stay open; use the DB9 port."
 		(exclude_from_sim no)
 		(at 561.34 29.72 0)
 		(effects
@@ -24415,7 +24415,7 @@
 		)
 		(uuid "be692fac-0597-56e8-b0d6-c0bdc0f05b51")
 	)
-	(text "RS-232 option (all parts DNP; either this OR the TTL module, never both)"
+	(text "RS-232 host port (fitted; TTL receive links R40/R44/R45 left open)"
 		(exclude_from_sim no)
 		(at 256.54 345.44 0)
 		(effects
@@ -24469,7 +24469,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp yes)
+		(dnp no)
 		(uuid "ea2a70d1-db3b-5faf-8983-2a20172067b9")
 		(property "Reference" "U4"
 			(at 401.32 401.96 0)
@@ -24529,7 +24529,7 @@
 				(justify left)
 			)
 		)
-		(property "Candidate" "MAX3232 (TI MAX3232DR, SOIC-16) - datasheet checked; not fitted"
+		(property "Candidate" "MAX3232 (TI MAX3232DR, SOIC-16) - datasheet checked"
 			(at 406.4 441.96 0)
 			(hide yes)
 			(show_name no)
@@ -25273,7 +25273,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp yes)
+		(dnp no)
 		(uuid "2698e659-d40e-5782-9806-6472ab6266f0")
 		(property "Reference" "C6"
 			(at 266.06 425.45 0)
@@ -25439,7 +25439,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp yes)
+		(dnp no)
 		(uuid "c32efe95-ccf9-5ea4-a8f4-ceb7bbc8e62c")
 		(property "Reference" "C7"
 			(at 281.3 425.45 0)
@@ -25605,7 +25605,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp yes)
+		(dnp no)
 		(uuid "e75b0ea2-58ef-522d-bd55-0795bb1b2da9")
 		(property "Reference" "C8"
 			(at 296.54 425.45 0)
@@ -25824,7 +25824,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp yes)
+		(dnp no)
 		(uuid "914d9594-804d-5407-a1aa-c6f362bb0ca1")
 		(property "Reference" "C9"
 			(at 311.78 425.45 0)
@@ -26043,7 +26043,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp yes)
+		(dnp no)
 		(uuid "fc4d7cd6-adf3-5f48-a4a1-0bff376d0923")
 		(property "Reference" "C10"
 			(at 327.02 425.45 0)
@@ -26326,7 +26326,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp yes)
+		(dnp no)
 		(uuid "95e7ca7d-6aa9-522c-b74a-ac723701848b")
 		(property "Reference" "J4"
 			(at 528.24 429.04 0)
@@ -26339,7 +26339,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "DB9 FEMALE (RS-232 DCE, DNP)"
+		(property "Value" "DB9 FEMALE (RS-232 DCE)"
 			(at 528.24 465.04 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26386,7 +26386,7 @@
 				(justify left)
 			)
 		)
-		(property "Candidate" "D-Sub 9 female socket, right angle, housed, with M3 mounting holes (not fitted)"
+		(property "Candidate" "D-Sub 9 female socket, right angle, housed, with M3 mounting holes"
 			(at 523.24 447.04 0)
 			(hide yes)
 			(show_name no)

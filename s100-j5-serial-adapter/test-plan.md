@@ -54,9 +54,9 @@ Anschluss in `gen_board.py`/`client_board_*`: Die `exp`-Leitungen müssten als P
 
 | Stufe | Aufbau | Prüfung | Bestanden wenn |
 |---|---|---|---|
-| H0 | Adapter allein, Labornetzteil 3,3 V an J1-Pin 3 und Masse, USB-Modul gesteckt, **keine** Client-Karte | Strom (Soll unter 30 mA), Pegel an U1/U2-Pins, `HOST_RXD` im Ruhezustand High, I2C-Lesen mit USB-I2C-Werkzeug oder Logikanalysator: ACK auf Adresse 0x50, Datensatz korrekt | Spannungen und ID gültig |
-| H1 | Rückspeiseprüfung: (a) USB gesteckt, 3,3 V aus; (b) 3,3 V an, USB getrennt | Strommessung am Eingang und am Modul: (a) weniger als 1 mA aus USB-Seite in J1-Netze, (b) kein Anlaufen des Moduls (Enumeration) | beide Fälle ohne Strom über die Schutzbauteile |
-| H2 | Schleife (Loopback): Brücke zwischen J2-Pin 4 und 5 (TXD nach RXD) am Modul | Terminalprogramm (`screen`/`picocom` auf dem Mac, 115200 8N1), Zeichen kommen zurück | Echo korrekt, auch 1 Mbaud |
+| H0 | Adapter allein, Labornetzteil 3,3 V an J1-Pin 3 und Masse, **keine** Client-Karte, kein TTL-Modul an J2 | Strom (Soll unter 30 mA mit MAX3232), Ruhepegel an J4 Pin 2 negativ (Mark), I2C-Lesen: ACK auf Adresse 0x50 | Spannungen, RS-232-Ruhepegel und ID gültig |
+| H1 | Rückspeiseprüfung: DB9-Gegenstelle an, Adapter-3,3 V aus | Spannung an `TP2` und Strom aus der Gegenstelle in die Adapterschiene | keine nennenswerte Rückspeisung über die MAX3232-Empfänger |
+| H2 | Schleife: Brücke zwischen J4-Pin 2 und Pin 3 (TXD nach RXD) | Terminalprogramm über einen USB-RS-232-Adapter mit echten RS-232-Pegeln, 9600 8N1 | Echo korrekt |
 | H3 | Adapter an Client-Karte (J5-Kabel), FPGA-Testbild mit Echo `RXD1` nach `TXD1` | Terminal: Echo bei 9600 und 115200 | kein Zeichenverlust bei 1000 Zeichen |
 | H4 | Wie H3 mit Flusskontrolle `RTS1_N` | Langer Text (100 kB) per Skript, FPGA liest langsam | kein Verlust bei aktivem RTS-Handshake, mit Verlust ohne (zeigt, dass FIFO und Flusskontrolle nötig sind) |
 | H5 | Hex-Upload mit `pyserial` (unten) gegen ein FPGA-Testbild mit "Hexzeilen-Prüfer" (noch ohne CPU) | Quittungen, Prüfsummenfehler erkannt | alle Zeilen quittiert |
@@ -66,7 +66,7 @@ Messmittel: Multimeter, Logikanalysator mit mindestens 4 Kanälen (Prüfpunkte T
 
 ### 3.1 `pyserial`-Skript (Anforderungen, kein Code im Repository)
 
-- Parameter: Port (Mac: `/dev/cu.usbserial-*`), Baudrate, Datei (`.hex`), Zeilenverzögerung.
+- Parameter: Port (Mac: der Gerätename des USB-RS-232-Adapters, oft `/dev/cu.usbserial-*`), Baudrate 9600, Datei (`.hex`), Zeilenverzögerung.
 - Ablauf je Zeile: Zeile senden (`:LLAAAATT...CC` plus `\r`), auf **Quittungszeichen** warten (zum Beispiel `.`), Zeitüberschreitung 1 s, dann Wiederholung maximal 3 mal. Fehlerzeichen `?` bricht ab.
 - Nach der letzten Zeile (Typ 01 Dateiende) auf Start-Meldung warten. Danach Programmausgabe anzeigen.
 - Objekt zuerst ohne Port anlegen (`serial.Serial()`), `dtr=False` und `rts=False` setzen, erst dann `port` zuweisen und `open()` aufrufen (pyserial schaltet DTR/RTS sonst beim Öffnen ein, auch das Betriebssystem kann beim Öffnen kurz DTR setzen, unverifiziert; `DSR1_N` zuckt dann, siehe Risiko A11).

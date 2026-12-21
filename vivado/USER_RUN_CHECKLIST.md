@@ -27,10 +27,10 @@ vivado/run_vivado.sh --which client --synth-only --out vivado/out_client_default
 vivado/run_vivado.sh --which client --out vivado/out_client_default
 
 # Lauf B: SIO-2-Konfiguration (RAM + serielle Persönlichkeit)
-VIVADO_GENERICS="ENABLE_SIO2=true" vivado/run_vivado.sh --which client --out vivado/out_client_sio2
+VIVADO_GENERICS="ENABLE_SIO2=true ADP_FORCE_ENABLE=true" vivado/run_vivado.sh --which client --out vivado/out_client_sio2
 
 # optional Lauf C: SIO-2 + Boot-ROM
-VIVADO_GENERICS="ENABLE_SIO2=true ENABLE_BOOTROM=true" vivado/run_vivado.sh --which client --out vivado/out_client_sio2_rom
+VIVADO_GENERICS="ENABLE_SIO2=true ENABLE_BOOTROM=true ADP_FORCE_ENABLE=true" vivado/run_vivado.sh --which client --out vivado/out_client_sio2_rom
 ```
 
 Die Generics stehen im Kopf der Logdatei (`<out>/client_vivado.log`, Zeile `timing_reports.tcl: top s100_client_main, generics: ...`) und in der Zeile des `synth_design`-Aufrufs. **Prüfen, dass dort wirklich `ENABLE_SIO2 true` steht.** Falls Vivado die Schreibweise `true`/`false` für VHDL-Booleans ablehnt (Fehlermeldung bei `synth_design -generic`), in `vivado/timing_reports.tcl` die Werte auf die von Vivado geforderte Form ändern oder die Standardwerte im VHDL ändern und mir die Meldung schicken.

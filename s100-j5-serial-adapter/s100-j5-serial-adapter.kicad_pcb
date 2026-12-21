@@ -9,9 +9,9 @@
 	(paper "A4")
 	(title_block
 		(title "S-100 J5 Serial Adapter (profile serial v1)")
-		(date "2026-12-20")
+		(date "2026-12-21")
 		(rev "1")
-		(comment 1 "Adapter for the J5 expansion header of the S-100 bus client; 3.3 V TTL, optional RS-232")
+		(comment 1 "Adapter for the J5 expansion header of the S-100 bus client; RS-232 DB9, TTL receive links open")
 		(comment 2 "90 x 60 mm, 2 layers, 1.6 mm; silk >= 0.15 mm stroke, text >= 0.8 mm")
 	)
 	(layers
@@ -156,7 +156,7 @@
 			)
 		)
 		(path "/e75b0ea2-58ef-522d-bd55-0795bb1b2da9")
-		(attr smd dnp)
+		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
 			(start -0.261252 -0.735)
@@ -361,7 +361,7 @@
 			)
 		)
 		(path "/c32efe95-ccf9-5ea4-a8f4-ceb7bbc8e62c")
-		(attr smd dnp)
+		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
 			(start -0.261252 -0.735)
@@ -2107,7 +2107,7 @@
 				)
 			)
 		)
-		(property "Value" "DB9 FEMALE (RS-232 DCE, DNP)"
+		(property "Value" "DB9 FEMALE (RS-232 DCE)"
 			(at -5.54 15.85 0)
 			(layer "F.Fab")
 			(uuid "819ff977-8c1d-4a8d-acd7-081412b5ce14")
@@ -2140,7 +2140,7 @@
 				)
 			)
 		)
-		(property "Candidate" "D-Sub 9 female socket, right angle, housed, with M3 mounting holes (not fitted)"
+		(property "Candidate" "D-Sub 9 female socket, right angle, housed, with M3 mounting holes"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -2152,7 +2152,7 @@
 			)
 		)
 		(path "/95e7ca7d-6aa9-522c-b74a-ac723701848b")
-		(attr through_hole dnp)
+		(attr through_hole)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
 			(start -21.025 -2.76)
@@ -4362,7 +4362,7 @@
 			)
 		)
 		(path "/2698e659-d40e-5782-9806-6472ab6266f0")
-		(attr smd dnp)
+		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
 			(start -0.261252 -0.735)
@@ -6191,7 +6191,7 @@
 			)
 		)
 		(path "/b696172d-2c93-5380-8bf2-2ba4eafb68a6")
-		(attr smd dnp)
+		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
 			(start -0.227064 -0.735)
@@ -10331,7 +10331,7 @@
 			)
 		)
 		(path "/50d0c140-16e8-5d5f-892d-cfea4087c928")
-		(attr smd)
+		(attr smd dnp)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
 			(start -0.227064 -0.735)
@@ -12086,7 +12086,7 @@
 				)
 			)
 		)
-		(property "Candidate" "MAX3232 (TI MAX3232DR, SOIC-16) - datasheet checked; not fitted"
+		(property "Candidate" "MAX3232 (TI MAX3232DR, SOIC-16) - datasheet checked"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -12098,7 +12098,7 @@
 			)
 		)
 		(path "/ea2a70d1-db3b-5faf-8983-2a20172067b9")
-		(attr smd dnp)
+		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
 			(start 0 -5.06)
@@ -15340,7 +15340,7 @@
 			)
 		)
 		(path "/914d9594-804d-5407-a1aa-c6f362bb0ca1")
-		(attr smd dnp)
+		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
 			(start -0.261252 -0.735)
@@ -15545,7 +15545,7 @@
 			)
 		)
 		(path "/fc4d7cd6-adf3-5f48-a4a1-0bff376d0923")
-		(attr smd dnp)
+		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
 			(start -0.261252 -0.735)
@@ -17821,7 +17821,7 @@
 			)
 		)
 		(path "/5a951081-a043-5c8a-9ccb-77c7a9250f04")
-		(attr smd dnp)
+		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
 			(start -0.227064 -0.735)
@@ -18676,7 +18676,7 @@
 			)
 		)
 		(path "/0ed1e540-e4b7-5492-b0e3-865cbb71ce2c")
-		(attr smd)
+		(attr smd dnp)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
 			(start -0.227064 -0.735)
@@ -20491,7 +20491,7 @@
 			(justify left)
 		)
 	)
-	(gr_text "RS-232 (DNP)"
+	(gr_text "RS-232 DB9"
 		(at 118 119 0)
 		(layer "F.SilkS")
 		(uuid "e30461a2-6a5e-4329-87c7-202681e90c90")
@@ -20502,7 +20502,7 @@
 			)
 		)
 	)
-	(gr_text "Rev. 1   2026-12-20   3.3 V TTL, J1 = client J5"
+	(gr_text "Rev. 1   2026-12-21   RS-232 DB9, J1 = client J5"
 		(at 145 83.55 0)
 		(layer "F.SilkS")
 		(uuid "eb0b0584-b1ea-49dc-92fa-0d54b5bf47ba")
