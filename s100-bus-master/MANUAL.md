@@ -422,7 +422,7 @@ Pin 98 is sSTACK, the 8080 stack status. The CP-A shows it on its STACK lamp. Th
 ### Wait from a memory card, and bus borrowing
 
 1. If you have a card that pulls RDY (pin 72) low to ask for wait states, confirm that PWAIT lights for those cycles and that the cycle completes once RDY is released. The demo treats RDY and XRDY the same way.
-2. If you have a direct-memory-access card, confirm that HOLD*low makes this board raise pHLDA, release the address, status, strobe, and data-out wires, and keep PHI, CLOCK, PWAIT, and PINTE running. When HOLD* is released, the count resumes. This is optional; the demo itself never generates a hold.
+2. If you have a direct-memory-access card, confirm that HOLD*low makes this board raise pHLDA, release the address, status, strobe, and data-out wires, and keep PHI, CLOCK, PWAIT, and PINTE running. When HOLD* is released, the count resumes. This is optional; the demo itself never generates a hold. The FPGA also grants HOLD* while halted, after the halt cycle, and stays halted when HOLD* is released. The demo never executes HLT, so this board check needs a later processor program.
 
 ### Things the demo will not show
 

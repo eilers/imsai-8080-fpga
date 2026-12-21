@@ -146,6 +146,36 @@ if {$which eq "client"} {
 }
 write_checkpoint -force ${prefix}_post_synth.dcp
 report_utilization -file ${prefix}_utilization_synth.rpt
+## FSM encoding is printed by synthesis, not by the timing reports. Copy those
+## lines out of vivado.log when the log is beside the run.
+set fsm_rpt ${prefix}_fsm_encoding.rpt
+set fsm_fd [open $fsm_rpt w]
+puts $fsm_fd "FSM encoding lines from the synthesis log."
+puts $fsm_fd "VHDL attribute fsm_encoding is a request. These lines are what synthesis chose."
+set fsm_log ""
+foreach cand [list vivado.log [file join $outdir vivado.log] [file join [pwd] vivado.log]] {
+    if {[file exists $cand]} {
+        set fsm_log $cand
+        break
+    }
+}
+if {$fsm_log eq ""} {
+    puts $fsm_fd "vivado.log was not found. The encoding was not read."
+} else {
+    set log_fd [open $fsm_log r]
+    set fsm_hits 0
+    while {[gets $log_fd line] >= 0} {
+        if {[string match -nocase "*FSM*" $line] || [string match -nocase "*fsm_encoding*" $line]} {
+            puts $fsm_fd $line
+            incr fsm_hits
+        }
+    }
+    close $log_fd
+    puts $fsm_fd "lines matched: $fsm_hits"
+    puts $fsm_fd "log: $fsm_log"
+}
+close $fsm_fd
+puts "timing_reports.tcl: wrote $fsm_rpt"
 ## Optional reports: a failure to run one of them is printed, not fatal.
 proc try_report {label script} {
     if {[catch {uplevel 1 $script} msg]} {

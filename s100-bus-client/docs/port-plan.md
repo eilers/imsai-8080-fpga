@@ -452,9 +452,11 @@ F. **HOLD* without a reply:** The correct IMSAI behaviour is that the processor
    HOLD* asserted for as long as its DMA request stays asserted; the 100 µs limit
    `C_TIMEOUT` starts only after that request is withdrawn. Releasing HOLD* before
    a late grant would leave pSYNC and pDBIN floating. The master is not changed
-   for this case. One 8080 case is still unimplemented: the 8080 also recognises
-   HOLD in the HALT state, and `s100_master.vhdl` ignores HOLD* in `ST_HALT`.
-   The present demo never executes HLT.
+   for the STOP case. The 8080 also recognises HOLD in the HALT state.
+   `s100_master.vhdl` grants HOLD* after the halt cycle, and returns to HALT
+   when HOLD* is released if the halt cycle has already run. If halt rises
+   while the bus is held, the halt cycle runs after HOLD* is released.
+   The master testbench checks both orders. The present demo never executes HLT.
 
 G. **Reset in the cycle:** This is a required behaviour, and the finding is that
    an early switch-off would write memory. A reset during the write pulse switches
@@ -498,7 +500,7 @@ Vivado; STOP, RUN = switches on the CP-A; XRDY = wait signal of the front panel 
 3. Done for the plan: hold time uses `U25` = 7400, maximum 65 ns. Confirm the
    marking on the fitted CP-A during commissioning.
 4. The expansion connector now has only 16 instead of 21 pins (section 4).
-5. Master: HOLD* during HALT is not accepted. See 8.4 F.
+5. Done: the master accepts HOLD* in HALT. See 8.4 F.
 
 ## 9. Pin assignment after the pin swap (current)
 

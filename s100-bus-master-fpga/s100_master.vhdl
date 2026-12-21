@@ -54,7 +54,10 @@
 -- HOLD* is checked at the end of every bus cycle, also between back-to-back
 -- cycles (like the 8080, which acknowledges a hold after T3): if it is low
 -- at the rising PHI edge that ends T3 (or in idle), pHLDA goes high with
--- that edge and the next cycle waits until HOLD* is released.
+-- that edge and the next cycle waits until HOLD* is released. The 8080 also
+-- recognises HOLD in the HALT state. After the halt cycle, HOLD* is accepted
+-- on a rising PHI edge, and the release of HOLD* returns to HALT while the
+-- core still holds halt.
 -------------------------------------------------------------------------------
 library ieee;
 use ieee.std_logic_1164.all;
@@ -167,6 +170,9 @@ architecture rtl of s100_master is
   constant STATUS_HOLD_CLKS : positive := 2;
   signal t1_hold_pend : std_logic := '0';
   signal t1_hold_cnt  : integer range 0 to STATUS_HOLD_CLKS := 0;
+  -- '1' after the halt cycle has started, until the core drops halt.
+  -- A hold that ends before that cycle must still run the halt cycle.
+  signal halt_cycle_r : std_logic := '0';
 
   signal poc_cnt   : integer range 0 to POC_CLKS := 0;
   signal poc_r     : std_logic := '1';
@@ -312,6 +318,7 @@ begin
         status_r  <= (others => '0');
         t1_hold_pend <= '0';
         t1_hold_cnt  <= 0;
+        halt_cycle_r <= '0';
       else
         if t1_hold_pend = '1' then
           if t1_hold_cnt = 1 then
@@ -344,7 +351,15 @@ begin
           when ST_HOLD =>
             if phi_rise = '1' and hold_s(1) = '1' then
               phlda_r <= '0';
-              state   <= ST_IDLE;
+              if halt = '1' and halt_cycle_r = '1' then
+                -- The halt cycle already ran. Stay halted, with PWAIT high.
+                state   <= ST_HALT;
+                pwait_r <= '1';
+              else
+                -- halt rose during the hold, or halt is low: leave through idle
+                -- so a pending halt cycle can still start.
+                state <= ST_IDLE;
+              end if;
             end if;
 
           -- T1: one PHI period with pSYNC; entered at phi_rise
@@ -415,13 +430,24 @@ begin
             if phi_rise = '1' then
               psync_r <= '0';
               pwait_r <= '1';
-              state   <= ST_HALT;
+              if hold_s(1) = '0' then
+                -- Halt cycle finished: grant HOLD* before staying in HALT.
+                state   <= ST_HOLD;
+                phlda_r <= '1';
+              else
+                state <= ST_HALT;
+              end if;
             end if;
 
           when ST_HALT =>
-            if phi_rise = '1' and halt = '0' then
-              pwait_r <= '0';
-              state   <= ST_IDLE;
+            if phi_rise = '1' then
+              if hold_s(1) = '0' then
+                state   <= ST_HOLD;
+                phlda_r <= '1';
+              elsif halt = '0' then
+                pwait_r <= '0';
+                state   <= ST_IDLE;
+              end if;
             end if;
 
         end case;
@@ -439,10 +465,15 @@ begin
             is_read <= '1';
           end if;
         elsif start_halt then
-          state    <= ST_HALT1;
-          status_r <= STATUS_HALT;
-          d_r      <= STATUS_HALT;
-          psync_r  <= '1';
+          state        <= ST_HALT1;
+          status_r     <= STATUS_HALT;
+          d_r          <= STATUS_HALT;
+          psync_r      <= '1';
+          halt_cycle_r <= '1';
+        end if;
+
+        if halt = '0' then
+          halt_cycle_r <= '0';
         end if;
       end if;
     end if;

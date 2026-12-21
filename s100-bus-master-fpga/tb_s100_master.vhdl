@@ -31,6 +31,8 @@
 -- and two wait states (RDY or XRDY low) check that pWR* is already low at the
 -- first wait-state clock edge, stays low for the whole wait period, falls
 -- once and rises once, and is 630 ns plus 500 ns per wait state wide.
+-- HOLD* during HALT: after the halt cycle, pHLDA rises and the drivers turn
+-- off. Releasing HOLD* returns to HALT while halt is still high.
 --
 -- Run with simulate.sh. The bench ends with "ALL OK" or stops with a failure.
 -------------------------------------------------------------------------------
@@ -62,6 +64,7 @@ architecture sim of tb_s100_master is
   signal addr_inc : boolean := false;
   signal rdy_in   : std_logic := '1';
   signal xrdy_in  : std_logic := '1';
+  signal halt_in  : std_logic := '0';
   signal pwr_falls : natural := 0;
   signal pwr_rises : natural := 0;
 
@@ -99,7 +102,7 @@ begin
       cyc_req => req, cyc_kind => kind, cyc_m1 => m1, cyc_stack => stack,
       cyc_addr => addr_s, cyc_wdata => x"A5",
       cyc_rdata => rdata, cyc_ack => ack,
-      halt => '0', inte => '0',
+      halt => halt_in, inte => '0',
       int_req => open, nmi_req => open, in_hold => open);
 
   -- Every status wire must follow its bit of the expected status byte for
@@ -403,6 +406,59 @@ begin
     req <= '0';
     wait for 2 us;
     report "HOLD* during XRDY wait: pHLDA only after the cycle ok";
+
+    -- HOLD* in HALT. The 8080 recognises HOLD while halted. The halt cycle
+    -- must finish first. After HOLD* is released the master stays halted
+    -- until halt drops.
+    req <= '0';
+    halt_in <= '1';
+    wait until rising_edge(bus_out.psync) for 3 us;
+    assert bus_out.psync = '1' report "HALT hold: no halt cycle" severity failure;
+    assert bus_out.shlta = '1' report "HALT hold: sHLTA low in the halt cycle" severity failure;
+    wait until bus_out.pwait = '1' for 2 us;
+    assert bus_out.pwait = '1' and bus_out.psync = '0'
+      report "HALT hold: master did not stay halted after the halt cycle" severity failure;
+    hold_n <= '0';
+    wait until bus_out.phlda = '1' for 2 us;
+    assert bus_out.phlda = '1' report "HALT hold: no pHLDA while halted" severity failure;
+    assert bus_out.phi = '1' and bus_out.phi'last_event <= 10 ns
+      report "HALT hold: pHLDA not on a rising PHI edge" severity failure;
+    assert bus_out.bus_enable = '0' and bus_out.do_enable = '0'
+      report "HALT hold: bus drivers still on after pHLDA" severity failure;
+    wait for 2 us;
+    assert bus_out.phlda = '1' and bus_out.psync = '0'
+      report "HALT hold: cycle started while HOLD* is low" severity failure;
+    hold_n <= '1';
+    wait until bus_out.phlda = '0' for 1 us;
+    assert bus_out.phlda = '0' report "HALT hold: pHLDA stuck after HOLD* release" severity failure;
+    wait for 2 us;
+    assert bus_out.pwait = '1' and bus_out.shlta = '1' and bus_out.psync = '0'
+      report "HALT hold: master left HALT when HOLD* was released" severity failure;
+    assert bus_out.bus_enable = '1'
+      report "HALT hold: bus drivers stayed off after HOLD* release" severity failure;
+    halt_in <= '0';
+    wait until bus_out.pwait = '0' for 1 us;
+    assert bus_out.pwait = '0' report "HALT hold: PWAIT stayed high after halt dropped" severity failure;
+    wait for 1 us;
+
+    -- halt asserted while the bus is already held: the halt cycle runs after
+    -- HOLD* is released, it is not skipped.
+    hold_n <= '0';
+    wait until bus_out.phlda = '1' for 2 us;
+    assert bus_out.phlda = '1' report "HALT after hold: no pHLDA in idle" severity failure;
+    halt_in <= '1';
+    wait for 2 us;
+    assert bus_out.psync = '0' and bus_out.phlda = '1'
+      report "HALT after hold: halt cycle started while the bus was held" severity failure;
+    hold_n <= '1';
+    wait until rising_edge(bus_out.psync) for 3 us;
+    assert bus_out.psync = '1' and bus_out.shlta = '1'
+      report "HALT after hold: halt cycle missing after HOLD* release" severity failure;
+    wait until bus_out.pwait = '1' for 2 us;
+    halt_in <= '0';
+    wait until bus_out.pwait = '0' for 1 us;
+    wait for 1 us;
+    report "HOLD* during HALT: granted, and HALT resumed after release ok";
 
     report "ALL OK";
     done <= true;
