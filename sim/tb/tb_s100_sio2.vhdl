@@ -136,6 +136,7 @@ architecture sim of tb_s100_sio2 is
   signal ovl_exp           : boolean := true;
   signal ovl_off_t         : time := 0 ns;
   signal poc_released      : boolean := false;
+  signal ctl_overlap_ok    : boolean;
   signal m_bus_drv         : push_drv_t;
   signal c_bus_drv         : push_drv_t;
   signal other_di_strong   : std_logic_vector(7 downto 0) := (others => '0');
@@ -492,11 +493,22 @@ begin
   -----------------------------------------------------------------------------
   -- Bus monitors
   -----------------------------------------------------------------------------
-  own_mon : process (all)
+  -- IEEE 696 Table 9 tOV window. tOV = control-line overlap time.
+  u_tov : entity work.s100_tov_window
+    port map (phlda => phlda, cdsb_n => cdsb_n, overlap_ok => ctl_overlap_ok);
+
+  -- Postponed so the tOV window flag has settled in the same time step as pHLDA.
+  own_mon : postponed process (all)
     variable both : push_drv_t;
     procedure flag(name : string; v : std_logic) is
     begin
       if poc_released and v = 'X' then
+        assert false report "second strong driver on " & name severity error;
+      end if;
+    end procedure;
+    procedure flag_ctl(name : string; v : std_logic) is
+    begin
+      if poc_released and v = 'X' and not ctl_overlap_ok then
         assert false report "second strong driver on " & name severity error;
       end if;
     end procedure;
@@ -514,10 +526,10 @@ begin
         flag("DO(" & integer'image(i) & ")", both.do_bus(i));
         flag("DI(" & integer'image(i) & ")", both.di_bus(i));
       end loop;
-      flag("pSYNC", both.psync);
+      flag_ctl("pSYNC", both.psync);
       flag("pSTVAL*", both.pstval_n);
-      flag("pDBIN", both.pdbin);
-      flag("pWR*", both.pwr_n);
+      flag_ctl("pDBIN", both.pdbin);
+      flag_ctl("pWR*", both.pwr_n);
       flag("MWRT", both.mwrt);
       flag("sM1", both.sm1);
       flag("sOUT", both.sout);

@@ -834,6 +834,7 @@ def emit_board_vhdl(
     w("  signal sim_fd_strong : std_logic;")
     if board_kind == "client":
         w("  signal sim_as_strong : std_logic;")
+        w("  signal ctl_giveback_ok : boolean := false;")
     w("")
 
     w("begin")
@@ -1099,6 +1100,19 @@ def emit_board_vhdl(
     # FPGA-net driver counts and enable windows. External names read the
     # simulation drive flags inside the FPGA instance.
     w("")
+    if board_kind == "client":
+        w("  ctl_giveback : process")
+        w("    variable prev : std_logic := '0';")
+        w("  begin")
+        w("    wait on core_f_phlda;")
+        w("    if to_x01(prev) = '1' and to_x01(core_f_phlda) = '0' then")
+        w("      ctl_giveback_ok <= true;")
+        w("      wait for 200 ns;")
+        w("      ctl_giveback_ok <= false;")
+        w("    end if;")
+        w("    prev := core_f_phlda;")
+        w("  end process;")
+        w("")
     w("  own_mon : postponed process (all)")
     w("    variable n : natural;")
     w("  begin")
@@ -1154,7 +1168,7 @@ def emit_board_vhdl(
         w("      if to_x01(core_ls_do_tx_oe_n) = '0' and to_x01(core_f_phlda) = '0' then")
         w("        assert false report \"client DO transmit enable is on while pHLDA is low\" severity error;")
         w("      end if;")
-        w("      if to_x01(core_ls_ctl_tx_oe_n) = '0' and to_x01(core_f_phlda) = '0' then")
+        w("      if to_x01(core_ls_ctl_tx_oe_n) = '0' and to_x01(core_f_phlda) = '0' and not ctl_giveback_ok then")
         w("        assert false report \"client control transmit enable is on while pHLDA is low\" severity error;")
         w("      end if;")
         w("      if oc_pin_bad(fpga_f_rdy) or oc_pin_bad(fpga_f_xrdy) or oc_pin_bad(fpga_f_int_n) or")

@@ -80,8 +80,12 @@ checker to report the fault.
 
 `tb_s100_system.vhdl` and `tb_s100_sio2.vhdl` count strong drivers on every
 push-pull S-100 line, event-driven. A second strong driver fails even when both
-sides drive the same level. After pHLDA falls, the master keeps its bus
-transmitters off for 60 ns so the client can release the control lines first.
+sides drive the same level. IEEE 696 Table 9 `tOV` (overlap time) allows both
+masters to drive `pSYNC`, `pDBIN` and `pWR*` together during the hand-over and
+give-back window. Hand-over lasts from pHLDA (hold acknowledge) rising until
+CDSB* (control-output disable) falls. Give-back lasts 200 ns after pHLDA falls,
+the Table 9 `tOV` minimum at 2 MHz. A second strong driver on those lines
+outside that window still fails.
 The board models also count drivers on the shared
 FPGA data and address nets, require OC FPGA pins to be only `0` or released,
 and require transmit enables to stay inside the ownership window, including
@@ -102,6 +106,10 @@ window. `FD_MASTER` and `FD_CLIENT` put two strong drivers on an FPGA data net.
 `tb_s100_config.vhdl` generics `CFG_OE` and `CFG_PHI` turn a translator on and
 drive PHI high during the configuration window. Each of those runs must fail
 on the matching assert.
+
+`CTL_LATE` waits until a DMA (direct memory access) give-back has finished and 300 ns have passed, so
+the 200 ns `tOV` window has closed, then drives `pSYNC` at the same level the
+master is driving. That run must stop with `second strong driver on pSYNC`.
 
 ## Gating checks: IEEE 696 limits
 

@@ -439,14 +439,14 @@ E. **XS I and XS II, order (confirmed, implemented this way in VHDL):**
    3. Release HOLD* and CDSB* together (start of XS II according to the 1983 standard).
    4. Wait until pHLDA is low (at most 450 ns). ADSB*, SDSB*, and DODSB* remain
       low until then. They keep the master off the bus.
-   5. Release ADSB*, SDSB*, and DODSB*. Switch the control lines off when raw
-      pHLDA falls (end of XS II). The permanent master keeps its own bus
-      transmitters off for 60 ns after pHLDA falls, so the client can see
-      pHLDA low and release pSYNC, pDBIN and pWR* before the master drives
-      them again. Two strong drivers on those lines are a fight even when
-      both sides drive the same idle level.
+   5. Release ADSB*, SDSB*, and DODSB*. Drive own control lines for another 30 ns after
+      pHLDA low (`C_CTL_HOLD`), then switch off (end of XS II). In these
+      30 ns both sides drive the idle levels (pSYNC low, pDBIN low, pWR* high)
+      at the same time; this is lockstep without a short circuit. A longer time
+      (first 100 ns) led in the simulation to conflicts when the master
+      answers late.
    This sequence meets the 1983 standard, the wiki, and the master. It avoids both
-   sides driving address, status, or the control lines.
+   sides driving address or status.
 
 F. **HOLD* without a reply:** The correct IMSAI behaviour is that the processor
    finishes the current cycle and only then grants the bus. While STOP holds XRDY

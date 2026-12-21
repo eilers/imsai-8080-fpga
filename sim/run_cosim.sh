@@ -116,6 +116,7 @@ nvc --std=2008 --work="$WORK_DIR" -a \
   sim/models/s100_timing_pkg.vhdl \
   sim/models/fpga_pad_delays_pkg.vhdl \
   sim/models/s100_own_pkg.vhdl \
+  sim/models/s100_tov_window.vhdl \
   sim/models/ttl_74act245.vhdl \
   sim/models/ttl_74lvc245a.vhdl \
   sim/models/ttl_74hc595.vhdl \
@@ -200,6 +201,22 @@ run_safety_neg FD_MASTER "master F_D" tb_safety_neg
 run_safety_neg FD_CLIENT "client F_D" tb_safety_neg
 run_safety_neg CFG_OE "CONFIG: a board is driving the address bus" tb_s100_config
 run_safety_neg CFG_PHI "CONFIG: PHI is not low" tb_s100_config
+
+# A second driver left on pSYNC after the give-back window must fail.
+LATE_LOG="$(mktemp -t cosim_late.XXXXXX)"
+nvc --std=2008 --work="$WORK_DIR" -e -gSIM_STAGE=BEHAV -gFAULT=CTL_LATE tb_s100_system >/dev/null
+set +e
+nvc --std=2008 --work="$WORK_DIR" -r --exit-severity=error tb_s100_system >"$LATE_LOG" 2>&1
+late_rc=$?
+set -e
+if [[ $late_rc -ne 0 ]] && grep -q "second strong driver on pSYNC" "$LATE_LOG"; then
+  echo ">>> NEG CTL_LATE: FAIL as required"
+else
+  echo ">>> NEG CTL_LATE: monitor did not fail"
+  cat "$LATE_LOG"
+  exit 1
+fi
+rm -f "$LATE_LOG"
 OVERALL_RC=0
 FAILED_RUNS=()
 FINDING_RUNS=()

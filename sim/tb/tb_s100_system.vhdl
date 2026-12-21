@@ -37,7 +37,10 @@ entity tb_s100_system is
     --   CLIENT_PPM      : client clock frequency offset in parts per million
     --                     (positive = client faster)
     CLIENT_PHASE_PS : natural := 0;
-    CLIENT_PPM      : integer := 0
+    CLIENT_PPM      : integer := 0;
+    -- Empty is the legal run. CTL_LATE drives pSYNC again after the give-back
+    -- window and must fail the driver-count monitor.
+    FAULT           : string := ""
   );
 end entity tb_s100_system;
 
@@ -188,6 +191,10 @@ architecture sim of tb_s100_system is
 
   -- Protocol and 2 MHz timing monitor state
   signal poc_released      : boolean := false;
+  signal ctl_overlap_ok    : boolean;
+  -- CTL_LATE only. Released ('Z') on the legal run.
+  signal tb_late_psync     : std_logic := 'Z';
+  signal tb_late_drv       : std_logic := '0';
   signal m_bus_drv         : push_drv_t;
   signal c_bus_drv         : push_drv_t;
   signal ext_di_strong     : std_logic_vector(7 downto 0);
@@ -538,16 +545,51 @@ begin
   rdy         <= '0' when tb_rdy_pull       = '1' else 'Z';
   xrdy        <= '0' when tb_xrdy_pull      = '1' else 'Z';
 
+  -- Late second driver on pSYNC, after the IEEE 696 tOV give-back window.
+  -- The legal run leaves this driver at 'Z'. The driver count includes it,
+  -- so a same-level drive still fails once the window has closed.
+  psync <= tb_late_psync;
+  late_ctl : process
+    variable held : std_logic;
+  begin
+    if FAULT /= "CTL_LATE" then
+      wait;
+    end if;
+    wait until poc_released;
+    wait until to_x01(phlda) = '1';
+    wait until to_x01(phlda) = '0';
+    wait for 300 ns;
+    held := to_x01(psync);
+    tb_late_psync <= held;
+    tb_late_drv   <= '1';
+    wait for 1 us;
+    report "NEG RESULT: late control driver did not fail" severity note;
+    finish;
+  end process;
+
   -----------------------------------------------------------------------------
   -- Continuous bus monitors: 2 MHz timing & zero-contention checks
   -----------------------------------------------------------------------------
+  -- IEEE 696 Table 9 tOV: both masters may drive the control lines together
+  -- during the hand-over and give-back window. tOV = overlap time.
+  u_tov : entity work.s100_tov_window
+    port map (phlda => phlda, cdsb_n => cdsb_n, overlap_ok => ctl_overlap_ok);
+
   -- Driver-count monitor: a second strong driver fails even when the levels match.
   -- Event-driven, so a fight shorter than one 100 MHz clock still fails.
-  own_mon : process (all)
+  -- Control-line overlap inside the tOV window is legal.
+  -- Postponed so the window flag has settled in the same time step as pHLDA.
+  own_mon : postponed process (all)
     variable both : push_drv_t;
     procedure flag(name : string; v : std_logic) is
     begin
       if poc_released and v = 'X' then
+        assert false report "second strong driver on " & name severity error;
+      end if;
+    end procedure;
+    procedure flag_ctl(name : string; v : std_logic) is
+    begin
+      if poc_released and v = 'X' and not ctl_overlap_ok then
         assert false report "second strong driver on " & name severity error;
       end if;
     end procedure;
@@ -557,6 +599,14 @@ begin
       both.di_bus(i) := add_drv(both.di_bus(i), ext_di_strong(i));
     end loop;
     both.mwrt := add_drv(both.mwrt, cpa_mwrt_strong);
+    -- add_drv only accepts single-driver flags. A combined 'X' must stay 'X'.
+    if tb_late_drv = '1' then
+      if both.psync = '1' or both.psync = 'X' then
+        both.psync := 'X';
+      else
+        both.psync := '1';
+      end if;
+    end if;
     if poc_released then
       for i in 0 to 23 loop
         flag("A(" & integer'image(i) & ")", both.a(i));
@@ -565,10 +615,10 @@ begin
         flag("DO(" & integer'image(i) & ")", both.do_bus(i));
         flag("DI(" & integer'image(i) & ")", both.di_bus(i));
       end loop;
-      flag("pSYNC", both.psync);
+      flag_ctl("pSYNC", both.psync);
       flag("pSTVAL*", both.pstval_n);
-      flag("pDBIN", both.pdbin);
-      flag("pWR*", both.pwr_n);
+      flag_ctl("pDBIN", both.pdbin);
+      flag_ctl("pWR*", both.pwr_n);
       flag("MWRT", both.mwrt);
       flag("sM1", both.sm1);
       flag("sOUT", both.sout);

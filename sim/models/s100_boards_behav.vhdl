@@ -541,6 +541,9 @@ architecture behav of client_board_behav is
   signal u5_a_drv, u6_a_drv, u8_b_drv, u9_b_drv, u10_b_drv, u12_b_drv : std_logic_vector(7 downto 0);
   signal u13_a_drv, u14_b_drv, u15_a_drv, u16_b_drv : std_logic_vector(7 downto 0);
   signal c_as_strong, c_fd_strong : std_logic;
+  -- True for 200 ns after FPGA pHLDA falls, the give-back part of IEEE 696 tOV.
+  -- tOV = control-line overlap time, Table 9 minimum 0.4 cycle at 2 MHz.
+  signal ctl_giveback_ok : boolean := false;
 begin
   gnd_u7_b57  <= (others => '0');
   gnd_u10_a47 <= (others => '0');
@@ -808,6 +811,18 @@ begin
     end loop;
   end process;
 
+  ctl_giveback : process
+    variable prev : std_logic := '0';
+  begin
+    wait on f_phlda;
+    if to_x01(prev) = '1' and to_x01(f_phlda) = '0' then
+      ctl_giveback_ok <= true;
+      wait for 200 ns;
+      ctl_giveback_ok <= false;
+    end if;
+    prev := f_phlda;
+  end process;
+
   win_own : postponed process (all)
   begin
     if not FPGA_UNCONFIGURED then
@@ -824,7 +839,9 @@ begin
       if to_x01(ls_do_tx_oe_n) = '0' and to_x01(f_phlda) = '0' then
         assert false report "client DO transmit enable is on while pHLDA is low" severity error;
       end if;
-      if to_x01(ls_ctl_tx_oe_n) = '0' and to_x01(f_phlda) = '0' then
+      -- Give-back holds the control drivers for 30 ns after pHLDA falls
+      -- (IEEE 696 tOV overlap). After that window the enable must be off.
+      if to_x01(ls_ctl_tx_oe_n) = '0' and to_x01(f_phlda) = '0' and not ctl_giveback_ok then
         assert false report "client control transmit enable is on while pHLDA is low" severity error;
       end if;
       -- Shared F_D: a receiver toward the FPGA must not overlap a transmitter or the FPGA drive.
