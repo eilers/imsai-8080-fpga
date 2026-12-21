@@ -3,7 +3,7 @@
 Teil der Spezifikation des Seriell-Adapters, Übersicht in [README.md](README.md).
 Maschinenlesbare Fassung der Tabelle: [j5-profile-serial-v1.csv](j5-profile-serial-v1.csv).
 
-Abkürzungen (bei Erstnennung erklärt): **J5** = Bezeichnung des 2x20-Wannensteckers (Stiftleiste mit Schutzkragen, 2,54 mm Raster) auf der Client-Platine, Wert "Expansion"; **EXP0..EXP15** = die 16 Netznamen der freien FPGA-Leitungen; **FPGA** = Field Programmable Gate Array (frei programmierbarer Logikbaustein); **UART** = Universal Asynchronous Receiver/Transmitter (Funktion/Baustein für die asynchrone serielle Schnittstelle); **TXD/RXD** = Transmit/Receive Data (Sende-/Empfangsdaten); **RTS/CTS** = Request/Clear To Send (Hardware-Flusskontrolle); **DTR/DSR** = Data Terminal Ready/Data Set Ready (Bereitschaftsleitungen); **I2C** = Inter-Integrated Circuit (Zweidraht-Bus aus Takt SCL und Daten SDA); **EEPROM** = Electrically Erasable Programmable Read-Only Memory (elektrisch löschbarer Festwertspeicher); **LVCMOS33** = Low-Voltage CMOS mit 3,3 V (Pegelstandard der FPGA-Bank); **XDC** = Xilinx Design Constraints (Pin- und Timing-Vorgaben für Vivado); **MRCC** = Multi-Region Clock-Capable (taktfähiger FPGA-Pin); **ESD** = Electrostatic Discharge (elektrostatische Entladung); **OD** = Open Drain (Ausgang zieht nur nach Masse, High liefert ein Pull-up).
+Abkürzungen (bei Erstnennung erklärt): **J5** = Bezeichnung des 2x20-Wannensteckers (Stiftleiste mit Schutzkragen, 2,54 mm Raster) auf der Client-Platine, Wert "Expansion"; **EXP0..EXP15** = die 16 Netznamen der freien FPGA-Leitungen; **FPGA** = Field Programmable Gate Array (frei programmierbarer Logikbaustein); **UART** = Universal Asynchronous Receiver/Transmitter (Funktion/Baustein für die asynchrone serielle Schnittstelle); **TXD/RXD** = Transmit/Receive Data (Sende-/Empfangsdaten); **RTS/CTS** = Request/Clear To Send (Hardware-Flusskontrolle); **DTR/DSR** = Data Terminal Ready/Data Set Ready (Bereitschaftsleitungen); **I2C** = Inter-Integrated Circuit (Zweidraht-Bus aus Takt SCL und Daten SDA); **EEPROM** = Electrically Erasable Programmable Read-Only Memory (elektrisch löschbarer Festwertspeicher); **LVCMOS33** = Low-Voltage CMOS mit 3,3 V (Pegelstandard der FPGA-Bank); **XDC** = Xilinx Design Constraints (Pin- und Timing-Vorgaben für Vivado); **MRCC** = Multi-Region Clock-Capable (taktfähiger FPGA-Pin); **ESD** = Electrostatic Discharge (elektrostatische Entladung); **OD** = Open Drain (Ausgang zieht nur nach Masse, High liefert ein Pull-up); **DCD** = Data Carrier Detect (Träger erkannt, Modemleitung); **VI** = Vectored Interrupt (Prioritäts-Unterbrechungsleitungen `VI0*` bis `VI7*` des S-100-Busses); **DNP** = Do Not Populate (nicht bestücken); **SIO-2** = IMSAI-Seriellkarte mit zwei 8251; **PIC-8** = IMSAI-Karte für Prioritäts-Interrupt und Uhr.
 
 ## 1. Geprüfte Grundlage (Pinnummern)
 
@@ -37,7 +37,7 @@ Sicht: **FPGA**. Richtung "out" = FPGA treibt, "in" = FPGA liest. Pegel: 3,3 V L
 | `RXD1` | 7 | EXP1 | in | Ruhe High | H2 | J4-8 | Kanal 1, Empfangsdaten |
 | `RTS1_N` | 9 | EXP2 | out | Low | K1 | J4-3 | Kanal 1: FPGA kann empfangen (zum Host-CTS) |
 | `CTS1_N` | 11 | EXP3 | in | Low | F4 | J4-10 | Kanal 1: Host erlaubt Senden (v1: Firmware darf ignorieren) |
-| `AUX_RSV` | 13 | EXP4 | z (reserviert) | - | E3 | J4-12 | Reserve, taktfähiger Pin (MRCC), v1 nicht verbunden |
+| `AUX_RSV` | 13 | EXP4 | z (reserviert) | - | E3 | J4-12 | Reserve, taktfähiger Pin (MRCC), v1 nicht verbunden; als Name für später **`DCD1_N`** (Data Carrier Detect, Eingang, aktiv Low) vorgemerkt, siehe Abschnitt 7 |
 | `DSR1_N` | 15 | EXP5 | in | Low | G2 | J4-7 | Kanal 1: Host-Terminal bereit (DTR vom PC) |
 | `ADP_OE_N` | 17 | EXP6 | out | Low | F3 | J4-9 | Kern: Puffer freigeben |
 | `ADP_INT_N` | 19 | EXP7 | in (Open Drain am Adapter) | Low | D3 | J4-11 | Attention/Unterbrechung vom Adapter, v1 ungenutzt |
@@ -58,10 +58,10 @@ VHDL-Adoption (später, nicht Teil dieses Auftrags): `exp(0)` = `TXD1` usw. als 
 ### 3.1 Begründung der Belegung
 
 - **Reihenfolge:** Kanal-1-Signale zuerst (Pin 5..15). Kern-Signale stehen in der Mitte (Pin 17..23). LEDs und Kanal 2 hinten. Zwischen allen Signalleitern liegt im Flachbandkabel ein Masseleiter (gerade Pins), das ist die Standardverschaltung eines Flachbandkabels.
-- **Modemleitungen:** `RTS1_N`/`CTS1_N` sind begründet: Ein 8080 mit 2 MHz kann bei 115200 Baud nur mit Puffer und Pausen mithalten (README, Abschnitt "Risiken"), `RTS1_N` meldet dem Host "Puffer voll". `DSR1_N` bekommt das DTR-Signal des PCs: damit kann das Host-Skript dem FPGA "Terminal bereit" melden (im 8251-Statusregister ist ein DSR-Bit vorhanden, **unverifiziert, aus dem Gedächtnis**). `DTR`/`RI`/`DCD` als eigene Leitungen sind **nicht** begründet (kein Pin frei, kein Kanal-1-Nutzen).
-- **Zwei LEDs:** vom FPGA getrieben (1 kOhm, etwa 1,3 mA, siehe Adapter), unabhängig von Puffern.
-- **Taktfähige Pins:** EXP3 und EXP4 sind MRCC. Nur EXP4 bleibt als Reserve (`AUX_RSV`) für einen späteren Takt; EXP3 trägt in v1 `CTS1_N`. Falls ein externer Takt jemals nötig wird, ist nur ein Pin frei. Ein Baudratentakt aus 100 MHz benötigt keinen externen Takt.
-- **Reserve:** v1 verbraucht alle 16 Leitungen (15 belegt, 1 Reserve). Ein drittes Signal (zum Beispiel ein zweites Kanal-DSR) gibt es nicht ohne Profil-Änderung.
+- **Modemleitungen:** `RTS1_N`/`CTS1_N` sind begründet: Ein 8080 mit 2 MHz kann bei 115200 Baud nur mit Puffer und Pausen mithalten (README, Abschnitt "Risiken"), `RTS1_N` meldet dem Host "Puffer voll". `DSR1_N` bekommt das DTR-Signal des PCs: damit kann das Host-Skript dem FPGA "Terminal bereit" melden (im 8251-Statusregister ist ein DSR-Bit vorhanden, **unverifiziert, aus dem Gedächtnis**). `DTR`/`RI` als eigene Leitungen sind **nicht** begründet. `DCD` (Data Carrier Detect, Träger erkannt) hat in v1 keinen Kanal-1-Nutzen, bekommt aber den freien Platz EXP4 als Vormerkung für einen späteren SIO-2-Steuerport 08h (Abschnitt 7).
+- **Zwei LEDs:** vom FPGA getrieben (330 Ohm, etwa 4,2 mA bei roter und 0,9 mA bei grüner LED, siehe Adapter-README), unabhängig von Puffern.
+- **Taktfähige Pins:** EXP3 und EXP4 sind MRCC. EXP3 trägt in v1 `CTS1_N`. EXP4 bleibt in v1 unbenutzt (`AUX_RSV`) und ist für `DCD1_N` vorgemerkt (Abschnitt 7); damit ist **kein** Pin mehr als Reserve für einen externen Takt frei. Ein Baudratentakt aus 100 MHz benötigt keinen externen Takt.
+- **Reserve:** v1 verbraucht alle 16 Leitungen (15 belegt, 1 Reserve). EXP4 ist die einzige freie Leitung und für `DCD1_N` vorgemerkt. Ein weiteres Signal (zum Beispiel ein zweites Kanal-DSR) gibt es nicht ohne Profil-Änderung.
 
 ### 3.2 Pegel, Serienwiderstände, Pull-ups
 
@@ -74,8 +74,8 @@ Gilt für **alle** Leitungen: Bank 35 ist laut Repository auf 3,3 V gelegt (Brü
 | `ADP_OE_N` | 10 kOhm Pull-up nach `+3.3V` auf dem Adapter (gesperrt, solange das FPGA nicht konfiguriert ist oder keinen gültigen Adapter erkennt), 220 Ohm Reihenwiderstand zum Puffer-Anschluss `OE` | normaler Ausgang |
 | `ADP_INT_N` | 10 kOhm Pull-up nach `+3.3V` auf dem Adapter, Open-Drain-Quelle | `PULLUP true` |
 | `SCL`, `SDA` | 4,7 kOhm Pull-up nach `+3.3V` auf dem Adapter, 100 Ohm in Reihe am EEPROM | Ausgang nur 0/Z (Open-Drain-Nachbildung), `PULLUP true` für Betrieb ohne Adapter |
-| `LED_TX`, `LED_RX` | 1 kOhm in Reihe zur LED nach `0V` | normaler Ausgang |
-| `AUX_RSV` | nicht verbunden (Prüfpad optional) | Eingang |
+| `LED_TX`, `LED_RX` | 330 Ohm in Reihe zur LED nach `0V` | normaler Ausgang |
+| `AUX_RSV` (später `DCD1_N`) | nicht verbunden (Prüfpad optional) | Eingang (hochohmig, kein Treiber) |
 
 ### 3.3 Welche Signale dürfen offen bleiben ("unbeschaltet am Adapter")
 
@@ -92,7 +92,7 @@ Gilt für **alle** Leitungen: Bank 35 ist laut Repository auf 3,3 V gelegt (Brü
 
 ## 4. Elektrische Eckwerte je Richtung
 
-- **FPGA nach Adapter** (`TXD1`, `RTS1_N`, `ADP_OE_N`, `LED_*`): Ausgangsspannung 3,3 V, Strom über 220 Ohm/1 kOhm begrenzt (kleiner 15 mA im Fehlerfall bei Kurzschluss nach Masse an der Pufferseite: 3,3 V / 220 Ohm = 15 mA).
+- **FPGA nach Adapter** (`TXD1`, `RTS1_N`, `ADP_OE_N`, `LED_*`): Ausgangsspannung 3,3 V, Strom über 220 Ohm/330 Ohm/1 kOhm begrenzt (kleiner 15 mA im Fehlerfall bei Kurzschluss nach Masse an der Pufferseite: 3,3 V / 220 Ohm = 15 mA).
 - **Adapter nach FPGA** (`RXD1`, `CTS1_N`, `DSR1_N`, `ADP_INT_N`): Pufferausgang 3,3 V über 220 Ohm, höchster Pegel 3,3 V (Puffer wird aus der J5-3,3-V-Schiene versorgt, kann also nie höher). Das ist der Kern der Schutzidee.
 - **Bidirektional Open-Drain** (`SDA`): FPGA und EEPROM ziehen nach Masse. High liefert der 4,7-kOhm-Pull-up auf der Adapterkarte.
 - **Flankenzeiten:** Leiterbahnen auf der Client-Karte 79 bis 98 mm, Flachbandkabel nach Empfehlung höchstens 30 cm. UART bei 115200 Baud (Bitzeit 8,7 us) und I2C mit 100 kHz sind dafür unkritisch. Schnelle Takte (SPI über 20 MHz) sind mit diesem Weg **nicht** ausgelegt.
@@ -119,3 +119,25 @@ Ohne EEPROM-Auswertung im FPGA funktioniert der Adapter trotzdem, wenn die Firmw
 
 - Ob das FPGA-seitige Verhalten von `DSR1_N` (DTR vom PC) einen Reset des Rechners auslösen darf (Arduino-Trick). Empfehlung: nein in v1 (nur Statusbit), siehe README, Fragen.
 - Ob `CTS1_N` in der Firmware ausgewertet wird. Empfehlung: abschaltbar per Generic, Standard aus.
+
+## 7. Port 08h (SIO-2 Steuerport): vorbereitet, nicht implementiert
+
+**Entscheidung des Auftraggebers:** Der Port 08h der SIO-2 (bei Board-Adresse 00h) wird in der VHDL-Personality **vorerst weggelassen**. Weder VHDL (`personality_sio2.vhdl`, `usart8251.vhdl`, `s100_client_main.vhdl`) noch die Simulation enthalten Register, Interrupt-Freigaben, TxEMPTY oder SYNDET dieses Ports; es gibt dafür kein Testszenario. Die Hardware hält die dafür nötigen Signale erreichbar, damit der Port später ohne neue Platine ergänzt werden kann. Pinbelegung, Ball-Zuordnung (XDC) und Profil bleiben unverändert.
+
+Was das Handbuch (IMSAI SIO-2 Rev. 3, gedruckte Seitenzahlen, PDF-Seite = gedruckte Seite + 6) über den Port sagt, nur als Verweis: Adressbit A3 wählt den Steuerport (S. 9-21, 9-22). Lesen: Bit 2/6 = Carrier Detect Kanal A/B, Bit 3/7 = CTS Kanal A/B, Bit 0, 1, 4, 5 immer 1 (S. 9-21, 9-22). Schreiben: Bit 0/4 = Interrupt-Freigabe Kanal A/B, Bit 1/5 = Carrier-Detect-Ausgabe Kanal A/B, Bit 2, 3, 6, 7 ohne Funktion (S. 9-21, 9-22). Der Interrupt entsteht aus ODER von TxRDY, TxEMPTY, RxRDY und SYNDET (S. 9-21, 9-22).
+
+| Signal | Erreichbar? | Weg (Netz, Bauteil, Pin) | Richtung, aktiver Pegel | Änderung durch diese Vorbereitung |
+|---|---|---|---|---|
+| Interrupt-Ausgang (`VI0*` bis `VI7*`) | **ja**, nicht über J5 | Client-Karte: FPGA-Port `f_vi_n[7:0]` an `J3-48, J3-47, J3-43, J3-41, J3-38, J3-39, J3-42, J3-40` (Bälle `M2, M3, M1, N1, R1, R2, N2, P2`) nach Netz `F_VI0*..F_VI7*`, über `Q5..Q12` (Open-Collector-Stufe) auf `VI0*..VI7*` an Bus-Pins 4 bis 11 (`P1`) | FPGA treibt (Open Collector), aktiv Low | keine (Netzliste der Client-Karte geprüft, siehe unten) |
+| CTS (Clear To Send, Sendeerlaubnis vom Host) | **ja** | `CTS1_N` = EXP3 = J5-Pin 11 = Ball `F4`; auf dem Adapter `J1-11`, `R6` (220 Ohm), `U2` (Puffer Host zu FPGA), `CTS1_H*`; Quellen (beide DNP, Standard ohne Quelle = Pull-up `R34`, Low nie erreicht): Modul-Pin 6 über `R45` oder MAX3232-Empfänger über `R43`, siehe README 3.4 | Eingang, aktiv Low | keine |
+| Carrier Detect (`DCD1_N`) | **nein, in v1 nicht verdrahtet**; Pin EXP4 ist dafür vorgemerkt | `J1-13` = EXP4 = Ball `E3` hat auf dem Adapter **keine Verbindung** (Netz `unconnected-(J1-Pin_13-Pad13)`). `J4` Pin 1 (DB9 DCD) ist ebenfalls unverbunden, und der `U4` (MAX3232) hat nur zwei Empfänger, beide belegt (RXD, CTS), also **keinen freien RS-232-Empfänger** für DCD | vorgemerkt: Eingang (FPGA), aktiv Low | Nur die Namens-Vormerkung (`AUX_RSV` bleibt im CSV, siehe unten); **kein** Schaltplan- oder Platinenwechsel |
+| Freie EXP-Pins | **keiner mehr frei** | Nach der Vormerkung von EXP4 sind alle 16 Leitungen vergeben oder reserviert (EXP12..15 = Kanal 2, `ADP_INT_N` EXP7 = Attention Adapter zu FPGA) | - | - |
+
+Hinweise zu den Zeilen:
+
+- **Interrupt:** Der Interrupt von Port 08h würde auf die Bus-Leitungen `VI0*..VI7*` gehen (IMSAI-Weg: Steckbrücke im Sockel D3 wählt die Leitung, S. 9-30, 9-31; Kanalausgang A = Pin 12, B = Pin 13 des Sockels, S. 9-30). Das ist **nicht** `ADP_INT_N` (EXP7, Richtung Adapter zu FPGA, v1 ungenutzt) und braucht keinen neuen J5-Pin. Die FPGA-Pads existieren bereits (`f_vi_n`, XDC Zeilen 94 bis 102); die vorhandene Personality benutzt davon über ihre Generics nur eine Leitung für RxRDY/TxRDY. Es fehlt auf der Client-Karte **nichts**. Das Handbuch sagt, dass die Karte mit der PIC-8 zusammenarbeitet (S. 9-1) und alle 8 Prioritätsleitungen am Sockel D3 erscheinen (S. 9-31); wer INTA beantwortet, steht im geprüften Handbuchtext dieser Seiten **nicht** (Annahme des Projekts: die PIC-8).
+- **CTS:** Das Handbuch liest CTS über den Steuerport, weil der 8251 den CTS-Zustand nicht über ein Register liefert (S. 9-22). Das FPGA hat `CTS1_N` bereits am Pin EXP3; das Bit 3 von Port 08h bräuchte nur einen Lesepfad im VHDL. Die Handbuchpolarität des Bits 3 steht **nicht im Handbuchtext** (Bit heißt nur "Clear To Send").
+- **Carrier Detect:** Das Handbuch nennt Carrier Detect am Steckverbinder (EIA-25-Pin-Nr. 8, Name CF, Flachband-Pin 15, S. 9-23) und im Steuerport (S. 9-21, 9-22). Ob die SIO-2 das Signal liest oder selbst ausgibt, entscheidet die Steckbrücke `BJ` (S. 9-22, 9-29, 9-31). Eine **Ausgabe** (Schreibbit 1/5) bräuchte einen Weg FPGA zu Host; mit EXP4 und dem Eingangspuffer `U2` ist nur **Lesen** (Eingang) vorbereitet. Aktiver Pegel von Bit 2 und 6 sowie des Kanalpegels am Stecker: **nicht im Handbuchtext**.
+- **Wie EXP4 später erreichbar wird (nicht umgesetzt):** `U2` hat einen freien Kanal (A6 = Pin 7 mit B6 = Pin 13, B-Eingang liegt auf 0V). Ein neues Adapter-Layout braucht dafür (a) `J1-13` über 220 Ohm an `U2` Pin 7, (b) `DCD1_H*` an `U2` Pin 13 mit 47 kOhm Pull-up nach `+3V3_J5`, (c) eine DCD-Quelle: ein RS-232-Baustein mit mehr als zwei Empfängern oder ein zweiter Empfänger-Baustein am DB9 Pin 1 (nicht ausgewählt, nicht geprüft). Der Schaltplan und die Platine werden dafür **jetzt nicht** geändert (der DB9 wird parallel von DTE auf DCE umgestellt; ob DCD am DB9 ein- oder ausgegeben wird, hängt von dieser Rolle ab und ist dann zu entscheiden).
+- **FPGA-Seite:** `exp(4)` bleibt hochohmig, ein Port wird nicht umbenannt, der XDC bleibt unverändert (Ball `E3`).
+- **Siehe auch:** README, Abschnitt 3.7.

@@ -523,6 +523,25 @@ def verify_board(
     return net_to_vhdl_expr, p1_pin_to_bus_port, fpga_net_map
 
 
+# Personality generics of s100_client_main that the client board wrappers forward
+# (name, VHDL type, default). The defaults reproduce the RAM 4A-4 only board.
+CLIENT_PERSONALITY_GENERICS = [
+    ("ENABLE_RAM", "boolean", "true"),
+    ("ENABLE_SIO2", "boolean", "false"),
+    ("ENABLE_BOOTROM", "boolean", "false"),
+    ("SIO_BASE_PORT", "std_logic_vector(7 downto 0)", 'x"02"'),
+    ("SIO_BAUD_DIV", "positive", "651"),
+    ("SIO_FIFO_DEPTH", "positive", "16"),
+    ("SIO_CTS_ENABLE", "boolean", "false"),
+    ("SIO_INT_LINE", "natural range 0 to 7", "0"),
+    ("SIO_INT_ON_RX", "boolean", "false"),
+    ("SIO_INT_ON_TX", "boolean", "false"),
+    ("SIO_LED_STRETCH", "positive", "5_000_000"),
+    ("ADP_FORCE_ENABLE", "boolean", "false"),
+    ("BOOTROM_DRIVE_PHANTOM", "boolean", "true"),
+]
+
+
 def emit_board_vhdl(
     out_path: Path,
     board_kind: str,
@@ -579,6 +598,8 @@ def emit_board_vhdl(
         w("    DMA_CTRL_EN    : boolean := true;")
         w("    ENABLE_PORT_FE : boolean := true;")
         w("    ENABLE_WP_INT  : boolean := true;")
+        for gname, gtype, gdef in CLIENT_PERSONALITY_GENERICS:
+            w(f"    {gname} : {gtype} := {gdef};")
     w("    TIMING_EN  : boolean  := false;")
     w("    CORNER     : corner_t := C_TYP")
     w("  );")
@@ -664,6 +685,7 @@ def emit_board_vhdl(
             "slave_clr_n : inout std_logic",
             "poc_n       : inout std_logic",
             "phantom_n   : inout std_logic",
+            "exp         : inout std_logic_vector(15 downto 0)",
         ]
 
     for i, bp in enumerate(bus_ports):
@@ -705,7 +727,10 @@ def emit_board_vhdl(
     for pname, vp in sorted(vhdl_ports.items()):
         if pname in ("clk_100mhz", "led"):
             continue
-        if vp.is_vec:
+        if board_kind == "client" and pname == "exp":
+            # J5 is a board port, the adapter side is outside the netlist model
+            w(f"  alias fpga_{pname} : std_logic_vector({vp.high} downto {vp.low}) is exp;")
+        elif vp.is_vec:
             w(f"  signal fpga_{pname} : std_logic_vector({vp.high} downto {vp.low});")
         else:
             w(f"  signal fpga_{pname} : std_logic;")
@@ -808,6 +833,8 @@ def emit_board_vhdl(
     else:
         w("      ENABLE_PORT_FE => ENABLE_PORT_FE,")
         w("      ENABLE_WP_INT  => ENABLE_WP_INT,")
+        for gname, _gtype, _gdef in CLIENT_PERSONALITY_GENERICS:
+            w(f"      {gname} => {gname},")
         w("      DMA_CTRL_EN    => DMA_CTRL_EN")
     w("    )")
     w("    port map (")

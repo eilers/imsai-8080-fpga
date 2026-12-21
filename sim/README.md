@@ -76,6 +76,12 @@ Table 8, printed page 36, at 2 MHz; the PDF location is in `../docs/references/R
 | `T_IEEE_TSTDB` (tSTDB) | 20 ns | `pSTVAL*` low before `pDBIN` high (master cycles) |
 | `T_IEEE_TAPHI` (tAphi) | 80 ns | address stable before the rising edge of phi that ends T1 (master and DMA) |
 | `T_IEEE_TWRASD` (tWRASD) | 100 ns | address, all status lines and DO stay valid after `pWR*` rising, **every** write cycle (memory, I/O, DMA) |
+| `T_IEEE_TDBAS` (tDBAS) | 50 ns | address (`A[15:0]`) and all status lines stay valid after `pDBIN` falls, **every** read type cycle (memory read, M1 fetch, input, interrupt acknowledge; master and DMA); releasing a line counts as a change; monitor `rd_hold_mon`; master 70 ns |
+| `T_IEEE_TWR` (tWR) | 450 ns | `pWR*` low pulse width, **every** write cycle (master and DMA); master 630 ns without wait state (1130 ns with one), DMA 469 ns |
+| `T_IEEE_TDWR` (tDWR) | 50 ns | DO stable before `pWR*` falls, and `pSYNC` already low (DO carries the status word while `pSYNC` is high); every write cycle |
+| `T_IEEE_TSTWR` (tSTWR) | 30 ns | `pSTVAL*` low before `pWR*` low (master cycles only) |
+| one `pWR*` fall per cycle | - | a second falling edge of `pWR*` before the next `pSYNC` rising (strobe dropping in a wait state) is an error |
+| `pWR*` start (IEEE 696 2.7.5.2) | 250 ns +- 40 ns | master writes: `pWR*` falls 250 ns after `pSYNC` fell (falling `phi` edge of T2), with and without wait states; already low when `PWAIT` rises (first wait-state clock edge); not released while `PWAIT` is high |
 | `T_DMA_ADDR_BEFORE_PSYNC` | 80 ns | DMA address stable before `pSYNC` rising; **project limit**, no IEEE 696 entry (tAphi refers to phi) |
 
 The former limit of 200 ns (address stable before `pSYNC` falling) had no documented
@@ -83,36 +89,117 @@ source and was stricter than the standard; it was replaced by tAphi. The measure
 stays visible (`min_addr_setup_before_psync_fall` about 490 ns, `min_aphi` 410 ns at the
 slowest corner). Details and the full old/new table: `docs/timing-sources.md` section 2.
 
-### Write hold of the master (`HOLD_NS = 110 ns`)
+### Write strobe of the master (`HOLD_NS = 120 ns`, `pWR*` starts in T2)
+
+Abbreviations: IEEE = Institute of Electrical and Electronics Engineers (standard 696-1983
+for the S-100 bus); IMSAI = maker of the IMSAI 8080; MPU-A = the IMSAI processor card;
+CP-A = the IMSAI front panel (Control Panel A); MWRT = memory write, S-100 pin 68;
+RDY, XRDY = ready lines (pins 72 and 3); TW = wait state; DMA = direct memory access
+(the client FPGA borrows the bus).
 
 `s100-bus-master-fpga/s100_master.vhdl` (one file for the simulation and the real
-master FPGA) releases `pWR*` `HOLD_NS` before the end of T3, so address, status and
-data change 110 ns after `pWR*` rises (100 ns tWRASD plus one 10 ns `clk` cycle).
-Back-to-back CP-A margin (hold minus CP-A delay `pWR*` to `MWRT`, simulated):
+master FPGA) lowers `pWR*` at the falling `phi` edge of T2 in every write cycle, whether
+or not RDY or XRDY is low, keeps it low through all wait states TW and releases it
+so that the hold after `pWR*` rises is `HOLD_NS`. Address,
+status and data change 120 ns after `pWR*` rises (100 ns tWRASD plus two 10 ns `clk`
+cycles). Timeline of a write without wait state (ns after the start of T1, no board delays):
 
-| CP-A variant | min / typ / max delay | hold margin at 110 ns | at 60 ns (old) |
+| Time | State | Event | before | after |
+|---|---|---|---|---|
+| 10 | T1 | `pSYNC` high, address and status valid | | |
+| 250 | T1 | `pSTVAL*` low | | |
+| 510 | T2 | `pSYNC` low, status word stays on DO | | |
+| 530 | T2 | DO changes from status word to write data (20 ns after `pSYNC` fell) | | |
+| 750 | T2 | `phi` falls, RDY/XRDY sampled | | |
+| **760** | T2 | **`pWR*` low** (tDWR: DO stable 230 ns, minimum 50) | 1010 (T3) | **760 (T2)** |
+| 1390 | T3 | `pWR*` high | 1400 | 1390 |
+| 1402 ... 1455 | T3 | `MWRT` low (CP-A 12 ... 65 ns after `pWR*` high) | same | same |
+| 1510 | next T1 | address, status and DO change (120 ns hold) | same | same |
+
+Without wait state `pWR*` is **630 ns** wide, 180 ns above tWR (450 ns); the
+latest start that would still give 450 ns is 940 ns. With one wait state `pWR*` still
+falls at 760 ns, stays low through the TW, rises at 1890 ns and the next T1 starts at
+2000 ns; the width is 1130 ns (scenario 4d). Before the alignment `pWR*` fell only after
+RDY was high (1260 ns with one wait state, 640 ns wide). A strobe that has fallen is never
+released and asserted again, and the cycle length is unchanged.
+
+| Event (ns after the start of T1) | no wait state | one wait state, before | one wait state, now |
 |---|---|---|---|
-| 3x SN7400 + N8T97 (original) | 12 / 34 / 65 ns | 98 / 76 / 45 ns | 48 / 26 / -5 ns |
-| 3x SN74LS00 + N8T97 (ECO 24-0001) | 12 / 38 / 58 ns | 98 / 72 / 52 ns | 48 / 22 / 2 ns |
+| `pWR*` low | 760 | 1260 | **760** |
+| `pWR*` high | 1390 | 1900 | 1890 |
+| next T1 | 1500 | 2000 | 2000 |
+| width | 630 | 640 | **1130** |
 
-The monitor requires 10 ns, so the reserve is +35 ns (7400) and +42 ns (74LS00).
+Why: this is what the original IMSAI MPU-A does (its 8080A `/WR` output goes through an
+8T97 bus driver to pin 77; the 8080A lowers `/WR` at the start of the state after T2 and
+holds it through wait states) and what IEEE 696-1983 section 2.7.5.2 (printed page 26)
+asks for: the write strobe "is held true during any inserted wait states". See
+`docs/timing-sources.md` section 5.4 and the research report
+`internal/imsai-pwr-wait-state.md` in the project store (20 Dec 2026).
+
+CP-A behaviour is derived from documents (re-drawn schematic, data sheets, the report) and
+from this simulation. It was **not measured on a real CP-A**. The CP-A reads `pWR*` only
+as a level (MWRT gate `U25A`, mode pin of the 8212 output latch `U5`); with wait states
+only the falling edge of `pWR*`, and with it the leading edge of MWRT, moves earlier.
+
+Back-to-back CP-A margin (hold minus CP-A delay `pWR*` to `MWRT`, simulated with
+`CPA_MODE=CORNER` / `CORNER_LS` at `MIN` / `TYP` / `MAX`). With `HOLD_NS` = 120 ns,
+`pWR*` rises at 1390 ns and address and data still change at 1510 ns, so each margin
+is 10 ns larger than at 110 ns. The `MWRT` pulse is about 630 ns wide, 1130 ns with
+one wait state:
+
+| CP-A variant | min / typ / max delay | hold margin at 120 ns | at 60 ns (old) |
+|---|---|---|---|
+| 3x SN7400 + N8T97 (original) | 12 / 34 / 65 ns | 108 / 86 / 55 ns | 48 / 26 / -5 ns |
+| 3x SN74LS00 + N8T97 (ECO 24-0001) | 12 / 38 / 58 ns | 108 / 82 / 62 ns | 48 / 22 / 2 ns |
+
+The monitor requires 10 ns, so the reserve is +45 ns (7400) and +52 ns (74LS00).
+
+### Read strobe of the master (`RD_HOLD_NS = 70 ns`, tDBAS)
+
+IEEE (Institute of Electrical and Electronics Engineers) 696-1983 Table 8 (printed page 36)
+defines `tDBAS`, the hold time for addresses and status **after `pDBIN` falls**, as 50 ns
+minimum (also section 2.7.2, printed page 26: address and status stay valid until a
+specified time after the trailing edge of the data strobe, `pDBIN` in a read). It applies
+to every read type cycle, to address and status only (not to DO), and the Table 8 entry
+`tWRASD` is its counterpart for writes. Before the fix `s100_master.vhdl` let `pDBIN` fall
+with the rising `phi` edge that ends T3 and changed address and status (next cycle without
+idle state) or released them (DMA hand-over, `pHLDA`) in the same `clk` cycle: **0 ns hold**.
+Now `pDBIN` falls `RD_HOLD_NS` = 70 ns before that change (at 1440 ns instead of 1510 ns
+after the start of T1, the next T1 starts at 1500 ns, address and status change at 1510 ns).
+`pDBIN` is 930 ns wide instead of 1000 ns (tDB minimum 450 ns); the data is sampled at 1250 ns
+and is not affected. The cycle length is unchanged. 70 ns keeps the
+non-gating `HOLD_WC` corner (strobe path 10.4 ns late) at 59.6 ns; 60 ns would give 49.6 ns there.
+
+Measured by `rd_hold_mon`: master min 70 ns (`HOLD_WC`: 59.6 ns), DMA reads of the client min
+150 ns (end of the measurement window, no change inside it). The monitor must make at least
+25 measurements (reference run 36), of which at least 2 reads must be followed at once by
+another cycle (scenario 2 has a read-read and a read-write back-to-back pair); otherwise the run
+fails with `COVERAGE FAIL`. `s100-bus-master-fpga/tb_s100_master.vhdl` checks the same at the
+master outputs (back-to-back reads with changing addresses, reads followed by a hand-over).
+The "about 10 ns" quoted for PHANTOM* in `s100-bus-client-fpga/docs/sio2-personality.md` was the
+distance from the strobe end to the next `PHANTOM*` edge (`min_edge_after_strobe`), not the
+address hold; details in `docs/timing-sources.md` section 3a.
 
 ## Known findings (reported, not gating)
 
-These runs fail or report in the cases listed at the end of the `run_cosim.sh` output
-and stay non-gating until the design or the assumptions are decided; `--strict` makes
-them gating. They show real design margins, not simulator errors:
+These runs stay non-gating; `--strict` makes them gating. The last full run passed
+all seven finding runs.
 
-1. `HOLD_WC`: the T1 status on DO changes up to 10.4 ns before `pSYNC` falls
-   (strobe path late, data path early). IEEE 696 defines no status hold, 0 ns is an
-   assumption. In the same corner the write hold is 99.6 ns, 0.4 ns below tWRASD
-   (110 ns minus the 10.4 ns skew; 120 ns would give 109.6 ns).
-2. `CPA_MODE=CORNER` at `SETUP_WC` (`CORNER_LS` behaves the same when run by hand): with a 12 ns CP-A the external
-   `PHANTOM*` model asserts `PHANTOM*` only with the strobe and the client RAM is
-   overwritten (scenario 7). Not related to the write hold.
-3. **`pWR*` pulse width against tWR (450 ns)**: `pWR*` is low for 500 ns minus
-   `HOLD_NS` = **390 ns**. tWR (0.9 tCY) plus tWRASD (0.2 tCY) is 1.1 tCY, more than one
-   T state, so both cannot be met while `pWR*` only starts in T3 (it already was 440 ns
-   at 60 ns hold, unmeasured). The client RAM works with it; the run
-   `TIMING TYP pWR* width vs IEEE 696 tWR 450 ns` reports it. Fixing it needs `pWR*`
-   to start in the second half of T2, a design change that is not made here.
+The master and the client DMA cycle keep the status word on DO for two 10 ns clocks
+after `pSYNC` falls. That covers the 10.4 ns `HOLD_WC` skew. The client RAM waits two
+clocks after synchronized `MWRT` before it writes, so `PHANTOM*` can pass the same
+two-flop synchronizer. Scenario 7 then keeps the overlay byte.
+
+## SIO-2 serial personality and boot ROM (`tb/tb_s100_sio2.vhdl`)
+
+`run_cosim.sh` first checks that `s100-bus-client-fpga/bootrom_image_pkg.vhdl` matches
+`bootrom/hexloader.asm` (`build_bootrom.py --check`) and generates the 8080 test program
+package (`tb/sio2_testprog_pkg.vhdl`, git-ignored), then runs the SIO-2 testbench with five
+configurations (`FAST`, `LOADER`, `REAL_BAUD`, `SIO_ONLY`, `PHANTOM`; the last one drives
+PHANTOM* and has a second memory card model, `models/s100_mem_card_model.vhdl`) in BEHAV, STRUCT and TIMING.
+Each run has its own watchdog and a coverage minimum; the verdict line is
+`SIO2 RESULT [CFG/STAGE]: PASS`. Models: `models/uart_terminal_model.vhdl` (terminal on
+the J5 pins), `models/cpu8080_model.vhdl` (testbench-only 8080 subset that executes the
+loader from the boot ROM). Description, register map and the list of unverified items:
+`s100-bus-client-fpga/docs/sio2-personality.md`.

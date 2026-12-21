@@ -44,7 +44,9 @@ These names appear on the schematics, on the front panel, and in this manual. An
 | SSW DSB*           | Sense-switch disable, pin 53. The CP-A pulls it low during an input cycle from port FF hex, which is how a program reads the front-panel sense switches. While it is low the panel puts the switch byte on the ribbon cable (see "The ribbon cable").                                                                                                               |
 | POC*               | Power-on clear, pin 99. A long low pulse after power-up, and again after the front-panel RESET switch. Memory boards, peripherals, and the CP-A reset from it.                                                                                                                      |
 | DMA, HOLD*, pHLDA  | Direct memory access. Another card pulls HOLD*low to borrow the bus. This board answers with pHLDA and lets go of the address and data wires until HOLD* is released.                                                                                                    |
-| JP1                | A two-pin header on this board. A jumper on it connects the on-board memory-write gate to the bus. Leave the jumper off in an IMSAI.                                                                                                                                     |
+| JP1 (this board)   | A two-pin header on this processor board. A shunt on it connects the on-board memory-write gate to bus pin 68 (MWRT). Leave the shunt off in an IMSAI. The backplane has a different header that is also printed JP1.                                                     |
+| JP1, JP2, JP3 (backplane) | Three-pin headers on the S-100 Motherboard V5. Each one selects how bus pin 20, 53, or 70 is treated. The board prints TER (terminator), COM (the slots), and GND (ground) beside the pins. See "The jumpers".                                      |
+| JP4 (backplane)    | A two-pin header on the backplane, printed "Active Termination Enable". Fit the shunt so the terminator circuit receives +8 V.                                                                                                                                          |
 
 ## How the S-100 bus works in an IMSAI 8080
 
@@ -86,9 +88,9 @@ The other pins are signals. They fall into a few jobs.
 Everything the processor does to memory or to a peripheral is one cycle, and every cycle has the same shape. At 2 MHz each step below is 500 ns.
 
 1. **Tick T1.** The address is put on A0–A23 and stays there until the cycle ends. pSYNC goes high. The status word is put on DO0–DO7. In the second half of T1, pSTVAL* goes low to say "the status word is stable." The front panel uses this moment to capture the status lamps, and it looks at bit 5 (the M1 bit) to recognise an instruction fetch.
-2. **Tick T2.** pSYNC goes low. On a read, pDBIN goes high, which tells the selected card to drive DI. On a write, the status word is replaced by the byte being written. At the falling edge of the clock the processor looks at RDY and XRDY.
-3. **Wait ticks, if needed.** If either ready wire is low, the processor inserts wait ticks and raises PWAIT (pin 27). The front-panel WAIT lamp lights. It samples the ready wires again at every falling clock edge, and it moves on at the next rising edge after both have been seen high.
-4. **Tick T3.** On a read, the processor takes the byte from DI at the falling clock edge, and pDBIN falls at the end of the tick. On a write, pWR*is low for most of the tick and rises about 30 ns before the end, so the address and the data are still valid when the write strobe ends. MWRT has the same shape, but only for memory writes; an output to a peripheral pulses pWR* and does not pulse MWRT.
+2. **Tick T2.** pSYNC goes low. The status word stays on DO0–DO7 for two 10 ns clocks after pSYNC falls. On a read, pDBIN goes high, which tells the selected card to drive DI, and the master then releases DO. On a write, the status word is then replaced by the byte being written. At the falling edge of the clock the processor looks at RDY and XRDY. On a write, pWR* goes low at that same edge (the second half of T2), whether or not both are high.
+3. **Wait ticks, if needed.** If either ready wire is low, the processor inserts wait ticks and raises PWAIT (pin 27); a write strobe that has already gone low stays low through every wait tick, as the original IMSAI processor card (MPU-A) does and as IEEE 696-1983 section 2.7.5.2 (printed page 26) asks ("held true during any inserted wait states"). The CP-A uses pWR* only as a level to form MWRT, so with a wait tick only the start of MWRT comes earlier; this was derived from the documents and the simulation, not measured on a real CP-A. The front-panel WAIT lamp lights. It samples the ready wires again at every falling clock edge, and it moves on at the next rising edge after both have been seen high.
+4. **Tick T3.** On a read, the processor takes the byte from DI at the falling clock edge, and pDBIN falls at the end of the tick. On a write, pWR* is already low (since the second half of T2, 630 ns in total without a wait tick, 500 ns more for each wait tick) and rises 120 ns before the address and the data change, so the address and the data stay valid for 120 ns after the write strobe ends (IEEE 696 asks for at least 100 ns). MWRT has the same shape, but only for memory writes; an output to a peripheral pulses pWR* and does not pulse MWRT.
 
 Then the next cycle starts immediately, or the processor sits idle if it has nothing to do.
 
@@ -112,7 +114,7 @@ The stack bit DO2 is set only when the core marks a memory cycle as a stack acce
 
 ### The lines an IMSAI uses differently from the later standard
 
-The IEEE-696 document, written years after the IMSAI, says that pins 20, 53, and 70 are extra grounds. An IMSAI does not treat them that way, and grounding them breaks the front panel.
+The IEEE-696 document, written years after the IMSAI, says that pins 20, 53, and 70 are extra grounds. An IMSAI uses pins 20 and 53 as signals, and grounding either of those two breaks the front panel. Pin 70 is already tied to ground on the CP-A.
 
 | Pin | IEEE-696                    | IMSAI                                                                                                                     |
 |-----|-----------------------------|---------------------------------------------------------------------------------------------------------------------------|
@@ -128,7 +130,7 @@ The IEEE-696 document, written years after the IMSAI, says that pins 20, 53, and
 | 71  | reserved                    | RUN. The CP-A drives it. |
 | 98  | ERROR* (later standard)     | sSTACK, the 8080 stack status. The CP-A only listens to it (stack lamp).                                                  |
 
-This board follows the IMSAI column. Pins 20, 21, 69, 70, and 71 are labelled on the schematic and are not driven. Pin 53 is an input. Pin 68 is driven only if a jumper is fitted on JP1, which it must not be in this machine. Pin 98 is driven by this board as sSTACK (revision 1; revision 0 treats it differently, see "Board revisions").
+This board follows the IMSAI column. Pins 20, 21, 69, 70, and 71 are labelled on the schematic and are not driven. Pin 53 is an input. Pin 68 is driven only if a shunt is fitted on this board's JP1, which it must not be in this machine. Pin 98 is driven by this board as sSTACK (revision 1; revision 0 treats it differently, see "Board revisions").
 
 ## The front panel (CP-A)
 
@@ -192,7 +194,7 @@ This board reproduces the electrical half of that arrangement.
 
 The demo program behind this wiring does not execute `C3` or NOP. What that means for the lamps is in the testing chapter.
 
-If the ribbon cable is unplugged, the CP-A still drives SSW DSB* high except in input cycles from port FF hex, so the DI transceiver works normally and the card keeps running. With no CP-A in the machine, pin 53 is held high only by the terminator, and only if backplane JP2 is set to the terminated position. The panel switches that depend on the cable do nothing. There is no lamp that says the cable is missing.
+If the ribbon cable is unplugged, the CP-A still drives SSW DSB* high except in input cycles from port FF hex, so the DI transceiver works normally and the card keeps running. With no CP-A in the machine, pin 53 is held high only by the terminator, and only if backplane JP2 has its shunt on TER–COM. The panel switches that depend on the cable do nothing. There is no lamp that says the cable is missing.
 
 ## The backplane
 
@@ -216,29 +218,46 @@ Two things follow for this board. The +8 V rail is 7.5 V, not 8 V or more, and t
 
 For a machine at 4 MHz or slower the backplane works without its terminator. This board does not: it has no pull-up of its own on the open-collector wires (see the end of this chapter), so it needs the terminator at any speed. At the 6 MHz this board is designed for, the terminator is needed for the signal quality as well. Fit it, also for the demo.
 
-The terminator is an active circuit: an LM4250 amplifier and a pair of power transistors hold a rail called `Vacc` at 2.7 V. Adjust trimmer R1 until a meter on that rail reads 2.7 V. The board prints "ADJUST R1 TO GET 2.65 TO 2.70V HERE" at the test point; aim for 2.7 V. Jumper JP4 ("Active Termination Enable" on the board) connects the +8 V rail to this circuit, and the LED D4 lights while the circuit runs.
+The terminator is an active circuit: an LM4250 amplifier and a pair of power transistors hold a rail called `Vacc` at 2.7 V. Adjust trimmer R1 until a meter on that rail reads 2.7 V. The board prints "ADJUST R1 TO GET 2.65 TO 2.70V HERE" at the test point; aim for 2.7 V. The two-pin header JP4 ("Active Termination Enable" on the board) connects the +8 V rail to this circuit when its shunt is fitted, and the LED D4 lights while the circuit runs.
 
-Eleven resistor networks, RR1 to RR11, connect the signal pins to Vacc through 270 ohm. RR1 to RR10 are 10-pin single-in-line packs with pin 1 as the common pin and nine 270 ohm resistors (for example Bourns 4610X-101-271). RR11 is a 5-pin pack with the common pin and four resistors; it terminates pin 48 (sHLTA), pin 49 (CLOCK), pin 98 (sSTACK), and pin 99 (POC*). Together the networks terminate 94 wires. Only the power and ground pins (1, 2, 50, 51, 52, and 100) are never terminated. Pins 20, 53, and 70 are terminated only if their jumper is set that way (next section). Fit all networks in sockets so that they can be removed.
+Eleven resistor networks, RR1 to RR11, connect the signal pins to Vacc through 270 ohm. RR1 to RR10 are 10-pin single-in-line packs with pin 1 as the common pin and nine 270 ohm resistors (for example Bourns 4610X-101-271). RR11 is a 5-pin pack with the common pin and four resistors; it terminates pin 48 (sHLTA), pin 49 (CLOCK), pin 98 (sSTACK), and pin 99 (POC*). Together the networks terminate 94 wires. Only the power and ground pins (1, 2, 50, 51, 52, and 100) are never terminated. Pins 20, 53, and 70 reach a 270 ohm resistor as well, but only after their jumper joins that resistor to the slot pin (next section). Fit all networks in sockets so that they can be removed.
 
-**Do not pull JP4 and leave the networks in.** Without JP4 the terminator circuit has no supply, and in the schematic Vacc is then held at about 0 V by the 1 kΩ resistor R8. The networks pull every terminated wire towards 0 V through 270 ohm, so every open-collector wire, RESET* and POC* included, looks asserted. If you want no termination, take out all eleven networks together with JP4. This board then has no pull-up on the bus at all and will not work.
+**Do not remove the JP4 shunt and leave the networks in.** Without that shunt the terminator circuit has no supply, and in the schematic Vacc is then held at about 0 V by the 1 kΩ resistor R8. The networks pull every terminated wire towards 0 V through 270 ohm, so every open-collector wire, RESET* and POC* included, looks asserted. If you want no termination, take out all eleven networks and remove the JP4 shunt. This board then has no pull-up on the bus at all and will not work.
 
 The four 2×13 headers P2 to P5 bring the bus out for a logic analyser or an expansion cable. They carry no terminators of their own.
 
-### The jumpers JP1 to JP3
+### The jumpers
 
-Pins 20, 53, and 70 are special on an IMSAI (see above), so each of them has a three-pad jumper. The middle pad goes to the slots. One outer pad goes to the terminator and the other goes to ground. The board legend at JP2 names the pads TER (terminator), COM (the slots), and GND; JP1 and JP3 are wired the same way in the schematic.
+The backplane has four jumper headers. JP1, JP2, and JP3 are three-pin headers. JP4 is a two-pin header. A shunt is the small plastic cap that joins two neighbouring pins. This processor board has its own two-pin header, also printed JP1; that one is described under "Level shifters" and is a different jumper.
 
-| Jumper | Pin             | Set it to       | Why                                                                                                                                                         |
-|--------|-----------------|-----------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| JP1    | 20, UNPROT / T5 | TER (terminated) | Never ground it: that disables EXAMINE and DEPOSIT. The CP-A drives it while it is fitted; the terminator gives it a defined level when it is not.            |
-| JP2    | 53, SSW DSB*    | TER (terminated) | Never ground it. This board reads pin 53. The CP-A drives it while it is fitted, but nothing else holds it high when the CP-A is missing.                    |
-| JP3    | 70, PROT        | open            | The CP-A already grounds pin 70. A terminator on it would only waste about 10 mA.                                                                           |
+On each three-pin header the board prints the three pin names:
 
-An open jumper leaves the pin unconnected, so the pin floats. It does not give 2.7 V.
+| Silk | Which pin                         | What that pin is                                                                 |
+|------|-----------------------------------|----------------------------------------------------------------------------------|
+| TER  | one outer pin, the square pad     | A 270 ohm resistor to the 2.7 V terminator rail                                  |
+| COM  | the middle pin                    | The S-100 pin itself, common to every slot                                       |
+| GND  | the other outer pin               | Ground                                                                           |
+
+JP1 is printed "JP1" and "PIN 20". JP3 is printed "JP3" and "PIN 70". Those two headers share one "TER COM GND" legend. JP2 is printed "JP2" and "PIN 53", with its own "TER COM GND" legend. Read the silk beside each header: the square pad is TER, the middle pad is COM, and the remaining pad is GND.
+
+A shunt on a three-pin header covers two neighbouring pins:
+
+- **TER–COM.** The bus pin is terminated. When nothing drives it, it sits near 2.7 V through 270 ohm.
+- **COM–GND.** The bus pin is tied to ground. That is the IEEE-696 setting.
+- **No shunt.** The bus pin is joined neither to the terminator nor to ground. It floats unless a card drives it. It does not sit at 2.7 V.
+
+For this IMSAI, fit the shunts as follows.
+
+| Jumper | Bus pin          | Shunt        | Why                                                                                                                                                                      |
+|--------|------------------|--------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| JP1    | 20, UNPROT / T5  | TER–COM      | A shunt on COM–GND grounds pin 20 and disables EXAMINE and DEPOSIT. The CP-A drives pin 20 while it is fitted. The terminator gives the pin a defined level when it is not. |
+| JP2    | 53, SSW DSB*     | TER–COM      | A shunt on COM–GND holds SSW DSB* low, and this board then never reads the bus data. The CP-A drives pin 53 while it is fitted. The terminator holds it high when the CP-A is missing. |
+| JP3    | 70, PROT         | COM–GND      | The CP-A already ties pin 70 to ground, and IEEE-696 makes pin 70 a ground. A shunt on TER–COM would pull against that ground and waste about 10 mA. No shunt is also safe while the CP-A is fitted, because the CP-A still grounds pin 70. |
+| JP4    | terminator power | shunt fitted | The two-pin header printed "JP4" and "Active Termination Enable". The shunt feeds +8 V to the terminator. LED D4 lights while that circuit runs.                          |
 
 ### What this means for the pull-ups on our board
 
-The terminator holds the open-collector wires at 2.7 V, so this board does not add its own pull-up to 5 V on them. It relies on the backplane for all 28 open-collector translators on this board (29 on revision 0): 26 wires it can pull low, plus MWRT and SSW DSB*, which it only reads. On the V5 backplane every one of them is on a resistor network, SSW DSB* only if JP2 is set to TER.
+The terminator holds the open-collector wires at 2.7 V, so this board does not add its own pull-up to 5 V on them. It relies on the backplane for all 28 open-collector translators on this board (29 on revision 0): 26 wires it can pull low, plus MWRT and SSW DSB*, which it only reads. On the V5 backplane every one of them is on a resistor network, SSW DSB* only if JP2 has its shunt on TER–COM.
 
 One resistor on this board pulls to 5 V anyway: R42 on POC* (2.2 kΩ). The older N8VEM backplane did not terminate that pin, which is why it is there. On the V5 backplane RR11 terminates it, so R42 is redundant. Fitting it is harmless: the idle level of that wire rises from 2.7 V to about 2.95 V. Leave it off unless you also want the wire to work with the terminator removed. Revision 0 had a second resistor of this kind, R22 on pin 98. Revision 1 has none there: pin 98 is now a driven status line, and RR11 terminates it like the other status lines.
 
@@ -296,7 +315,7 @@ U15, U16, and U17 make the front-panel steering and the memory-write pulse. They
 
 - U15 is a 74HCT04 inverter. One gate turns SSW DSB* into the opposite sense. A 3.3 V high is a valid high for this gate.
 - U16 is a 74HCT32, two OR gates. While the front panel pulls SSW DSB* low, one gate forces the DI chip off and the other forces the cable driver off, even if the FPGA is asking to read. The cable driver is also held off until the FPGA enables the bus, so it stays quiet during configuration.
-- U17 is a 74HCT02 NOR gate. Its output is high only when pWR* is low and sOUT is low, which is exactly a memory write. Header **JP1** connects that output to MWRT. **Leave the jumper off.** In an IMSAI the CP-A drives MWRT, and two drivers on that wire would fight. Fit the jumper only in a chassis *that has no front panel* and whose memory cards expect the processor card to create MWRT. U17 is a small gate (about 4 mA). That is enough for a short bus; a chassis with many memory cards may want a stronger driver later.
+- U17 is a 74HCT02 NOR gate. Its output is high only when pWR* is low and sOUT is low, which is exactly a memory write. The two-pin header **JP1** on this board connects that output to MWRT. **Leave the shunt off.** In an IMSAI the CP-A drives MWRT, and two drivers on that wire would fight. Fit the shunt only in a chassis *that has no front panel* and whose memory cards expect the processor card to create MWRT. U17 is a small gate (about 4 mA). That is enough for a short bus; a chassis with many memory cards may want a stronger driver later.
 
 ### The open-collector translators
 
@@ -346,7 +365,7 @@ Because the demo does not execute instructions:
 
 ## Testing the demo
 
-Do these with the terminator fitted and set to 2.7 V, JP1 on this board open, the backplane jumpers JP1 and JP2 on TER and JP3 open, and the ribbon cable plugged into J5 only after its pin order has been checked. A memory card is needed for the deposit test. It is not needed to see the lamps count: with no memory, the terminator holds DI at a high level, so a read returns FF hex and the data lamps are all on.
+Do these with the terminator fitted and set to 2.7 V, no shunt on this board's JP1, backplane JP1 and JP2 shunted TER–COM, backplane JP3 shunted COM–GND, backplane JP4 shunted, and the ribbon cable plugged into J5 only after its pin order has been checked. A memory card is needed for the deposit test. It is not needed to see the lamps count: with no memory, the terminator holds DI at a high level, so a read returns FF hex and the data lamps are all on.
 
 Watch the bus with the front panel first. A logic analyser on pSYNC, PHI, pDBIN, pWR*, XRDY, PWAIT, and DO0–DO7 is useful for the timing checks, and it is not required to see that the lamps behave.
 
@@ -354,11 +373,11 @@ Watch the bus with the front panel first. A logic analyser on pSYNC, PHI, pDBIN,
 
 Do these once, on the backplane alone: no cards, not even the CP-A, and this board not yet plugged in. A meter on a 20 V direct-current range is enough. Measure against ground (pin 50 or 100).
 
-1. Switch on the 24 V supply. The LEDs D1 to D3 light, and so does D4 (JP4 fitted).
+1. Switch on the 24 V supply. The LEDs D1 to D3 light, and so does D4 (JP4 shunt fitted).
 2. Measure the rails at any slot: pins 1 and 51 should read about +7.5 V, pin 2 about +15 V, and pin 52 about −15 V.
 3. Measure Vacc at pin 1 of any resistor-network socket (RR1 to RR11; pin 1 is the common pin, with the network fitted or not). Adjust R1 until it reads 2.7 V.
-4. With the networks fitted, measure the idle level of some terminated wires: RDY (pin 72), INT* (73), RESET* (75), POC* (99), pin 98, and CLOCK (49). Each should read about 2.7 V. A wire that reads near 0 V is held low by something: a jumper in the GND position, a short, or JP4 missing.
-5. Measure pin 53 with JP2 on TER: it should read the same 2.7 V as the other wires. This is the check that the terminator really reaches pin 53, which this board reads. With the jumper open the pin floats and the reading means nothing. Do the same for pin 20 with JP1. Do it with the CP-A removed; with the CP-A fitted the panel drives both pins itself.
+4. With the networks fitted, measure the idle level of some terminated wires: RDY (pin 72), INT* (73), RESET* (75), POC* (99), pin 98, and CLOCK (49). Each should read about 2.7 V. A wire that reads near 0 V is held low by something: a short, or a missing JP4 shunt.
+5. Measure pin 53 with JP2 shunted TER–COM: it should read the same 2.7 V as the other wires. This is the check that the terminator really reaches pin 53, which this board reads. With no shunt on JP2 the pin floats and the reading means nothing. Do the same for pin 20 with JP1 shunted TER–COM. Do it with the CP-A removed; with the CP-A fitted the panel drives both pins itself. Pin 70 with JP3 shunted COM–GND should read 0 V.
 6. Later, with the cards fitted and the demo running, measure the +8 V at this board's slot. It should stay above about 7.5 V; if it sags below that, the 5 V on this board will sag with it.
 
 ### Power-up and reset
@@ -396,7 +415,7 @@ Pin 98 is sSTACK, the 8080 stack status. The CP-A shows it on its STACK lamp. Th
 ### The cable and deposit
 
 1. Unplug the ribbon cable, leave RUN on, and confirm the count still runs. Plug it back.
-2. STOP the machine. Set the data switches to a recognisable pattern such as A5 hex (1010 0101). Press DEPOSIT, with a memory card in the machine at the address shown on the lamps. MWRT (pin 68) must pulse once, and it must come from the front panel: JP1 is open, so this board is not driving it. EXAMINE will not bring that address back (see above), so check the stored byte by reading that memory another way, or by stopping at the same address again and looking at the data lamps.
+2. STOP the machine. Set the data switches to a recognisable pattern such as A5 hex (1010 0101). Press DEPOSIT, with a memory card in the machine at the address shown on the lamps. MWRT (pin 68) must pulse once, and it must come from the front panel: this board's JP1 has no shunt, so this board is not driving it. EXAMINE will not bring that address back (see above), so check the stored byte by reading that memory another way, or by stopping at the same address again and looking at the data lamps.
 3. During that deposit, the byte on DO must match the data switches. This is the check that U9, U12, and the data-out repeater are wired the right way. SSW DSB* is not expected to go low here: on the CP-A revision 4 it goes low only in an input cycle from port FF hex. Watch it anyway. If it stays high while the cable carries the byte, the steering of the DI transceiver and the cable receiver does not follow the jam (see "Open items").
 4. Press EXAMINE. The address lamps will step, not jump to the address switches. On a logic analyser you should still see the panel place `C3`, then the low address byte, then the high address byte, on the cable. Seeing those bytes proves the cable and the transceiver. Whether SSW DSB* is low while they are there is the open question in "Open items". The lamps not jumping proves only that the demo is not a processor, which is expected.
 
@@ -421,8 +440,8 @@ Pin 98 is sSTACK, the 8080 stack status. The CP-A shows it on its STACK lamp. Th
 
 - Fit the cable adapter in `cpa-cable-adapter/` between the CP-A ribbon and J5. Do not plug the dual-in-line cable straight onto J5, and do not ground adapter socket pins 9 to 16.
 - Order ten 10-pin, 9-resistor, 270 ohm networks (RR1 to RR10) and one 5-pin, 4-resistor, 270 ohm network (RR11) for the backplane, and fit them in sockets.
-- Fit the terminator, keep JP4 fitted, and set R1 to 2.7 V.
-- Leave this board's JP1 open. Set the backplane's JP1 and JP2 to TER and leave its JP3 open.
+- Fit the terminator, fit the shunt on backplane JP4, and set R1 to 2.7 V.
+- Leave this board's JP1 with no shunt. Shunt backplane JP1 and JP2 TER–COM, and shunt backplane JP3 COM–GND.
 - R42 (2.2 kΩ to 5 V on POC*) is redundant on the V5 backplane. Leave it off, or accept an idle level of about 2.95 V on that wire.
 - The layout file `s100-bus-master/s100-template.kicad_pcb` is updated to revision 1: Q8 and R22 are gone, U9 pin 6 (F_sSTACK) and U9 pin 14 (sSTACK, to pin 98 of P1) are routed, and the design rule check reports no clearance error and no unconnected item. The production files in `s100-bus-master/pcbway_production/` were made from revision 0 and still contain Q8 and R22. Export new ones before you order.
 - The data-out transceiver repeats the FPGA data pins onto DO even during a read, so that deposit works. A card that samples DO while pDBIN is high will see the byte being read. That is how an original processor card behaved.

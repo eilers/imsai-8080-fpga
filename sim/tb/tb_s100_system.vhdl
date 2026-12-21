@@ -36,10 +36,7 @@ entity tb_s100_system is
     --   CLIENT_PPM      : client clock frequency offset in parts per million
     --                     (positive = client faster)
     CLIENT_PHASE_PS : natural := 0;
-    CLIENT_PPM      : integer := 0;
-    -- true: the pWR* pulse width finding (IEEE 696 tWR, see T_IEEE_TWR) gates the
-    -- verdict (run_cosim.sh --strict); false: it is only measured and reported
-    STRICT_TWR      : boolean := false
+    CLIENT_PPM      : integer := 0
   );
 end entity tb_s100_system;
 
@@ -74,7 +71,7 @@ architecture sim of tb_s100_system is
   -- boards that latch on the trailing edge of MWRT).
   constant T_MEM_HOLD : time := 10 ns;
   -- ANSI/IEEE Std 696-1983 Table 8 (p. 36) limits at tCY = 500 ns (2 MHz), named
-  -- after the table entries. All of them gate the verdict except T_IEEE_TWR.
+  -- after the table entries. All of them gate the verdict.
   --   tAST   address stable before pSTVAL* low while pSYNC is high (master cycles only,
   --          the client never drives pSTVAL*)
   --   tSTDB  pSTVAL* low before pDBIN high (master cycles only)
@@ -83,14 +80,29 @@ architecture sim of tb_s100_system is
   --   tWRASD 0.2 tCY: address, status and DO hold after pWR* rising in EVERY write
   --          cycle (memory and I/O, master and DMA); sec. 2.7.5.2, p. 25. Table 9
   --          tDH (bus hand-over to CDSB* rising) is a separate parameter.
-  --   tWR    0.9 tCY: pWR* low pulse width. FINDING, not gating: the master releases
-  --          pWR* HOLD_NS before the end of T3, so tWR + tWRASD > tCY
-  --          (see sim/README.md); gates only with STRICT_TWR.
+  --   tWR    0.9 tCY: pWR* low pulse width, every write (master and DMA). The master
+  --          starts pWR* in the second half of T2, so tWR + tWRASD fit into
+  --          one cycle plus the T2 half (see sim/README.md). With wait states
+  --          the strobe is held true (sec. 2.7.5.2, p. 26), so it gets wider.
+  --   tDBAS  hold time for addresses and status after pDBIN low (falling), every read
+  --          type cycle (memory read, op-code fetch, I/O input, interrupt acknowledge;
+  --          master and DMA). DO is not covered. Releasing an address or status line
+  --          (for example for a DMA hand-over) counts as a change.
+  --   tDWR   0.1 tCY: DO stable before pWR* falls, every write (master and DMA)
+  --   tSTWR  30 ns: pSTVAL* low before pWR* low (master cycles only)
   constant T_IEEE_TAST   : time := 70 ns;
   constant T_IEEE_TSTDB  : time := 20 ns;
   constant T_IEEE_TAPHI  : time := 80 ns;
   constant T_IEEE_TWRASD : time := 100 ns;
+  constant T_IEEE_TDBAS  : time := 50 ns;
   constant T_IEEE_TWR    : time := 450 ns;
+  constant T_IEEE_TDWR   : time := 50 ns;
+  constant T_IEEE_TSTWR  : time := 30 ns;
+  -- Master write strobe start: pWR* falls at the falling PHI edge of T2, 250 ns
+  -- after pSYNC fell, with and without wait states (IEEE 696 2.7.5.2). The
+  -- tolerance covers the different pad / board delays of pSYNC and pWR*.
+  constant T_PWR_START_NOM : time := 250 ns;
+  constant T_PWR_START_TOL : time := 40 ns;
   -- Project limit without an IEEE 696 entry: the DMA master (client) must hold
   -- the address this long before pSYNC rises. (tAphi refers to phi, not to pSYNC.)
   constant T_DMA_ADDR_BEFORE_PSYNC : time := 80 ns;
@@ -159,6 +171,9 @@ architecture sim of tb_s100_system is
   signal c_ui_leds    : std_logic_vector(7 downto 0);
   signal cpa_cd       : std_logic_vector(7 downto 0);
   signal status_bus   : std_logic_vector(7 downto 0);
+  signal a_dly        : std_logic_vector(15 downto 0);
+  signal status_dly   : std_logic_vector(7 downto 0);
+  signal phlda_dly    : std_logic;
 
   -- External test stimuli
   signal tb_reset_pull     : std_logic := '0';
@@ -211,12 +226,20 @@ architecture sim of tb_s100_system is
   signal aphi_err_cnt       : natural := 0;
   signal twr_err_cnt        : natural := 0;
   signal wrhold_err_cnt     : natural := 0;
+  signal dbas_err_cnt       : natural := 0;
+  signal min_dbas_ns        : time := 9999 ns;  -- A/status hold after pDBIN falling, master reads (tDBAS)
+  signal min_dbas_dma_ns    : time := 9999 ns;  -- same, DMA reads by the client
   signal min_aphi_ns        : time := 9999 ns;  -- address stable before phi rising while pSYNC high (tAphi)
   signal min_hold_ns        : time := 9999 ns;  -- A/status/DO hold after pWR* rising, master writes (tWRASD)
   signal min_hold_dma_ns    : time := 9999 ns;  -- same, DMA writes by the client
-  signal min_pwr_width_ns   : time := 9999 ns;  -- pWR* low width, master writes (tWR, finding)
+  signal min_pwr_width_ns   : time := 9999 ns;  -- pWR* low width, master writes (tWR)
   signal min_pwr_width_dma_ns : time := 9999 ns;
-  signal twr_viol           : natural := 0;
+  signal wrsetup_err_cnt    : natural := 0;
+  signal min_dwr_ns         : time := 9999 ns;  -- DO stable before pWR* falling, master writes (tDWR)
+  signal min_dwr_dma_ns     : time := 9999 ns;
+  signal min_stwr_ns        : time := 9999 ns;  -- pSTVAL* low before pWR* low, master writes (tSTWR)
+  signal min_pwr_start_ns   : time := 9999 ns;  -- pSYNC falling to pWR* falling, master writes
+  signal max_pwr_start_ns   : time := 0 ns;
 
   -- Minimum number of measurements each monitor must have made, otherwise the
   -- run fails (a monitor that never fires would otherwise report "0 errors").
@@ -247,6 +270,13 @@ architecture sim of tb_s100_system is
   constant COV_MIN_APHI         : natural := 60;  -- one per T1 (master and DMA), same bound as T1
   constant COV_MIN_WRHOLD       : natural := 25;  -- one per write cycle (memory and I/O, master and DMA)
   constant COV_MIN_WR_DMA       : natural := 2;   -- DMA writes
+  constant COV_MIN_DBAS         : natural := 25;  -- one per read cycle (master and DMA; 32 in the reference run)
+  constant COV_MIN_DBAS_DMA     : natural := 2;   -- DMA reads
+  constant COV_MIN_DBAS_B2B     : natural := 2;   -- reads followed at once by another cycle or a hand-over (the two probes in scenario 2; 3 in the reference run)
+  constant COV_MIN_TWR          : natural := 25;  -- one per write cycle, same bound as tWRASD
+  constant COV_MIN_WRSETUP      : natural := 25;  -- tDWR: one per write cycle
+  constant COV_MIN_STWR         : natural := 20;  -- tSTWR: master writes only (37 in the reference run)
+  constant COV_MIN_WRWAIT       : natural := 2;   -- master writes with wait states (scenarios 4a, 4d)
 
   -- Monitor coverage: number of measurements each monitor actually made
   signal cov_cont_cycles   : natural := 0;
@@ -265,6 +295,13 @@ architecture sim of tb_s100_system is
   signal cov_aphi          : natural := 0;
   signal cov_wrhold        : natural := 0;
   signal cov_wr_dma        : natural := 0;
+  signal cov_dbas          : natural := 0;
+  signal cov_dbas_dma      : natural := 0;
+  signal cov_dbas_chg      : natural := 0;
+  signal cov_twr           : natural := 0;
+  signal cov_wrsetup       : natural := 0;
+  signal cov_stwr          : natural := 0;
+  signal cov_wrwait        : natural := 0;
 
   function wr_kind(is_dma : boolean) return string is
   begin
@@ -272,6 +309,14 @@ architecture sim of tb_s100_system is
       return " in a DMA write";
     end if;
     return " in a master write";
+  end function;
+
+  function rd_kind(is_dma : boolean) return string is
+  begin
+    if is_dma then
+      return " in a DMA read";
+    end if;
+    return " in a master read";
   end function;
 
   function all_01(v : std_logic_vector) return boolean is
@@ -310,6 +355,9 @@ begin
 
   -- the S-100 status lines as one vector (watched by the tWRASD monitor)
   status_bus <= sm1 & sout & sinp & smemr & shlta & sinta & swo_n & sstack;
+  a_dly      <= transport a(15 downto 0) after 1 ps;
+  status_dly <= transport status_bus after 1 ps;
+  phlda_dly  <= transport phlda after 1 ps;
 
   -- Independent client oscillator: own phase and period.
   client_clk_gen : process
@@ -859,7 +907,68 @@ begin
     end loop;
   end process;
 
-  -- 4f. FINDING (not gating without STRICT_TWR): pWR* low width against IEEE 696 tWR.
+  -- 4e2. IEEE 696 tDBAS (Table 8, printed p. 36; sec. 2.7.2, p. 25): A[15:0] and the
+  --      status lines must not change for T_IEEE_TDBAS after pDBIN falls, in every
+  --      read type cycle (memory read, M1 fetch, I/O input, interrupt acknowledge;
+  --      master and DMA). DO is not part of tDBAS. Gating.
+  --      Only a strobe that was driven high counts ('1'): the release of the control
+  --      lines to the pull-up ('H') at a bus hand-over, followed by the other master
+  --      driving '0', is not a read strobe ending.
+  --      The values before the falling edge come from copies delayed by 1 ps, so a
+  --      change in the same simulation instant as pDBIN falling (hold 0 ns, for
+  --      example a back-to-back start or a DMA hand-over) is not missed.
+  rd_hold_mon : process
+    variable t_fall : time;
+    variable a_s    : std_logic_vector(15 downto 0);
+    variable st_s   : std_logic_vector(7 downto 0);
+    variable hold   : time;
+    variable is_dma : boolean;
+  begin
+    wait until poc_released;
+    loop
+      wait until falling_edge(pdbin) and pdbin'last_value = '1';
+      t_fall := now;
+      a_s    := to_x01(a_dly);
+      st_s   := to_x01(status_dly);
+      is_dma := to_x01(phlda_dly) = '1';
+      hold   := T_IEEE_TDBAS + 100 ns;
+      wait for 1 ps;
+      if to_x01(a(15 downto 0)) /= a_s or to_x01(status_bus) /= st_s then
+        hold := 0 ns;
+      else
+        while now - t_fall < T_IEEE_TDBAS + 100 ns loop
+          wait on a(15 downto 0), status_bus for (T_IEEE_TDBAS + 100 ns) - (now - t_fall);
+          if now - t_fall < T_IEEE_TDBAS + 100 ns and
+             (to_x01(a(15 downto 0)) /= a_s or to_x01(status_bus) /= st_s) then
+            hold := now - t_fall;
+            exit;
+          end if;
+        end loop;
+      end if;
+      cov_dbas <= cov_dbas + 1;
+      if hold < T_IEEE_TDBAS + 100 ns then
+        cov_dbas_chg <= cov_dbas_chg + 1;
+      end if;
+      if is_dma then
+        cov_dbas_dma <= cov_dbas_dma + 1;
+        if hold < min_dbas_dma_ns then
+          min_dbas_dma_ns <= hold;
+        end if;
+      elsif hold < min_dbas_ns then
+        min_dbas_ns <= hold;
+      end if;
+      if hold < T_IEEE_TDBAS then
+        dbas_err_cnt <= dbas_err_cnt + 1;
+        assert false report "IEEE 696 tDBAS: address/status held only " & time'image(hold) &
+                            " after pDBIN falling (< " & time'image(T_IEEE_TDBAS) & ")" &
+                            rd_kind(is_dma)
+          severity error;
+      end if;
+    end loop;
+  end process;
+
+  -- 4f. IEEE 696 tWR, every write cycle (master and DMA): pWR* low at least
+  --     T_IEEE_TWR. Gating.
   pwr_width_mon : process
     variable t_fall : time;
     variable width  : time;
@@ -872,6 +981,7 @@ begin
       is_dma := to_x01(phlda) = '1';
       wait until rising_edge(pwr_n) for 2 us;
       width := now - t_fall;
+      cov_twr <= cov_twr + 1;
       if is_dma then
         if width < min_pwr_width_dma_ns then
           min_pwr_width_dma_ns <= width;
@@ -880,11 +990,114 @@ begin
         min_pwr_width_ns <= width;
       end if;
       if width < T_IEEE_TWR then
-        twr_viol <= twr_viol + 1;
-        if STRICT_TWR then
-          twr_err_cnt <= twr_err_cnt + 1;
-          assert false report "IEEE 696 tWR: pWR* low only " & time'image(width) &
-                              " (< " & time'image(T_IEEE_TWR) & ")" severity error;
+        twr_err_cnt <= twr_err_cnt + 1;
+        assert false report "IEEE 696 tWR: pWR* low only " & time'image(width) &
+                            " (< " & time'image(T_IEEE_TWR) & ")" & wr_kind(is_dma) severity error;
+      end if;
+    end loop;
+  end process;
+
+  -- 4g. IEEE 696 tDWR (DO valid before pWR* low; the write data replaces the T1
+  --     status word on DO when pSYNC falls, so pWR* must fall after pSYNC and DO
+  --     must have been stable T_IEEE_TDWR) and tSTWR (pSTVAL* low before pWR*
+  --     low, master cycles only) at every falling edge of pWR*. Also records where
+  --     the strobe starts relative to pSYNC falling (start of T2), and checks that
+  --     pWR* falls only once per bus cycle (never drops and rises again in a
+  --     wait state): a second falling edge before the next pSYNC rising is an error.
+  --     IEEE 696 2.7.5.2 (printed page 26): the write strobe is held true during
+  --     inserted wait states, so in master writes pWR* must fall T_PWR_START_NOM
+  --     (250 ns, the falling PHI edge of T2) after pSYNC fell whether or not a
+  --     slave holds RDY/XRDY low, must already be low when PWAIT rises (first
+  --     wait-state clock edge), and must not rise while PWAIT is high.
+  --     Gating.
+  wr_setup_mon : process
+    variable t_stval_fall : time := 0 ns;
+    variable t_psync_fall : time := 0 ns;
+    variable have_stval   : boolean := false;
+    variable falls        : natural := 0;
+    variable dwr, stwr, start : time;
+    variable is_dma       : boolean;
+  begin
+    wait until poc_released;
+    loop
+      wait on pstval_n, pwr_n, psync, pwait;
+      if rising_edge(pwait) and to_x01(swo_n) = '0' and to_x01(phlda) = '0' then
+        cov_wrwait <= cov_wrwait + 1;
+        if to_x01(pwr_n) /= '0' then
+          wrsetup_err_cnt <= wrsetup_err_cnt + 1;
+          assert false report "IEEE 696 2.7.5.2: pWR* not yet low at the first wait-state clock edge (PWAIT rising) of a master write"
+            severity error;
+        end if;
+      end if;
+      if rising_edge(pwr_n) and to_x01(pwait) = '1' and to_x01(swo_n) = '0' and to_x01(phlda) = '0' then
+        wrsetup_err_cnt <= wrsetup_err_cnt + 1;
+        assert false report "IEEE 696 2.7.5.2: pWR* released while PWAIT is high (strobe must be held through wait states)"
+          severity error;
+      end if;
+      if rising_edge(psync) then
+        falls      := 0;
+        have_stval := false;
+      end if;
+      if falling_edge(psync) then
+        t_psync_fall := now;
+      end if;
+      if falling_edge(pstval_n) and to_x01(phlda) = '0' then
+        t_stval_fall := now;
+        have_stval   := true;
+      end if;
+      if falling_edge(pwr_n) then
+        falls  := falls + 1;
+        is_dma := to_x01(phlda) = '1';
+        cov_wrsetup <= cov_wrsetup + 1;
+        if falls > 1 then
+          wrsetup_err_cnt <= wrsetup_err_cnt + 1;
+          assert false report "pWR* fell twice in one bus cycle (strobe must stay stable in wait states)" &
+                              wr_kind(is_dma) severity error;
+        end if;
+        -- While pSYNC is high DO carries the status word, not the write data.
+        if to_x01(psync) /= '0' then
+          wrsetup_err_cnt <= wrsetup_err_cnt + 1;
+          assert false report "IEEE 696 tDWR: pWR* fell while pSYNC is high (DO still carries the status word)" &
+                              wr_kind(is_dma) severity error;
+        end if;
+        dwr := do_bus'last_event;
+        if is_dma then
+          if dwr < min_dwr_dma_ns then
+            min_dwr_dma_ns <= dwr;
+          end if;
+        elsif dwr < min_dwr_ns then
+          min_dwr_ns <= dwr;
+        end if;
+        if dwr < T_IEEE_TDWR then
+          wrsetup_err_cnt <= wrsetup_err_cnt + 1;
+          assert false report "IEEE 696 tDWR: DO stable only " & time'image(dwr) &
+                              " before pWR* fell (< " & time'image(T_IEEE_TDWR) & ")" & wr_kind(is_dma)
+            severity error;
+        end if;
+        if not is_dma and have_stval then
+          cov_stwr <= cov_stwr + 1;
+          stwr  := now - t_stval_fall;
+          start := now - t_psync_fall;
+          if stwr < min_stwr_ns then
+            min_stwr_ns <= stwr;
+          end if;
+          if start < min_pwr_start_ns then
+            min_pwr_start_ns <= start;
+          end if;
+          if start > max_pwr_start_ns then
+            max_pwr_start_ns <= start;
+          end if;
+          if start < T_PWR_START_NOM - T_PWR_START_TOL or start > T_PWR_START_NOM + T_PWR_START_TOL then
+            wrsetup_err_cnt <= wrsetup_err_cnt + 1;
+            assert false report "IEEE 696 2.7.5.2: pWR* fell " & time'image(start) &
+                                " after pSYNC fell (expected " & time'image(T_PWR_START_NOM) &
+                                " with and without wait states)" severity error;
+          end if;
+          if stwr < T_IEEE_TSTWR then
+            wrsetup_err_cnt <= wrsetup_err_cnt + 1;
+            assert false report "IEEE 696 tSTWR: pSTVAL* low to pWR* low only " & time'image(stwr) &
+                                " (< " & time'image(T_IEEE_TSTWR) & ")" severity error;
+          end if;
         end if;
       end if;
     end loop;
@@ -947,13 +1160,46 @@ begin
     procedure end_scenario(label_s : string; fail_at_start : natural) is
       variable mon_now : natural;
     begin
-      mon_now := cont_err_cnt + t1_err_cnt + di_err_cnt + mwrt_err_cnt + turn_err_cnt + status_err_cnt + stval_err_cnt + aphi_err_cnt + wrhold_err_cnt + twr_err_cnt;
+      mon_now := cont_err_cnt + t1_err_cnt + di_err_cnt + mwrt_err_cnt + turn_err_cnt + status_err_cnt + stval_err_cnt + aphi_err_cnt + wrhold_err_cnt + dbas_err_cnt + twr_err_cnt + wrsetup_err_cnt;
       if fail_cnt = fail_at_start then
         report "[PASS] " & label_s & " (mon_errs=" & integer'image(mon_now) & ")" severity note;
       else
         report "[FAIL] " & label_s & " (" & integer'image(fail_cnt - fail_at_start) &
                " scenario assertion(s) failed, mon_errs=" & integer'image(mon_now) & ")" severity note;
       end if;
+    end procedure;
+
+    -- Two cycles with no idle state in between (T3 straight into T1), as the core
+    -- presents the second request before the first one ends.
+    procedure run_b2b_pair(
+      kind1  : s100_cycle_t;
+      addr1  : std_logic_vector(15 downto 0);
+      kind2  : s100_cycle_t;
+      addr2  : std_logic_vector(15 downto 0);
+      wdata2 : std_logic_vector(7 downto 0);
+      rdata1 : out std_logic_vector(7 downto 0);
+      rdata2 : out std_logic_vector(7 downto 0)
+    ) is
+    begin
+      cosim_cmd.kind       <= kind1;
+      cosim_cmd.m1         <= '0';
+      cosim_cmd.stack      <= '0';
+      cosim_cmd.addr       <= x"00" & addr1;
+      cosim_cmd.wdata      <= x"00";
+      cosim_cmd.b2b_second <= '1';
+      cosim_cmd.kind2      <= kind2;
+      cosim_cmd.m1_2       <= '0';
+      cosim_cmd.stack2     <= '0';
+      cosim_cmd.addr2      <= x"00" & addr2;
+      cosim_cmd.wdata2     <= wdata2;
+      cosim_cmd.req        <= '1';
+      wait until cosim_rsp.ack = '1';
+      rdata1 := cosim_rsp.rdata;
+      rdata2 := cosim_rsp.rdata2;
+      cosim_cmd.req        <= '0';
+      cosim_cmd.b2b_second <= '0';
+      wait until cosim_rsp.ack = '0';
+      wait for 300 ns;
     end procedure;
 
     procedure run_bus_cycle(
@@ -1090,6 +1336,7 @@ begin
     variable rd2   : std_logic_vector(7 downto 0);
     variable t_s   : time;
     variable t_left : time;
+    variable t_t2, t_wr : time;
     variable cyc_at_grant : natural;
     variable hold_granted_in_b2b : boolean;
     variable sc_fail : natural;
@@ -1227,6 +1474,16 @@ begin
     check(rd2 = x"3C", "S2: back-to-back write->read readback 0010h failed");
     run_bus_cycle(CYC_MEM_READ, '0', '0', x"0012", x"00", rd);
     check(rd = x"66", "S2: back-to-back write at 0012h failed");
+
+    -- Back-to-back read pairs: pDBIN falls at the end of T3 and the next cycle starts at
+    -- once with a new address (read -> read, read -> write); tDBAS is checked by rd_hold_mon.
+    run_b2b_pair(CYC_MEM_READ, x"0010", CYC_MEM_READ, x"0012", x"00", rd, rd2);
+    check(rd = x"3C" and rd2 = x"66", "S2: back-to-back read->read 0010h/0012h failed, got " &
+          to_hstring(rd) & "/" & to_hstring(rd2));
+    run_b2b_pair(CYC_MEM_READ, x"0010", CYC_MEM_WRITE, x"0014", x"5A", rd, rd2);
+    run_bus_cycle(CYC_MEM_READ, '0', '0', x"0014", x"00", rd2);
+    check(rd = x"3C" and rd2 = x"5A", "S2: back-to-back read->write 0014h failed, got " &
+          to_hstring(rd) & "/" & to_hstring(rd2));
     end_scenario("Scenario 2: Memory R/W, status words A2h/82h/00h/04h/86h, Port FEh", sc_fail);
 
     ---------------------------------------------------------------------------
@@ -1262,8 +1519,9 @@ begin
     tb_rdy_pull <= '1';
     wait until to_x01(pwait) = '1' for 2 us;
     check(to_x01(pwait) = '1', "S4: PWAIT did not assert when RDY=0 during write");
-    check(to_x01(pwr_n) = '1', "S4: pWR* must stay high during TW wait states");
+    check(to_x01(pwr_n) = '0', "S4: pWR* must already be low at the start of the first TW wait state");
     wait for 1200 ns;
+    check(to_x01(pwr_n) = '0' and to_x01(pwait) = '1', "S4: pWR* must stay low through all TW wait states");
     tb_rdy_pull <= '0';
     wait until cosim_rsp.ack = '1';
     cosim_cmd.req <= '0';
@@ -1304,6 +1562,54 @@ begin
     wait until cosim_rsp.ack = '0';
     wait for 300 ns;
     check(rd = x"99", "S4: XRDY wait-state M1 fetch expected 99h, got " & to_hstring(rd));
+
+    -- 4d: memory write with exactly one wait state (IEEE 696 2.7.5.2, printed
+    -- page 26: the write strobe is held true during inserted wait states).
+    -- RDY is low from the start of T2 and high again in the first half of TW.
+    -- pWR* must fall at the falling PHI edge of T2 (250 ns after pSYNC fell, as
+    -- in a write without wait state), already be low at the first wait-state
+    -- clock edge (PWAIT rising), stay low through the wait state, fall and rise
+    -- once, rise 1380 ns after pSYNC fell (120 ns before address and data
+    -- change) and be 1130 ns wide. The monitors (tWR, tDWR, tWRASD, one falling
+    -- edge per cycle, strobe start, strobe held while PWAIT is high) check the
+    -- same cycle.
+    cosim_cmd.kind <= CYC_MEM_WRITE; cosim_cmd.m1 <= '0'; cosim_cmd.stack <= '0';
+    cosim_cmd.addr <= x"000124"; cosim_cmd.wdata <= x"5A"; cosim_cmd.req <= '1';
+    wait until rising_edge(psync);
+    wait until falling_edge(psync);
+    t_t2 := now;
+    tb_rdy_pull <= '1';
+    wait until falling_edge(pwr_n) for 500 ns;
+    t_wr := now;
+    check(to_x01(pwr_n) = '0' and to_x01(pwait) = '0',
+          "S4d: pWR* did not fall in T2 of a write with RDY=0 (or PWAIT already high)");
+    check(t_wr - t_t2 >= 210 ns and t_wr - t_t2 <= 290 ns,
+          "S4d: pWR* fell " & time'image(t_wr - t_t2) & " after the start of T2 (expected 250 ns +- pad delays)");
+    wait until rising_edge(pwait) for 500 ns;
+    check(to_x01(pwait) = '1' and to_x01(pwr_n) = '0',
+          "S4d: expected PWAIT high and pWR* already low at the first wait-state clock edge");
+    wait for 100 ns;
+    check(to_x01(pwr_n) = '0', "S4d: pWR* not low in the middle of the wait state");
+    tb_rdy_pull <= '0';
+    wait for 300 ns;
+    check(to_x01(pwr_n) = '0', "S4d: pWR* released at the end of the wait state");
+    wait until rising_edge(pwr_n) for 1 us;
+    check(to_x01(pwr_n) = '1' and now - t_wr >= T_IEEE_TWR,
+          "S4d: pWR* width in the wait-state write only " & time'image(now - t_wr));
+    check(now - t_wr >= 1090 ns and now - t_wr <= 1170 ns,
+          "S4d: pWR* " & time'image(now - t_wr) & " wide (expected 1130 ns = rise at 1380 ns minus fall at 250 ns)");
+    check(now - t_t2 >= 1360 ns and now - t_t2 <= 1430 ns,
+          "S4d: pWR* rose " & time'image(now - t_t2) & " after pSYNC fell (expected 1380 ns)");
+    report "S4d one-wait-state write: pWR* fell " & time'image(t_wr - t_t2) & " after T2 start, " &
+           time'image(now - t_wr) & " wide, rose " & time'image(now - t_t2) & " after T2 start";
+    if cosim_rsp.ack /= '1' then
+      wait until cosim_rsp.ack = '1';
+    end if;
+    cosim_cmd.req <= '0';
+    wait until cosim_rsp.ack = '0';
+    wait for 300 ns;
+    run_bus_cycle(CYC_MEM_READ, '0', '0', x"0124", x"00", rd);
+    check(rd = x"5A", "S4d: one-wait-state write not stored, read back " & to_hstring(rd));
     end_scenario("Scenario 4: RDY & XRDY wait states (TW / PWAIT)", sc_fail);
 
     ---------------------------------------------------------------------------
@@ -1411,7 +1717,7 @@ begin
     -- Final Summary Report
     ---------------------------------------------------------------------------
     mon_total := cont_err_cnt + t1_err_cnt + di_err_cnt + mwrt_err_cnt + turn_err_cnt + status_err_cnt + stval_err_cnt +
-                 aphi_err_cnt + wrhold_err_cnt + twr_err_cnt;
+                 aphi_err_cnt + wrhold_err_cnt + dbas_err_cnt + twr_err_cnt + wrsetup_err_cnt;
     cov_check("contention (sampled cycles x 100 / elapsed cycles)",
               cov_cont_cycles * 100, COV_MIN_CONT_PERCENT * (now / CLK_PERIOD));
     cov_check("t1 (pSYNC fall)",         cov_t1_fall,     COV_MIN_T1_FALL);
@@ -1429,6 +1735,13 @@ begin
     cov_check("aphi (tAphi)",            cov_aphi,        COV_MIN_APHI);
     cov_check("wr hold (tWRASD)",        cov_wrhold,      COV_MIN_WRHOLD);
     cov_check("wr hold (DMA write)",     cov_wr_dma,      COV_MIN_WR_DMA);
+    cov_check("rd hold (tDBAS)",         cov_dbas,        COV_MIN_DBAS);
+    cov_check("rd hold (DMA read)",      cov_dbas_dma,    COV_MIN_DBAS_DMA);
+    cov_check("rd hold (b2b / hand-over)", cov_dbas_chg,  COV_MIN_DBAS_B2B);
+    cov_check("wr width (tWR)",          cov_twr,         COV_MIN_TWR);
+    cov_check("wr setup (tDWR)",         cov_wrsetup,     COV_MIN_WRSETUP);
+    cov_check("wr setup (tSTWR)",        cov_stwr,        COV_MIN_STWR);
+    cov_check("wr strobe in wait states", cov_wrwait,     COV_MIN_WRWAIT);
     report "=== Co-Simulation Summary [" & SIM_STAGE & "] ===" severity note;
     report "  Assertions passed: " & integer'image(pass_cnt) &
            ", failed: " & integer'image(fail_cnt) &
@@ -1442,7 +1755,9 @@ begin
            ", stval=" & integer'image(stval_err_cnt) &
            ", aphi=" & integer'image(aphi_err_cnt) &
            ", wrhold=" & integer'image(wrhold_err_cnt) &
-           ", twr=" & integer'image(twr_err_cnt) & ")" &
+           ", dbas=" & integer'image(dbas_err_cnt) &
+           ", twr=" & integer'image(twr_err_cnt) &
+           ", wrsetup=" & integer'image(wrsetup_err_cnt) & ")" &
            ", coverage failures: " & integer'image(cov_fail) severity note;
     report "  Monitor coverage: cont_cycles=" & integer'image(cov_cont_cycles) &
            ", t1_fall=" & integer'image(cov_t1_fall) &
@@ -1459,7 +1774,14 @@ begin
            ", stdb=" & integer'image(cov_stdb) &
            ", aphi=" & integer'image(cov_aphi) &
            ", wrhold=" & integer'image(cov_wrhold) &
-           ", wr_dma=" & integer'image(cov_wr_dma) severity note;
+           ", wr_dma=" & integer'image(cov_wr_dma) &
+           ", dbas=" & integer'image(cov_dbas) &
+           ", dbas_dma=" & integer'image(cov_dbas_dma) &
+           ", dbas_b2b=" & integer'image(cov_dbas_chg) &
+           ", twr=" & integer'image(cov_twr) &
+           ", wrsetup=" & integer'image(cov_wrsetup) &
+           ", stwr=" & integer'image(cov_stwr) &
+           ", wrwait=" & integer'image(cov_wrwait) severity note;
     report "  Timing telemetry: max_di_valid=" & time'image(max_di_valid_ns) &
            ", max_di_rel=" & time'image(max_di_rel_ns) &
            ", min_addr_setup_before_psync_fall=" & time'image(min_addr_setup_ns) &
@@ -1473,9 +1795,15 @@ begin
            ", min_aphi=" & time'image(min_aphi_ns) &
            ", min_hold_after_pwr=" & time'image(min_hold_ns) &
            ", min_hold_after_pwr_dma=" & time'image(min_hold_dma_ns) &
+           ", min_dbas=" & time'image(min_dbas_ns) &
+           ", min_dbas_dma=" & time'image(min_dbas_dma_ns) &
            ", min_pwr_width=" & time'image(min_pwr_width_ns) &
            ", min_pwr_width_dma=" & time'image(min_pwr_width_dma_ns) &
-           ", pwr_width_below_ieee_twr=" & integer'image(twr_viol) &
+           ", min_dwr=" & time'image(min_dwr_ns) &
+           ", min_dwr_dma=" & time'image(min_dwr_dma_ns) &
+           ", min_stwr=" & time'image(min_stwr_ns) &
+           ", min_pwr_start=" & time'image(min_pwr_start_ns) &
+           ", max_pwr_start=" & time'image(max_pwr_start_ns) &
            ", do_timing_x_clks=" & integer'image(do_timing_x_cnt) severity note;
     if fail_cnt = 0 and mon_total = 0 and cov_fail = 0 then
       report "COSIM RESULT [" & SIM_STAGE & "]: PASS" severity note;

@@ -10,3 +10,4 @@ board_gen/*_board_struct.vhdl
 __pycache__/
 *.pyc
 .DS_Store
+tb/sio2_testprog_pkg.vhdl

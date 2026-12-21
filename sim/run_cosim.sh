@@ -11,7 +11,7 @@
 #                                       # (no kicad-cli needed; XML may be stale)
 #   KICAD_CLI=/path/to/kicad-cli ./sim/run_cosim.sh   # kicad-cli location (default: PATH, then macOS app)
 #   ./sim/run_cosim.sh --no-sweep       # TIMING: only the typical corner, no phase/ppm/corner matrix
-#   ./sim/run_cosim.sh --strict         # also gate on the findings (HOLD_WC, CP-A corner runs, IEEE 696 tWR)
+#   ./sim/run_cosim.sh --strict         # also gate on the findings (HOLD_WC, CP-A corner runs)
 #   ./sim/run_cosim.sh --verbose        # print the full simulator log of every run
 #   Exit code 0 only if every gating run passes (no error, PASS verdict).
 set -eu
@@ -84,6 +84,12 @@ done
 
 cd "$REPO_ROOT"
 
+# Boot ROM image: the committed package must match hexloader.asm (assembled by the own
+# assembler). The program that tb_s100_sio2 sends to the loader is generated here.
+python3 s100-bus-client-fpga/bootrom/build_bootrom.py --check
+python3 s100-bus-client-fpga/bootrom/asm8080.py sim/tb/sio2_testprog.asm --entry 0x200 \
+  --hex-vhdl sim/tb/sio2_testprog_pkg.vhdl --pkg sio2_testprog_pkg --const TESTPROG_HEX
+
 if [[ $DO_GEN -eq 1 ]]; then
   echo "[1/3] Running KiCad netlist / XDC / VHDL verification & structural generation..."
   python3 sim/board_gen/gen_board.py ${GEN_ARGS[@]+"${GEN_ARGS[@]}"}
@@ -100,6 +106,11 @@ nvc --std=2008 --work="$WORK_DIR" -a \
   s100-bus-client-fpga/s100_client_dma_cycle.vhdl \
   s100-bus-client-fpga/s100_client_bus_interface.vhdl \
   s100-bus-client-fpga/personality_ram4a4.vhdl \
+  s100-bus-client-fpga/s100_slave_sync.vhdl \
+  s100-bus-client-fpga/usart8251.vhdl \
+  s100-bus-client-fpga/personality_sio2.vhdl \
+  s100-bus-client-fpga/bootrom_image_pkg.vhdl \
+  s100-bus-client-fpga/personality_bootrom.vhdl \
   s100-bus-client-fpga/s100_client_main.vhdl \
   sim/models/s100_timing_pkg.vhdl \
   sim/models/fpga_pad_delays_pkg.vhdl \
@@ -110,12 +121,17 @@ nvc --std=2008 --work="$WORK_DIR" -a \
   sim/models/s100_backplane.vhdl \
   sim/models/cpa_mwrt.vhdl \
   sim/models/s100_ext_devices.vhdl \
+  sim/models/s100_mem_card_model.vhdl \
+  sim/models/uart_terminal_model.vhdl \
   sim/models/s100_boards_behav.vhdl \
   sim/board_gen/master_board_struct.vhdl \
   sim/board_gen/client_board_struct.vhdl \
   sim/tb/cosim_ctrl_pkg.vhdl \
+  sim/models/cpu8080_model.vhdl \
+  sim/tb/sio2_testprog_pkg.vhdl \
   sim/tb/test_master_8080.vhdl \
-  sim/tb/tb_s100_system.vhdl
+  sim/tb/tb_s100_system.vhdl \
+  sim/tb/tb_s100_sio2.vhdl
 
 echo "[3/3] Running co-simulation..."
 OVERALL_RC=0
@@ -182,13 +198,64 @@ run_one() {
   rm -f "$LOG"
 }
 
+# run_sio2 LABEL STAGE CFG [generic=value ...]
+#   tb_s100_sio2 (SIO-2 serial personality, boot ROM, 8080 model), see sim/README.md.
+#   Prints the verdict and, for the first run of each CFG, the summary lines.
+run_sio2() {
+  local label="$1" st="$2" cfg="$3"; shift 3
+  local gens=(-gSIM_STAGE="$st" -gCFG="$cfg")
+  local g
+  for g in "$@"; do gens+=("-g$g"); done
+  RUN_COUNT=$((RUN_COUNT + 1))
+  GATE_COUNT=$((GATE_COUNT + 1))
+  local LOG; LOG="$(mktemp -t "cosim_sio2.XXXXXX")"
+  if ! nvc --std=2008 --work="$WORK_DIR" -e "${gens[@]}" tb_s100_sio2 >"$LOG" 2>&1; then
+    cat "$LOG"; rm -f "$LOG"
+    echo ">>> $label: FAIL (elaboration)"
+    OVERALL_RC=1; FAILED_RUNS+=("$label")
+    return 0
+  fi
+  : >"$LOG"
+  local rc
+  set +e
+  nvc --std=2008 --work="$WORK_DIR" -r --exit-severity=error tb_s100_sio2 >"$LOG" 2>&1
+  rc=$?
+  set -e
+  if [[ $rc -eq 0 ]] && ! grep -q "SIO2 RESULT \[$cfg/$st\]: PASS" "$LOG"; then
+    rc=1
+  fi
+  if [[ $rc -eq 0 ]]; then
+    if [[ $VERBOSE -eq 1 ]]; then
+      cat "$LOG"
+    else
+      grep -E "Checks passed|Coverage:|Timing:|PHANTOM\*:|Other card:" "$LOG" | sed 's/^.*Note: [0-9a-z+]*: /      /' | head -5
+    fi
+    echo ">>> $label: PASS"
+  else
+    grep -E "\*\* (Error|Fatal)|\[FAIL\]|COVERAGE FAIL" "$LOG" | head -12 | sed 's/^/      /'
+    echo ">>> $label: FAIL (code $rc)"
+    OVERALL_RC=1; FAILED_RUNS+=("$label")
+  fi
+  rm -f "$LOG"
+}
+
+run_sio2_set() {
+  local st="$1"; shift
+  local cfg
+  for cfg in FAST LOADER REAL_BAUD SIO_ONLY PHANTOM; do
+    run_sio2 "SIO2 $cfg $st${*:+ $*}" "$st" "$cfg" "$@"
+  done
+}
+
 for st in "${STAGES[@]}"; do
   if [[ "$st" != "TIMING" ]]; then
     run_one "$st" "$st" gate
+    run_sio2_set "$st"
     continue
   fi
   # Base TIMING run first (full log), then the corner/phase/frequency matrix.
   run_one TIMING TIMING gate CORNER=TYP
+  run_sio2_set TIMING CORNER=TYP
   if [[ $DO_SWEEP -eq 1 ]]; then
     for corner in "${GATE_CORNERS[@]}"; do
       for ph in "${PHASES_PS[@]}"; do
@@ -199,6 +266,11 @@ for st in "${STAGES[@]}"; do
         run_one "TIMING $corner phase=0ps ppm=$ppm" TIMING gate CORNER="$corner" CLIENT_PPM="$ppm"
       done
     done
+    for corner in MIN MAX SETUP_WC; do
+      run_sio2 "SIO2 FAST TIMING $corner phase=3000ps" TIMING FAST CORNER="$corner" CLIENT_PHASE_PS=3000
+      run_sio2 "SIO2 PHANTOM TIMING $corner phase=3000ps" TIMING PHANTOM CORNER="$corner" CLIENT_PHASE_PS=3000
+      run_sio2 "SIO2 LOADER TIMING $corner phase=3000ps" TIMING LOADER CORNER="$corner" CLIENT_PHASE_PS=3000
+    done
     # Known findings: stress corner with independent strobe/data chip skew, and
     # the CP-A MWRT delay at its min/max instead of the 40 ns assumption.
     run_one "TIMING HOLD_WC (strobe path late, data path early)" TIMING finding CORNER=HOLD_WC
@@ -208,8 +280,6 @@ for st in "${STAGES[@]}"; do
     for corner in MIN MAX; do
       run_one "TIMING $corner CPA_MODE=CORNER_LS (CP-A 12..58 ns, 74LS00)" TIMING finding CORNER="$corner" CPA_MODE=CORNER_LS
     done
-    # pWR* is low for 500 ns - hold < IEEE 696 tWR (0.9 tCY = 450 ns): see sim/README.md
-    run_one "TIMING TYP pWR* width vs IEEE 696 tWR 450 ns" TIMING finding CORNER=TYP STRICT_TWR=true
   fi
 done
 
@@ -224,23 +294,28 @@ if [[ -s "$TELEMETRY_FILE" ]]; then
       if (!(key in best) || (kind == "min" && v < best[key]) || (kind == "max" && v > best[key])) { best[key] = v; who[key] = label }
     }
     $1 !~ /^TIMING/ { next }
-    { n_runs++; if (match($2, /pwr_width_below_ieee_twr=[0-9]+/)) { c = substr($2, RSTART + 25, RLENGTH - 25); if (c > 0) twr_runs++ }
+    { n_runs++
       upd("max_di_valid", "max", $1, $2); upd("max_di_rel", "max", $1, $2)
       upd("min_addr_setup_before_psync_fall", "min", $1, $2); upd("max_mwrt_hold", "max", $1, $2)
       upd("min_dma_ad_margin", "min", $1, $2); upd("b2b_ad_margin", "min", $1, $2)
       upd("min_fd_turnaround", "min", $1, $2); upd("min_status_hold", "min", $1, $2)
       upd("min_ast", "min", $1, $2); upd("min_stdb", "min", $1, $2); upd("min_hold_after_pwr", "min", $1, $2)
       upd("min_hold_after_pwr_dma", "min", $1, $2); upd("min_aphi", "min", $1, $2)
-      upd("min_pwr_width", "min", $1, $2); upd("min_pwr_width_dma", "min", $1, $2) }
-    END { printf "  (%d TIMING runs passed; pWR* low width below IEEE 696 tWR 450 ns in %d of them: finding, not gating)\n", n_runs, twr_runs
-          n = split("max_di_valid max_di_rel min_addr_setup_before_psync_fall max_mwrt_hold min_dma_ad_margin b2b_ad_margin min_fd_turnaround min_status_hold min_ast min_stdb min_aphi min_hold_after_pwr min_hold_after_pwr_dma min_pwr_width min_pwr_width_dma", k, " ")
+      upd("min_pwr_width", "min", $1, $2); upd("min_pwr_width_dma", "min", $1, $2)
+      upd("min_dwr", "min", $1, $2); upd("min_dwr_dma", "min", $1, $2); upd("min_stwr", "min", $1, $2)
+      upd("min_dbas", "min", $1, $2); upd("min_dbas_dma", "min", $1, $2)
+      upd("min_pwr_start", "min", $1, $2); upd("max_pwr_start", "max", $1, $2) }
+    END { printf "  (%d TIMING runs passed)\n", n_runs
+          n = split("max_di_valid max_di_rel min_addr_setup_before_psync_fall max_mwrt_hold min_dma_ad_margin b2b_ad_margin min_fd_turnaround min_status_hold min_ast min_stdb min_aphi min_hold_after_pwr min_hold_after_pwr_dma min_dbas min_dbas_dma min_pwr_width min_pwr_width_dma min_dwr min_dwr_dma min_stwr min_pwr_start max_pwr_start", k, " ")
           for (i = 1; i <= n; i++) if (k[i] in best) printf "  %-36s %9.3f   (%s)\n", k[i], best[k[i]], who[k[i]] }
   ' "$TELEMETRY_FILE"
 fi
 
 echo "======================================================================="
 echo "GATING CHECKS (a failure makes the exit code non-zero): IEEE 696 tAST, tSTDB, tAphi,"
-echo "  tWRASD (100 ns hold in every write cycle), tDBZ, MWRT hold, bus contention, scenarios."
+echo "  tWR (450 ns), tDWR (50 ns), tSTWR (30 ns), tWRASD (100 ns hold in every write cycle),"
+echo "  tDBAS (50 ns address/status hold after pDBIN falls in every read cycle), tDBZ,"
+echo "  MWRT hold, bus contention, scenarios (incl. a write with one wait state)."
 if [[ ${#FAILED_RUNS[@]} -eq 0 ]]; then
   echo "  RESULT: PASS (${STAGES[*]}: $GATE_COUNT gating runs, $FINDING_COUNT finding runs)"
 else

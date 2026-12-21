@@ -14,15 +14,27 @@
 --       pSTVAL* low in the second half of T1
 --   T2  pSYNC low; read: pDBIN high. RDY and XRDY are sampled at the
 --       falling PHI edge. If either is low the cycle continues with TW.
---   TW  wait state, PWAIT high, RDY/XRDY sampled again every TW
---   T3  write: pWR* low, write data on DO (already valid since T2); pWR*
---       ends HOLD_NS (110 ns) before the end of T3, so address, status and
---       data stay valid for 110 ns after the rising edge of pWR*
+--       Write: write data on DO from the start of T2; pWR* goes low at the
+--       falling PHI edge (second half of T2, 250 ns after the start of T2
+--       at 2 MHz), also when RDY or XRDY is low at that edge.
+--   TW  wait state, PWAIT high, RDY/XRDY sampled again every TW; a write
+--       strobe that is already low stays low (it is never released and
+--       asserted again in the same cycle): it is "held true during any
+--       inserted wait states" (IEEE 696-1983 2.7.5.2, printed page 26),
+--       like /WR of the 8080A on the IMSAI MPU-A.
+--   T3  write: pWR* stays low (it never drops once it has fallen); it ends
+--       so that address, status and data stay valid for HOLD_NS (120 ns)
+--       after the rising edge of pWR*
 --       (IEEE 696-1983 tWRASD = 0.2 tCY = 100 ns minimum) and still
 --       outlast the MWRT pulse that the CP-A forms from pWR*
---       (34..65 ns later);
---       read: data sampled at the falling PHI edge, pDBIN high until the
---       end of T3. cyc_ack is pulsed at the falling PHI edge of T3.
+--       (34..65 ns later). Without wait state pWR* is 630 ns wide, with
+--       n wait states 630 + n * 500 ns (IEEE 696 tWR = 0.9 tCY = 450 ns
+--       minimum);
+--       read: data sampled at the falling PHI edge; pDBIN ends RD_HOLD_NS
+--       (70 ns) before the end of T3, so address and status stay valid for
+--       70 ns after pDBIN falls (IEEE 696-1983 Table 8 tDBAS = 50 ns minimum),
+--       also when the next cycle follows at once or the bus is handed to a
+--       DMA master. cyc_ack is pulsed at the falling PHI edge of T3.
 --
 -- The IMSAI CP-A front panel stops the processor by taking XRDY low while
 -- pSYNC and the M1 status bit are active; the cycle then waits in TW with
@@ -85,20 +97,36 @@ end entity s100_master;
 architecture rtl of s100_master is
 
   constant PHI_DIV   : positive := CLK_HZ / PHI_HZ;
-  -- pWR* is released HOLD_NS before the end of T3; address, status and data
-  -- change one clk cycle after the rising PHI edge, so HOLD_NS is also the
-  -- hold time after the rising edge of pWR*.
+  -- pWR* is released so that address, status and data, which change one clk
+  -- cycle after the rising PHI edge, stay valid for HOLD_NS after pWR* rises.
   --   * IEEE 696-1983 Table 8 tWRASD = 0.2 tCY = 100 ns minimum, every write.
   --   * CP-A: MWRT ends 12..65 ns after pWR* (calculated, SN7400 + N8T97);
   --     the memory needs address and data a little after MWRT.
-  --   * 110 ns = 100 ns + one clk cycle (10 ns at 100 MHz): the hold is
-  --     quantized to whole clk cycles, and the board paths of the strobe and
-  --     the address/data lines differ by a few ns (sim/docs/timing-sources.md).
-  --   * Costs pWR* width: it is low for 500 ns - HOLD_NS = 390 ns, below the
-  --     IEEE 696 tWR minimum of 0.9 tCY = 450 ns (see sim/README.md).
-  -- Rounded up to whole clk cycles (11 at 100 MHz).
-  constant HOLD_NS   : positive := 110;
+  --   * 120 ns = 100 ns + two clk cycles (10 ns at 100 MHz): the hold is
+  --     quantized to whole clk cycles, and in the HOLD_WC corner the strobe
+  --     path is up to 10.4 ns later than the address/data path, so 110 ns
+  --     left 99.6 ns (sim/docs/timing-sources.md). 120 ns leaves 109.6 ns.
+  --   * pWR* starts at the falling PHI edge of T2 (also when a wait state
+  --     follows), so the hold does not cost the IEEE minimum pulse width:
+  --     630 ns against the IEEE 696 tWR minimum of 0.9 tCY = 450 ns
+  --     (see sim/README.md).
+  -- Rounded up to whole clk cycles (12 at 100 MHz).
+  constant HOLD_NS   : positive := 120;
   constant HOLD_CLKS : positive := (HOLD_NS * (CLK_HZ / 1_000_000) + 999) / 1000;
+  -- pDBIN is released RD_HOLD_NS before the end of T3. Address and status
+  -- change one clk cycle after the rising PHI edge (next T1) or are released
+  -- there (bus hand-over), so RD_HOLD_NS is also the hold time after pDBIN
+  -- falls.
+  --   * IEEE 696-1983 Table 8 tDBAS = 50 ns minimum, every read type cycle
+  --     (memory read, op-code fetch, input, interrupt acknowledge).
+  --   * 70 ns = 50 ns + 20 ns reserve for the quantization to whole clk
+  --     cycles and for the board path skew of strobe and address/status lines
+  --     (10.4 ns in the HOLD_WC corner of sim/, where 60 ns would fall 0.4 ns
+  --     short of tDBAS; the write hold of 110 ns was 0.4 ns short of tWRASD).
+  --   * pDBIN is still 930 ns wide (tDB minimum 0.9 tCY = 450 ns); the data
+  --     is sampled at the falling PHI edge of T3, 190 ns before pDBIN falls.
+  constant RD_HOLD_NS   : positive := 70;
+  constant RD_HOLD_CLKS : positive := (RD_HOLD_NS * (CLK_HZ / 1_000_000) + 999) / 1000;
   constant CLOCK_DIV : positive := CLK_HZ / CLOCK_HZ;
 
   -- PHI generator. The T state starts with the rising PHI edge (count 0).
@@ -108,6 +136,7 @@ architecture rtl of s100_master is
   signal phi_rise  : std_logic := '0';   -- clk pulse in the cycle where phi goes high
   signal phi_fall  : std_logic := '0';
   signal phi_pre   : std_logic := '0';   -- clk pulse HOLD_CLKS cycles before phi_rise
+  signal phi_pre_rd : std_logic := '0';  -- clk pulse RD_HOLD_CLKS cycles before phi_rise
   signal clock_cnt : integer range 0 to CLOCK_DIV - 1 := 0;
   signal clock_q   : std_logic := '0';
 
@@ -133,6 +162,11 @@ architecture rtl of s100_master is
   signal ready_r   : std_logic := '1';
   signal rdata_r   : std_logic_vector(7 downto 0) := (others => '0');
   signal ack_r     : std_logic := '0';
+  -- DO keeps the status word until pSYNC has fallen. Two clk cycles cover the
+  -- 10.4 ns HOLD_WC skew (strobe path late, data path early).
+  constant STATUS_HOLD_CLKS : positive := 2;
+  signal t1_hold_pend : std_logic := '0';
+  signal t1_hold_cnt  : integer range 0 to STATUS_HOLD_CLKS := 0;
 
   signal poc_cnt   : integer range 0 to POC_CLKS := 0;
   signal poc_r     : std_logic := '1';
@@ -175,8 +209,12 @@ begin
       phi_rise <= '0';
       phi_fall <= '0';
       phi_pre  <= '0';
+      phi_pre_rd <= '0';
       if phi_cnt = PHI_DIV - 1 - HOLD_CLKS then
         phi_pre <= '1';
+      end if;
+      if phi_cnt = PHI_DIV - 1 - RD_HOLD_CLKS then
+        phi_pre_rd <= '1';
       end if;
       if phi_cnt = PHI_DIV - 1 then
         phi_cnt  <= 0;
@@ -272,7 +310,24 @@ begin
         di_en_r   <= '0';
         d_drive_r <= '1';
         status_r  <= (others => '0');
+        t1_hold_pend <= '0';
+        t1_hold_cnt  <= 0;
       else
+        if t1_hold_pend = '1' then
+          if t1_hold_cnt = 1 then
+            t1_hold_pend <= '0';
+            t1_hold_cnt  <= 0;
+            if is_read = '1' then
+              d_drive_r <= '0';   -- release DO after pSYNC has fallen
+              di_en_r   <= '1';
+            else
+              d_r <= wdata_r;     -- write data replaces the status word
+            end if;
+          else
+            t1_hold_cnt <= t1_hold_cnt - 1;
+          end if;
+        end if;
+
         start_cycle := phi_rise = '1' and cyc_req = '1' and hold_s(1) = '1' and
                        (state = ST_IDLE or state = ST_T3);
         start_halt  := phi_rise = '1' and cyc_req = '0' and halt = '1' and
@@ -297,12 +352,11 @@ begin
             if phi_rise = '1' then
               state   <= ST_T2;
               psync_r <= '0';
+              -- Status stays on DO for STATUS_HOLD_CLKS after pSYNC falls.
+              t1_hold_pend <= '1';
+              t1_hold_cnt  <= STATUS_HOLD_CLKS;
               if is_read = '1' then
-                pdbin_r   <= '1';
-                d_drive_r <= '0';   -- release the data port for DI / cable
-                di_en_r   <= '1';
-              else
-                d_r <= wdata_r;     -- write data replaces the status word
+                pdbin_r <= '1';
               end if;
             end if;
 
@@ -311,14 +365,20 @@ begin
           when ST_T2 | ST_TW =>
             if phi_fall = '1' then
               ready_r <= rdy_s(1) and xrdy_s(1);
+              -- Write strobe: DO has carried the write data since the start
+              -- of T2 (tDWR = 50 ns minimum), so pWR* starts at the falling
+              -- PHI edge of T2 whether or not the slave is ready, and stays
+              -- low through every TW until HOLD_NS before the end of T3
+              -- (IEEE 696 2.7.5.2: "held true during any inserted wait
+              -- states"; the 8080A of the IMSAI MPU-A does the same).
+              if state = ST_T2 and is_read = '0' then
+                pwr_n_r <= '0';
+              end if;
             end if;
             if phi_rise = '1' then
               if ready_r = '1' then
                 state   <= ST_T3;
                 pwait_r <= '0';
-                if is_read = '0' then
-                  pwr_n_r <= '0';
-                end if;
               else
                 state   <= ST_TW;
                 pwait_r <= '1';
@@ -332,6 +392,9 @@ begin
             end if;
             if phi_pre = '1' then
               pwr_n_r <= '1';         -- trailing edge with address/data hold
+            end if;
+            if phi_pre_rd = '1' then
+              pdbin_r <= '0';         -- trailing edge with address/status hold (tDBAS)
             end if;
             if phi_rise = '1' then
               pdbin_r   <= '0';

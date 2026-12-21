@@ -12,6 +12,16 @@
 #                    (default: vivado). Set it if you start Vivado through a
 #                    launcher script of your own; the launcher must pass its
 #                    arguments on to vivado unchanged.
+#   VIVADO_GENERICS  optional, client only: space-separated NAME=VALUE overrides of
+#                    top-level generics, for example "ENABLE_SIO2=true". Without it the
+#                    client is built in its default configuration (ENABLE_RAM=true
+#                    ENABLE_SIO2=false ENABLE_BOOTROM=false, set explicitly in
+#                    timing_reports.tcl). Boolean values are written true/false.
+#                    With VIVADO_GENERICS set the pad delay package is NOT written
+#                    (it must come from the default configuration); use a separate
+#                    --out directory so the default reports are not overwritten:
+#                      VIVADO_GENERICS="ENABLE_SIO2=true" vivado/run_vivado.sh \
+#                        --which client --out vivado/out_sio2
 #
 # Usage:
 #   VIVADO_SETTINGS=/path/to/settings64.sh vivado/run_vivado.sh [options]
@@ -34,7 +44,7 @@ while [ $# -gt 0 ]; do
     --out) OUT="${2:?}"; shift 2 ;;
     --timesim|--synth-only) EXTRA+=("$1"); shift ;;
     --no-parse) PARSE=0; shift ;;
-    -h|--help) sed -n '2,25p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,32p' "$0"; exit 0 ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
 done
@@ -63,11 +73,33 @@ if ! command -v "${VIVADO[0]}" >/dev/null 2>&1; then
   exit 1
 fi
 
+GENERIC_ARGS=()
+if [ -n "${VIVADO_GENERICS:-}" ]; then
+  for g in $VIVADO_GENERICS; do
+    case "$g" in
+      [A-Za-z_]*=?*) GENERIC_ARGS+=(--generic "$g") ;;
+      *) echo "VIVADO_GENERICS: '$g' is not NAME=VALUE" >&2; exit 2 ;;
+    esac
+  done
+  if [ "$WHICH" = master ]; then
+    echo "VIVADO_GENERICS only applies to the client; use --which client or both" >&2
+    exit 2
+  fi
+  if [ "$PARSE" = 1 ]; then
+    echo "VIVADO_GENERICS is set: the pad delay package will not be written (default configuration only)." >&2
+    PARSE=0
+  fi
+fi
+
 mkdir -p "$OUT"
 for top in "${TOPS[@]}"; do
   echo "== $top: synthesis, implementation, reports -> $OUT"
+  top_args=(${EXTRA[@]+"${EXTRA[@]}"})
+  if [ "$top" = client ]; then
+    top_args+=(${GENERIC_ARGS[@]+"${GENERIC_ARGS[@]}"})
+  fi
   "${VIVADO[@]}" -mode batch -nojournal -log "$OUT/${top}_vivado.log" \
-    -source "$HERE/timing_reports.tcl" -tclargs "$top" "$OUT" ${EXTRA[@]+"${EXTRA[@]}"}
+    -source "$HERE/timing_reports.tcl" -tclargs "$top" "$OUT" ${top_args[@]+"${top_args[@]}"}
 done
 
 if [ "$PARSE" = 1 ] && [ "$WHICH" = both ]; then

@@ -10,8 +10,9 @@ on hand-made synthetic reports (`test/`), not on real Vivado output.
 
 | File | Purpose | Status |
 |---|---|---|
-| `timing_reports.tcl` | Batch Tcl (non-project mode) for one top: synthesis, implementation, `report_timing_summary`, `report_timing` for the pad paths, `report_clock_interaction`, `report_cdc`, `check_timing`, optional timing-simulation VHDL and SDF | not executed |
-| `run_vivado.sh` | Shell wrapper: sources `$VIVADO_SETTINGS`, runs the Tcl for master and client, then runs the parser | not executed (only the error messages without Vivado were seen) |
+| `timing_reports.tcl` | Batch Tcl (non-project mode) for one top: synthesis (with the top-level generics), implementation, `report_timing_summary`, `report_timing` for the pad paths, `report_clock_interaction`, `report_cdc`, `check_timing`, `report_drc`, `report_io`, `report_methodology`, optional timing-simulation VHDL and SDF | not executed (the argument handling was run with `tclsh` and stub commands, no Vivado) |
+| `run_vivado.sh` | Shell wrapper: sources `$VIVADO_SETTINGS`, runs the Tcl for master and client, then runs the parser; `VIVADO_GENERICS` selects client generics | not executed (run with a fake `vivado` command that only prints its arguments) |
+| `USER_RUN_CHECKLIST.md` | German checklist for the first real run on the owner's machine | not executed |
 | `parse_timing_reports.py` | Reads the two `*_timing_paths.rpt` files and writes `sim/models/fpga_pad_delays_pkg.vhdl` | tested on synthetic samples only |
 | `test/` | Synthetic sample reports (invented numbers) and a unit test | passes |
 
@@ -25,6 +26,29 @@ vivado/run_vivado.sh                 # master and client, writes vivado/out/ and
 vivado/run_vivado.sh --which client --timesim
 ./sim/run_cosim.sh                   # use the new pad delays in the TIMING stage
 ```
+
+### Client generics (default and SIO-2 configuration)
+
+The client top level has generics `ENABLE_RAM`, `ENABLE_SIO2`, `ENABLE_BOOTROM`.
+`timing_reports.tcl` always passes the default configuration to `synth_design`
+(`ENABLE_RAM=true ENABLE_SIO2=false ENABLE_BOOTROM=false`). Overrides go through
+the environment variable `VIVADO_GENERICS` (space-separated `NAME=VALUE`, client
+only), which `run_vivado.sh` turns into `--generic NAME=VALUE` options:
+
+```bash
+# default configuration (RAM only), pad delay package is written when --which both
+vivado/run_vivado.sh
+# serial configuration, separate output directory, pad delay package is NOT written
+VIVADO_GENERICS="ENABLE_SIO2=true" vivado/run_vivado.sh --which client --out vivado/out_sio2
+```
+
+The VHDL boolean spelling `true`/`false` in `synth_design -generic` is from memory
+and not checked against a Vivado version. The client source list is the same file
+set and order as `sim/run_cosim.sh` (it now includes `s100_slave_sync`,
+`usart8251`, `personality_sio2`, `bootrom_image_pkg`, `personality_bootrom`;
+before, the list stopped at `personality_ram4a4` and an `nvc` elaboration with that
+list fails with "design unit PERSONALITY_BOOTROM not found"). The first real run
+is described in [USER_RUN_CHECKLIST.md](USER_RUN_CHECKLIST.md).
 
 Part: `xc7a15tcsg324-1` (XC7A15T-1CSG324C on the Trenz TE0725). The tops are
 `main` (master, `s100-bus-master-fpga/`) and `s100_client_main` (client rev 2,

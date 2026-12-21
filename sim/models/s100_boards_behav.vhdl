@@ -278,7 +278,20 @@ entity client_board_behav is
   generic (
     DMA_CTRL_EN    : boolean := true;
     ENABLE_PORT_FE : boolean := true;
-    ENABLE_WP_INT  : boolean := true
+    ENABLE_WP_INT  : boolean := true;
+    ENABLE_RAM       : boolean := true;
+    ENABLE_SIO2      : boolean := false;
+    ENABLE_BOOTROM   : boolean := false;
+    SIO_BASE_PORT    : std_logic_vector(7 downto 0) := x"02";
+    SIO_BAUD_DIV     : positive := 651;
+    SIO_FIFO_DEPTH   : positive := 16;
+    SIO_CTS_ENABLE   : boolean  := false;
+    SIO_INT_LINE     : natural range 0 to 7 := 0;
+    SIO_INT_ON_RX    : boolean  := false;
+    SIO_INT_ON_TX    : boolean  := false;
+    SIO_LED_STRETCH  : positive := 5_000_000;
+    ADP_FORCE_ENABLE : boolean  := false;
+    BOOTROM_DRIVE_PHANTOM : boolean := true
   );
   port (
     clk_100mhz  : in    std_logic;
@@ -316,7 +329,8 @@ entity client_board_behav is
     reset_n     : inout std_logic;
     slave_clr_n : inout std_logic;
     poc_n       : inout std_logic;
-    phantom_n   : inout std_logic
+    phantom_n   : inout std_logic;
+    exp         : inout std_logic_vector(15 downto 0)
   );
 end entity client_board_behav;
 
@@ -360,7 +374,6 @@ architecture behav of client_board_behav is
   signal f_psync_o      : std_logic;
   signal f_pdbin_o      : std_logic;
   signal f_pwr_n_o      : std_logic;
-  signal exp            : std_logic_vector(15 downto 0);
 
   signal nc_u7_a57   : std_logic_vector(2 downto 0);
   signal gnd_u7_b57  : std_logic_vector(2 downto 0) := (others => '0');
@@ -376,7 +389,20 @@ begin
     generic map (
       ENABLE_PORT_FE => ENABLE_PORT_FE,
       ENABLE_WP_INT  => ENABLE_WP_INT,
-      DMA_CTRL_EN    => DMA_CTRL_EN
+      DMA_CTRL_EN    => DMA_CTRL_EN,
+      ENABLE_RAM       => ENABLE_RAM,
+      ENABLE_SIO2      => ENABLE_SIO2,
+      ENABLE_BOOTROM   => ENABLE_BOOTROM,
+      SIO_BASE_PORT    => SIO_BASE_PORT,
+      SIO_BAUD_DIV     => SIO_BAUD_DIV,
+      SIO_FIFO_DEPTH   => SIO_FIFO_DEPTH,
+      SIO_CTS_ENABLE   => SIO_CTS_ENABLE,
+      SIO_INT_LINE     => SIO_INT_LINE,
+      SIO_INT_ON_RX    => SIO_INT_ON_RX,
+      SIO_INT_ON_TX    => SIO_INT_ON_TX,
+      SIO_LED_STRETCH  => SIO_LED_STRETCH,
+      ADP_FORCE_ENABLE => ADP_FORCE_ENABLE,
+      BOOTROM_DRIVE_PHANTOM => BOOTROM_DRIVE_PHANTOM
     )
     port map (
       clk_100mhz     => clk_100mhz,

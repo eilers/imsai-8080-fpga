@@ -1,6 +1,6 @@
 # Revision 2 des S-100-Client: Entscheidungen und Port-Belegung
 
-Stand: 9. Dezember 2026. Branch `rev2-s100-bus-client`.
+Stand: 20. Dezember 2026. Branch `rev2-s100-bus-client`.
 
 Die Karte wird im Verzeichnis `s100-bus-client` ersetzt. Revision 1 bleibt in der
 Git-Historie erhalten. Die Handbuch-Auszüge stehen in
@@ -12,8 +12,22 @@ Git-Historie erhalten. Die Handbuch-Auszüge stehen in
 
 Die Entscheidungen aus der Abstimmung:
 
-- **Bauform:** Nur Durchsteck-Bauteile (THT, Through-Hole Technology): `DIP`
-  (Dual In-line Package, Doppelreihiges Gehäuse) und `TO-92` (Transistorgehäuse).
+- **Bauform:** Durchsteck-Bauteile (THT, Through-Hole Technology) sind auf der
+  Bus-Client-Karte ausnahmsweise gestattet. Die Pegelwandler `U5` bis `U16`
+  sitzen im SMD-Gehäuse `TSSOP-20` (SMD, Surface Mounted Device,
+  oberflächenmontiert; TSSOP, Thin Shrink Small Outline Package). Die
+  Abblockkondensatoren `C20` bis `C31` an diesen Bausteinen sind Chip-Bauform
+  `0603`. Der Schutz am Erweiterungsstecker `J5` (IDC-Stecker, Insulation
+  Displacement Connector) verwendet Widerstände `R21` bis `R36` in der
+  Chip-Bauform `0402`, Schutzdioden `D9` bis `D24` im Gehäuse `SOD-523`
+  (kleines Diodengehäuse), Sicherungen `F2` und `F3`
+  in der Chip-Bauform `1206` und Kondensatoren `C32` und `C33` in der
+  Chip-Bauform `0603`. Durchsteck bleiben die Transistoren `TO-92`, die axialen
+  Widerstände, die Widerstandsnetzwerke im SIP-Gehäuse (Single In-line
+  Package, einreihig), die Scheibenkondensatoren, die Elektrolytkondensatoren,
+  die Leuchtdioden, das Schieberegister `74HC595` im `DIP-16` (DIP, Dual
+  In-line Package, doppelreihiges Gehäuse), die Spannungsregler, die Sicherung
+  `F1`, die Steckverbinder und die Prüfpunkte.
 - **Adressbus:** 16 Adressleitungen `A0` bis `A15`. Die Leitungen `A16` bis `A23`
   und `TMA0*` bis `TMA3*` bleiben unbelegt.
 - **DMA:** Die Karte ist aktiver DMA-Master (DMA, Direct Memory Access,
@@ -56,7 +70,7 @@ die Zuordnungen der Stiftleisten zu den Netzen und Bällen:
   `B34_L24_N` (Ball `T8`), Pin 29 ist `B34_L12_P` (Ball `T5`, `PHI`).
 - Die Stiftleiste `J4` entspricht dem Modul-Steckverbinder `J1` (Bank 35). Auch
   hier stimmen alle Stiftnummern der Master-Datei überein. Beispiel: Pin 21 ist
-  `B35_L16_P` (Ball `C2`, `VI0*`).
+  `B35_L16_P` (Ball `C2`, `EXP12`).
 - Alle 84 Bank-Zuordnungen (Netz zu Ball, Seiten 10 und 11) stimmen mit der
   Master-Datei überein.
 - Die Bänke 34 und 35 liegen laut Schaltplan über `0 Ω` auf `3,3 V`. Das bestätigt
@@ -69,38 +83,36 @@ Die vollständige Constraint-Datei mit dieser Belegung liegt unter
 plus Takt und LED. Alle Ball-Zuordnungen stimmen mit der Master-Datei überein, wo
 sich die Pins überschneiden, und jeder Ball kommt nur einmal vor.
 
-## 3. S-100-Signale und FPGA-Pins (übernommen)
+## 3. S-100-Signale und FPGA-Pins
 
-> Hinweis: Die Stiftnummern in diesem Abschnitt gelten nach dem Pin-Tausch nicht mehr. Aktuell gilt Abschnitt 9.
-
-Diese Signale bleiben gegenüber der Master-Zuordnung unverändert.
+Die Stiftnummern sind die Belegung nach dem Pin-Tausch. Sie stimmen mit Abschnitt 9 und mit `s100-bus-client-fpga/te0725_s100_client_rev2.xdc` überein (XDC, die Pin-Zuweisung für Vivado). Die Signale selbst sind dieselben wie auf der Master-Karte, die Stiftnummern nicht. Die Stiftnummern von vor dem Tausch stehen in der Git-Historie.
 
 | FPGA-Signal | Stiftleiste | S-100-Pin | Richtung auf der Karte |
 |---|---|---|---|
-| `F_A0` bis `F_A15` | `J3-3, J3-4, J3-7` bis `J3-20` | Adressleitungen `A0` bis `A15` (Pinnummern noch zu prüfen) | Eingang (Slave), Ausgang (DMA-Master) |
-| `F_D0` bis `F_D7` | `J4-3, J4-4, J4-7` bis `J4-12` | Datenbus `DO0` bis `DO7` und `DI0` bis `DI7` | gemeinsam, siehe Abschnitt 5 |
+| `F_A0` bis `F_A15` | `J3-21` bis `J3-24`, `J4-32`, `J3-25` bis `J3-27`, `J3-13` bis `J3-20` (`A0` bis `A3`, `A4`, `A5` bis `A7`, `A8` bis `A15`) | Adressleitungen `A0` bis `A15` (S-100-Pinnummern noch zu prüfen) | Eingang (Slave), Ausgang (DMA-Master) |
+| `F_D0` bis `F_D7` | `J3-7`, `J3-8`, `J4-40`, `J3-9`, `J4-38`, `J3-10` bis `J3-12` (`D0` bis `D7`) | Datenbus `DO0` bis `DO7` und `DI0` bis `DI7` | gemeinsam, siehe Abschnitt 5 |
 | `F_PHI` | `J3-29` | 24 | Eingang |
-| `F_pHLDA` | `J3-30` | 26 | Eingang |
+| `F_pHLDA` | `J3-35` | 26 | Eingang |
 | `F_CLOCK` | `J3-32` | 49 | Eingang |
 | `F_PINTE` | `J3-33` | 28 | Eingang |
-| `F_pSYNC` | `J3-34` | 76 | Eingang (Ausgang über `F_pSYNC_O`, Abschnitt 4) |
-| `F_pDBIN` | `J3-36` | 78 | Eingang (Ausgang über `F_pDBIN_O`, Abschnitt 4) |
-| `F_pWR*` | `J3-37` | 77 | Eingang (Ausgang über `F_pWR_O*`, Abschnitt 4) |
-| `F_sOUT` | `J3-39` | 45 | Eingang und Ausgang |
-| `F_sINP` | `J3-40` | 46 | Eingang und Ausgang |
-| `F_sMEMR` | `J3-41` | 47 | Eingang und Ausgang |
-| `F_sINTA` | `J3-43` | 96 | Eingang |
-| `F_sWO*` | `J3-44` | 97 | Eingang und Ausgang |
-| `F_XRDY` | `J4-14` | 3 | Eingang |
-| `F_MWRT` | `J4-18` | 68 | nur Eingang (den Impuls bildet der CP-A, Abschnitt 8.4) |
-| `F_RDY` | `J4-13` | 72 | Open-Collector (offener Kollektor) |
-| `F_INT*` | `J4-15` | 73 | Open-Collector |
-| `F_HOLD*` | `J4-17` | 74 | Open-Collector |
-| `F_VI0*` bis `F_VI7*` | `J4-21` bis `J4-28` | 4 bis 11 | Open-Collector, bidirektional |
-| `F_RESET*` | `J4-37` | 75 | Open-Collector, bidirektional |
-| `F_SLAVE_CLR*` | `J4-38` | 54 | Open-Collector, bidirektional |
-| `F_POC*` | `J4-39` | 99 | Open-Collector, bidirektional |
-| `F_PHANTOM*` | `J4-40` | 67 | Open-Collector, bidirektional |
+| `F_pSYNC` | `J3-28` | 76 | Eingang (Ausgang über `F_pSYNC_O`, Abschnitt 4) |
+| `F_pDBIN` | `J3-31` | 78 | Eingang (Ausgang über `F_pDBIN_O`, Abschnitt 4) |
+| `F_pWR*` | `J3-34` | 77 | Eingang (Ausgang über `F_pWR_O*`, Abschnitt 4) |
+| `F_sOUT` | `J3-4` | 45 | Eingang und Ausgang |
+| `F_sINP` | `J4-44` | 46 | Eingang und Ausgang |
+| `F_sMEMR` | `J4-42` | 47 | Eingang und Ausgang |
+| `F_sINTA` | `J3-3` | 96 | Eingang |
+| `F_sWO*` | `J4-41` | 97 | Eingang und Ausgang |
+| `F_XRDY` | `J4-16` | 3 | Eingang |
+| `F_MWRT` | `J3-37` | 68 | nur Eingang (den Impuls bildet der CP-A, Abschnitt 8.4) |
+| `F_RDY` | `J4-14` | 72 | Open-Collector (offener Kollektor) |
+| `F_INT*` | `J4-18` | 73 | Open-Collector |
+| `F_HOLD*` | `J4-20` | 74 | Open-Collector |
+| `F_VI0*` bis `F_VI7*` | `J3-48`, `J3-47`, `J3-43`, `J3-41`, `J3-38`, `J3-39`, `J3-42`, `J3-40` | 4 bis 11 | Open-Collector, bidirektional |
+| `F_RESET*` | `J4-22` | 75 | Open-Collector, bidirektional |
+| `F_SLAVE_CLR*` | `J4-24` | 54 | Open-Collector, bidirektional |
+| `F_POC*` | `J4-26` | 99 | Open-Collector, bidirektional |
+| `F_PHANTOM*` | `J3-44` | 67 | Open-Collector, bidirektional |
 
 Hinweis zur Tabelle: Die S-100-Pinnummern stammen aus der Bezeichnung im
 Handbuch und aus dem Ablauf des IEEE-696-Bus. Die Pinnummern sind vor der
@@ -108,9 +120,9 @@ Schaltplanerstellung gegen den Bus-Standard zu prüfen.
 
 ---
 
-## 4. Neu belegte Pins (Vorschlag)
+## 4. Neu belegte Pins
 
-> Hinweis: Die Stiftnummern in diesem Abschnitt gelten nach dem Pin-Tausch nicht mehr. Aktuell gilt Abschnitt 9.
+Die Stiftnummern sind die Belegung nach dem Pin-Tausch und stimmen mit Abschnitt 9 überein.
 
 Aus der Master-Zuordnung werden durch die neue Architektur 31 Pins frei. Davon
 belegen die sieben Freigaben der Pegelwandler, `F_DSB*`, `F_CDSB*` und die drei
@@ -119,23 +131,24 @@ Erweiterungsstecker (12 + 3 + 16 = 31).
 
 | FPGA-Signal | Stiftleiste | Funktion |
 |---|---|---|
-| `F_DSB*` | `J4-33` | Steuerleitung für `ADSB*`, `SDSB*` und `DODSB*` gemeinsam (drei Open-Collector-Schalter) |
-| `F_CDSB*` | `J4-34` | Steuerleitung für `CDSB*` (ein Open-Collector-Schalter). Getrennt von `F_DSB*`, weil `CDSB*` zusammen mit `HOLD*` freigegeben wird, die anderen erst nach `pHLDA` (Abschnitt 8.4, E) |
-| `F_pSYNC_O`, `F_pDBIN_O`, `F_pWR_O*` | `J4-35`, `J4-36`, `J4-48` | Ausgänge für die Steuerleitungen (pSYNC, pDBIN, pWR*). Getrennt von den Eingängen, damit der Empfänger nie gegen den FPGA-Ausgang treibt |
-| `LS_CTL_TX_OE*` | `J4-47` | Freigabe der Sendebausteine für die Steuerleitungen. Wird direkt aus dem rohen `pHLDA` geschaltet (kombinatorischer Pfad, siehe XDC) |
-| `LS_BUS_RX_OE*` | `J4-44` | Freigabe der Empfangsbausteine für Adresse und Status (aktiv niedrig) |
-| `LS_DMA_TX_OE*` | `J3-47` | Freigabe der Sendebausteine für Adresse und Status (DMA-Master) |
-| `LS_DO_RX_OE*` | `J4-42` | Freigabe des Empfangsbausteins für `DO0` bis `DO7` |
-| `LS_DO_TX_OE*` | `J3-48` | Freigabe des Sendebausteins für `DO0` bis `DO7` (DMA-Master) |
-| `LS_DI_RX_OE*` | `J4-43` | Freigabe des Empfangsbausteins für `DI0` bis `DI7` (DMA-Master liest) |
-| `LS_DI_TX_OE*` | `J4-41` | Freigabe des Sendebausteins für `DI0` bis `DI7` (Slave liest) |
-| `UI_SCK` | `J3-31` | Takt des Schieberegisters für die LEDs |
-| `UI_LATCH` | `J3-35` | Übernahme der Bedienungsdaten |
-| `UI_MOSI` | `J3-38` | Daten zu den LEDs |
-| `EXP00` bis `EXP15` | `J3-21` bis `J3-28`, `J3-42`, `J4-16`, `J4-19`, `J4-20`, `J4-29` bis `J4-32` | Erweiterungsstecker, 3,3 V (16 Pins; vorher 21, fünf Pins gingen an `F_CDSB*`, `F_pSYNC_O`, `F_pDBIN_O`, `F_pWR_O*` und `LS_CTL_TX_OE*`) |
+| `F_DSB_DRV` | `J4-29` | Steuerleitung für `ADSB*`, `SDSB*` und `DODSB*` gemeinsam (drei Open-Collector-Schalter). Im übrigen Text `F_DSB*` |
+| `F_CDSB_DRV` | `J4-31` | Steuerleitung für `CDSB*` (ein Open-Collector-Schalter). Getrennt von `F_DSB_DRV` (im übrigen Text `F_CDSB*` und `F_DSB*`), weil `CDSB*` zusammen mit `HOLD*` freigegeben wird, die anderen erst nach `pHLDA` (Abschnitt 8.4, E) |
+| `F_pSYNC_O`, `F_pDBIN_O`, `F_pWR_O*` | `J4-28`, `J4-30`, `J3-36` | Ausgänge für die Steuerleitungen (pSYNC, pDBIN, pWR*). Getrennt von den Eingängen, damit der Empfänger nie gegen den FPGA-Ausgang treibt |
+| `LS_CTL_TX_OE*` | `J3-30` | Freigabe der Sendebausteine für die Steuerleitungen. Wird direkt aus dem rohen `pHLDA` geschaltet (kombinatorischer Pfad, siehe XDC) |
+| `LS_BUS_RX_OE*` | `J4-33` | Freigabe der Empfangsbausteine für Adresse und Status (aktiv niedrig) |
+| `LS_DMA_TX_OE*` | `J4-35` | Freigabe der Sendebausteine für Adresse und Status (DMA-Master) |
+| `LS_DO_RX_OE*` | `J4-34` | Freigabe des Empfangsbausteins für `DO0` bis `DO7` |
+| `LS_DO_TX_OE*` | `J4-36` | Freigabe des Sendebausteins für `DO0` bis `DO7` (DMA-Master) |
+| `LS_DI_RX_OE*` | `J4-37` | Freigabe des Empfangsbausteins für `DI0` bis `DI7` (DMA-Master liest) |
+| `LS_DI_TX_OE*` | `J4-39` | Freigabe des Sendebausteins für `DI0` bis `DI7` (Slave liest) |
+| `UI_SCK` | `J4-43` | Takt des Schieberegisters für die LEDs |
+| `UI_LATCH` | `J4-48` | Übernahme der Bedienungsdaten |
+| `UI_MOSI` | `J4-47` | Daten zu den LEDs |
+| `EXP0` bis `EXP15` | `J4-4`, `J4-8`, `J4-3`, `J4-10`, `J4-12`, `J4-7`, `J4-9`, `J4-11`, `J4-13`, `J4-15`, `J4-17`, `J4-19`, `J4-21`, `J4-23`, `J4-25`, `J4-27` | Erweiterungsstecker J5, 3,3 V (16 Pins, Reihenfolge `EXP0` bis `EXP15`) |
 
-Die Zuordnung der Erweiterungspins ist eine Vorschlagsreihenfolge. Sie muss beim
-Schaltplan noch auf die Stiftreihe des IDC-Steckers abgebildet werden.
+Die Abbildung von `EXP0` bis `EXP15` auf die Stiftreihe des Erweiterungssteckers J5
+(IDC, Insulation Displacement Connector, Flachbandstecker) steht im Schaltplan
+`s100-bus-client/debug.kicad_sch` und in `s100-j5-serial-adapter/pin-profile.md`.
 
 Pins mit Open-Collector-Ausgang brauchen einen Pull-up auf `+3,3 V` im FPGA
 (`PULLUP true` in der Constraint-Datei) und einen Widerstand am Bus. Die
@@ -471,7 +484,7 @@ Vivado; STOP, RUN = Schalter am CP-A; XRDY = Wartesignal des Frontpanels (Pin 3)
 
 ## 9. Pin-Zuordnung nach dem Pin-Tausch (aktuell)
 
-Die Tabellen in den Abschnitten 3 und 4 zeigen die frühere Belegung. Gültig ist ab dem Pin-Tausch die folgende Zuordnung. Sie entspricht der Datei `s100-bus-client-fpga/te0725_s100_client_rev2.xdc` (Constraint-Datei des FPGA, XDC) und dem Schaltplan `s100-bus-client/fpga.kicad_sch`. Die Umbelegung sorgt dafür, dass die Signale, die zu einem Pegelwandler gehören, auf Stiftplätzen der Stiftleiste liegen, die möglichst nah bei diesem Pegelwandler liegen. Die Takte `F_PHI`, `F_CLOCK` und `F_PINTE` sind davon ausgenommen, weil sie auf Takteingängen (MRCC und SRCC) liegen müssen.
+Die Tabellen in den Abschnitten 3 und 4 nennen dieselben Stiftnummern in Kurzform. Die folgende Tabelle ist die vollständige Zuordnung. Sie entspricht der Datei `s100-bus-client-fpga/te0725_s100_client_rev2.xdc` (Constraint-Datei des FPGA, XDC) und dem Schaltplan `s100-bus-client/fpga.kicad_sch`. Die Umbelegung sorgt dafür, dass die Signale, die zu einem Pegelwandler gehören, auf Stiftplätzen der Stiftleiste liegen, die möglichst nah bei diesem Pegelwandler liegen. Die Takte `F_PHI`, `F_CLOCK` und `F_PINTE` sind davon ausgenommen, weil sie auf Takteingängen (MRCC und SRCC) liegen müssen.
 
 Hinweis: `Ball` ist die Bezeichnung des Anschlusspunkts am FPGA. `B34` und `B35` sind die Bänke des FPGA. Beide arbeiten mit 3,3 V.
 

@@ -1,21 +1,24 @@
 # J5-Seriell-Adapter ("serial adapter") für die Client-Karte: Entwurfsspezifikation
 
-Stand: 20.12.2026. Status: **Entwurf zur Freigabe, keine Entwurfsdateien (Schaltplan/Platine) vorhanden.** Branch `rev2-s100-bus-client`. Zielgruppe: Stefan (Auftraggeber). Rev 2 der Client-Karte ist laut Auftraggeber noch nicht bestellt.
+Stand: 20.12.2026. Status: **Entwurfsdateien (KiCad-10-Projekt: Schaltplan und Platine, Rev. 1) vorhanden, ERC und DRC ohne Befund, Bauteile gegen Primär-Datenblätter geprüft ([datasheet-verification.md](datasheet-verification.md)), aber noch nicht in KiCad am Bildschirm geprüft und nicht für die Fertigung freigegeben** (Abschnitt 6). Branch `rev2-s100-bus-client`. Zielgruppe: Stefan (Auftraggeber). Rev 2 der Client-Karte ist laut Auftraggeber noch nicht bestellt.
 
 Dateien in diesem Ordner:
 
 | Datei | Inhalt |
 |---|---|
-| [README.md](README.md) | diese Datei: Ziel, Konzept, Stromversorgung, Mechanik, Registermodell, Plan für Entwurfsdateien, offene Fragen |
+| [README.md](README.md) | diese Datei: Ziel, Konzept, Stromversorgung, Mechanik, Registermodell, Stand der Entwurfsdateien, offene Fragen |
 | [pin-profile.md](pin-profile.md) | J5-Profil "serial v1": Pinbelegung, Pull-ups, ID-EEPROM-Format |
 | [j5-profile-serial-v1.csv](j5-profile-serial-v1.csv) | dieselbe Tabelle maschinenlesbar (für VHDL und XDC später) |
-| [bom-candidates.md](bom-candidates.md) | USB-Modul-Vergleich, Bauteilliste, Netzliste auf Bauteilebene |
+| [bom-candidates.md](bom-candidates.md) | USB-Modul-Vergleich, Bauteilliste (auf den Schaltplan Rev. 1 abgeglichen) |
+| [datasheet-verification.md](datasheet-verification.md) | Prüfung gegen Primär-Datenblätter (mit Seitenangaben), Prüfung für PCBWay, offene Punkte mit Prüfschritten |
 | [risks-and-client-board.md](risks-and-client-board.md) | Risiken, Mängelliste der Client-Karte, Strombudget |
 | [test-plan.md](test-plan.md) | Testplan Simulation und Hardware, Anforderungen an den Hex-Lader |
+| `s100-j5-serial-adapter.kicad_pro/.kicad_sch/.kicad_pcb` | KiCad-10-Projekt (Schaltplan, Platine 90 x 60 mm), mit Skripten in `tools/` erzeugt (Abschnitt 6) |
+| `output/` | ERC-/DRC-Berichte, Netzliste, Stückliste (CSV), Gerber- und Bohrdaten (ohne ZIP) |
 
 Kennzeichnung im Text: **geprüft** = am Repository oder mit `kicad-cli` 10.0.9/`pcbnew` auf dieser VM belegt. **Schätzung** = gerechnet. **unverifiziert** = aus dem Gedächtnis oder nicht prüfbar (Quelle zur Prüfung wird genannt).
 
-Abkürzungen (Erstnennung): **J5** = Bezeichnung des 2x20-Pfostenverbinders (Wannenstecker, 2,54 mm Raster) auf der Client-Karte, Wert "Expansion"; **UART** = Universal Asynchronous Receiver/Transmitter (Baustein bzw. Funktion für die asynchrone serielle Schnittstelle); **USB** = Universal Serial Bus; **TTL** = Transistor-Transistor-Logik (hier: serielle Pegel von 0 V und 3,3 V statt der +/-12 V von RS-232); **RS-232** = serielle Schnittstelle mit +/-3 bis +/-15 V; **ESD** = Electrostatic Discharge (elektrostatische Entladung); **FTDI** = Future Technology Devices International (Chip-Hersteller; "FTDI-Pinout" = 6-poliger Standardstecker für USB-Seriell-Kabel); **FPGA** = Field Programmable Gate Array (programmierbarer Logikbaustein); **XDC** = Xilinx Design Constraints (Pinzuordnung für Vivado); **SIO-2** = IMSAI-Karte mit zwei seriellen Kanälen; **MIO** = IMSAI Multiple Input/Output Karte; **8251** = Intel-UART-Baustein; **I2C** = Inter-Integrated Circuit (Zweidrahtbus); **EEPROM** = elektrisch löschbarer Festwertspeicher; **LED** = Leuchtdiode; **FIFO** = First In First Out (Pufferspeicher); **THT** = Through-Hole Technology (Durchsteckmontage); **SMD** = Surface Mounted Device; **DNP** = Do Not Populate (nicht bestücken); **ERC/DRC** = Electrical/Design Rules Check (Schaltplan-/Leiterplattenprüfung); **PTC** = rücksetzbare Sicherung; **VBUS** = 5-V-Leitung des USB-Kabels; **IDC** = Insulation Displacement Connector (Flachbandstecker); **ROM** = Read-Only Memory; **PHANTOM*** = S-100-Leitung zum Umschalten auf Boot-ROM; **CPU** = Central Processing Unit; **PCBWay** = Platinenhersteller.
+Abkürzungen (Erstnennung): **J5** = Bezeichnung des 2x20-Pfostenverbinders (Wannenstecker, 2,54 mm Raster) auf der Client-Karte, Wert "Expansion"; **UART** = Universal Asynchronous Receiver/Transmitter (Baustein bzw. Funktion für die asynchrone serielle Schnittstelle); **USB** = Universal Serial Bus; **TTL** = Transistor-Transistor-Logik (hier: serielle Pegel von 0 V und 3,3 V statt der +/-12 V von RS-232); **RS-232** = serielle Schnittstelle mit +/-3 bis +/-15 V; **ESD** = Electrostatic Discharge (elektrostatische Entladung); **FTDI** = Future Technology Devices International (Chip-Hersteller; "FTDI-Pinout" = 6-poliger Standardstecker für USB-Seriell-Kabel); **FPGA** = Field Programmable Gate Array (programmierbarer Logikbaustein); **XDC** = Xilinx Design Constraints (Pinzuordnung für Vivado); **SIO-2** = IMSAI-Karte mit zwei seriellen Kanälen; **MIO** = IMSAI Multiple Input/Output Karte; **8251** = Intel-UART-Baustein; **I2C** = Inter-Integrated Circuit (Zweidrahtbus); **EEPROM** = elektrisch löschbarer Festwertspeicher; **LED** = Leuchtdiode; **FIFO** = First In First Out (Pufferspeicher); **THT** = Through-Hole Technology (Durchsteckmontage); **SMD** = Surface Mounted Device; **DNP** = Do Not Populate (nicht bestücken); **DCE** = Data Circuit-terminating Equipment (Gerät auf der Modemseite einer RS-232-Verbindung, so wie die IMSAI SIO-2 am Computerende); **DTE** = Data Terminal Equipment (Endgerät, zum Beispiel ein PC); **ERC/DRC** = Electrical/Design Rules Check (Schaltplan-/Leiterplattenprüfung); **PTC** = rücksetzbare Sicherung; **VBUS** = 5-V-Leitung des USB-Kabels; **IDC** = Insulation Displacement Connector (Flachbandstecker); **ROM** = Read-Only Memory; **PHANTOM*** = S-100-Leitung zum Umschalten auf Boot-ROM; **CPU** = Central Processing Unit; **PCBWay** = Platinenhersteller.
 
 ## 1. Ziel und Entscheidungen des Auftraggebers
 
@@ -36,7 +39,7 @@ Volle Tabelle mit Ball, Pull-ups und Begründung: [pin-profile.md](pin-profile.m
 | `RXD1` | 7 | EXP1 | in | Kanal 1 Empfangen |
 | `RTS1_N` | 9 | EXP2 | out | Kanal 1 "kann empfangen" |
 | `CTS1_N` | 11 | EXP3 | in | Kanal 1 "darf senden" (Firmware darf ignorieren) |
-| `AUX_RSV` | 13 | EXP4 | z | Reserve (taktfähiger Pin), unverbunden |
+| `AUX_RSV` | 13 | EXP4 | z | Reserve (taktfähiger Pin), unverbunden; Name für später `DCD1_N` (Port 08h, Abschnitt 3.7) |
 | `DSR1_N` | 15 | EXP5 | in | Host-Terminal bereit (DTR des PCs) |
 | `ADP_OE_N` | 17 | EXP6 | out | Kern: Puffer freigeben (Pull-up am Adapter = gesperrt) |
 | `ADP_INT_N` | 19 | EXP7 | in | Attention vom Adapter (Open Drain), v1 ungenutzt |
@@ -69,12 +72,12 @@ Prüfergebnis zur Pinnummerierung: keine Abweichung zwischen Client-Schaltplan, 
    EXP2 RTS1* ---[220R]--> U1             ----[1k]---> HOST_CTS*  ---+--> J2: 6-Pin-Buchse
    EXP1 RXD1  <--[220R]--- U2 (74LVC245, B->A) <-[330R]- HOST_TXD   ---+     (FTDI-Pinout)
    EXP3 CTS1* <--[220R]--- U2             <-[330R]- HOST_P6 (DTR*|RTS*)  +--> USB-UART-Modul
-   EXP5 DSR1* <--[220R]--- U2                           (SJ1 wählt DTR/RTS) |   oder TTL-Kabel
+   EXP5 DSR1* <--[220R]--- U2                           (R44/R45 wählen DTR/RTS) |   oder TTL-Kabel
    EXP12..15 (Kanal 2) --- U1/U2 --- J3 (DNP, Reserve)                     +--> (ESD-Dioden D5, D6)
    EXP6 ADP_OE* ---[220R]--> /OE von U1 und U2 (Pull-up 10k nach +3V3 = gesperrt)
    EXP8/EXP9 SCL/SDA <-----> U3 24LC02 ID-EEPROM (Adresse 0x50), 4,7k Pull-ups
-   EXP10/11 LED_TX/RX ---[1k]--> LED D2/D3 --> 0V
-   (optional, DNP)  TXD1_B/RTS1_B --> U4 MAX3232 --> J4 DB9 (RS-232)  und  R1OUT/R2OUT --> U2 (statt HOST_*)
+   EXP10/11 LED_TX/RX ---[330]--> LED D2/D3 --> 0V
+   (optional, DNP)  TXD1_B/RTS1_B --> U4 MAX3232 --> J4 DB9 (RS-232, DCE)  und  R1OUT/R2OUT --> U2 (statt HOST_*)
 ```
 
 `U1` und `U2` bilden die **Schutzstufe B**: Zwischen dem PC-Anschluss und dem FPGA liegt eine gepufferte Trennung, die nur aus `+3V3_J5` versorgt wird. Netzliste: [bom-candidates.md](bom-candidates.md), Abschnitt 3.
@@ -84,7 +87,7 @@ Prüfergebnis zur Pinnummerierung: keine Abweichung zwischen Client-Schaltplan, 
 | Stufe | Inhalt | Nutzen | Kosten |
 |---|---|---|---|
 | A | nur Widerstände (220 Ohm FPGA-Seite) und ESD-Dioden am PC-Anschluss | einfach, ohne aktive Bauteile | Rückspeisung bei unversorgtem Rechner nur durch Widerstände begrenzt (bis etwa 8 mA je Pin, Schätzung); 5-V-Module am TTL-Anschluss bedrohen die FPGA-Pins |
-| **B (empfohlen)** | A plus zwei 74LVC245 (aus `+3V3_J5` versorgt), `ADP_OE_N`-Freigabe | verhindert Rückspeisung in den abgeschalteten Rechner (Ioff-Merkmal, **unverifiziert**), sperrt Leitungen bis zur Adapter-Erkennung, begrenzt Pegel am FPGA auf 3,3 V (5-V-Eingänge der LVC-Reihe: **unverifiziert**) | zwei DIP-20-Bausteine, etwa 2 EUR (Schätzung) |
+| **B (empfohlen)** | A plus zwei 74LVC245 (aus `+3V3_J5` versorgt), `ADP_OE_N`-Freigabe | verhindert Rückspeisung in den abgeschalteten Rechner (Ioff-Merkmal, für SN74LVC245A von TI im Datenblatt **geprüft**, siehe 6.5), sperrt Leitungen bis zur Adapter-Erkennung, begrenzt Pegel am FPGA auf 3,3 V (Eingangsspannung bis 5,5 V laut TI-Datenblatt **geprüft**) | zwei 20-polige Bausteine (Rev. 1: SOIC-20W, siehe 6.3), etwa 2 EUR (Schätzung) |
 
 ### 3.3 USB-UART-Modul
 
@@ -100,28 +103,29 @@ Auswahl und Vergleich: [bom-candidates.md](bom-candidates.md), Abschnitt 1. Kurz
 | 3 | VCC (Ausgang des Moduls, 3,3 V oder 5 V) | rot | **nur** `VCC_HOST` (JP1/D1), nie `+5V` |
 | 4 | TXD (Ausgang des PCs) | orange | nach `RXD1` (über U2) |
 | 5 | RXD (Eingang des PCs) | gelb | von `TXD1` (über U1) |
-| 6 | RTS# oder DTR# (Ausgang des PCs, je nach Modul) | grün | Lötbrücke SJ1: nach `DSR1_N` (Standard, "DTR") oder `CTS1_N` ("RTS") |
+| 6 | RTS# oder DTR# (Ausgang des PCs, je nach Modul) | grün (RTS#) | 0-Ohm-Widerstand `R44`: nach `DSR1_N` (Standard, "DTR") oder `R45`: nach `CTS1_N` ("RTS") |
 
 Namenskreuzung: Das FTDI-Kabel nennt Signale aus Sicht des PCs. `TXD` des Kabels (Pin 4) geht an `RXD1` des FPGA, `RXD` des Kabels (Pin 5) kommt von `TXD1` des FPGA. Siehe Netzliste.
 
-Die Pinreihenfolge der 6-poligen Module ist **nicht einheitlich** (Pin 1 kann GND oder DTR sein, manche Module vertauschen CTS und RTS). Vor dem Kauf Pinbelegung prüfen, Modul nur gesteckt lassen, wenn die Beschriftung zu J2 passt. Wird dieselbe 6-polige Buchsenleiste für ein 3,3-V-TTL-Kabel (zum Beispiel FTDI TTL-232R-3V3) genutzt, gilt dieselbe Belegung. **Modul und Kabel nie gleichzeitig stecken.** Das Kabel TTL-232R-3V3 hat 3,3-V-Pegel, aber 5 V an der roten VCC-Ader.
+Die Pinreihenfolge der 6-poligen Module ist **nicht einheitlich** (Pin 1 kann GND oder DTR sein, manche Module vertauschen CTS und RTS). Vor dem Kauf Pinbelegung prüfen, Modul nur gesteckt lassen, wenn die Beschriftung zu J2 passt. Das FTDI-Kabel TTL-232R-3V3 hat dieselbe Reihenfolge (FTDI-Datenblatt FT_000054, Bild 4.1 und Tabelle 4.1: GND, CTS#, VCC, TXD, RXD, RTS#), 3,3-V-Signalpegel, aber 5 V an der roten VCC-Ader. **Es steckt nicht direkt in J2:** Das Kabel endet in einer **Buchse** (Adafruit Produkt 70: "6-pin socket"), `J2` ist ebenfalls eine Buchsenleiste. Nötig ist ein Zwischenstück (Stiftleiste 1x6 an beiden Seiten) oder `J2` wird als Stiftleiste bestückt (Footprint dafür nicht geändert). Wegen der 5 V an Pin 3 gilt: Pin 3 ist nur über `JP1`/`D1` mit dem Adapter verbunden (Standard offen), die Diode sperrt 5 V. **Modul und Kabel nie gleichzeitig stecken.** Pin 6 ist beim FTDI-Kabel RTS#: dann `R45` statt `R44` bestücken.
 
 ### 3.4 RS-232-Option (DNP)
 
-MAX3232-Treiber (3,3 V-Typ, DIP-16) `U4` und D-Sub-9-Stecker `J4`. Anschluss: `TXD1_B` und `RTS1_B` (Puffer-Ausgang von U1) an `T1IN`/`T2IN`, Empfänger `R1OUT`/`R2OUT` über 0-Ohm-Brücken `R42`/`R43` statt `R40`/`R41` an U2. Entweder TTL oder RS-232 (**nie beide bestückt**). Belegung am DB9 als Endgerät (DTE, wie ein PC): Pin 2 RXD (Eingang), Pin 3 TXD (Ausgang), Pin 7 RTS (Ausgang), Pin 8 CTS (Eingang), Pin 5 Masse. Ladekondensatoren 100 nF (für 3,3 V Versorgung laut Datenblatt, **unverifiziert**). Bei Bedarf eines "Gerät"-Anschlusses (DCE) wären Pin 2/3 und 7/8 zu tauschen (Lötbrücken, Entscheidung offen). Der Adapter liefert keine ±12 V außerhalb der Ladungspumpe: keine RS-232-Last über 3 kOhm.
+MAX3232-Treiber (3,3 V-Typ, in Rev. 1 SOIC-16) `U4` und D-Sub-9-Stecker `J4`. Anschluss: `TXD1_H` und `RTS1_H*` (Puffer-Ausgänge von U1) an `DIN1`/`DIN2`, Empfänger `ROUT1`/`ROUT2` über die 0-Ohm-Widerstände `R42`/`R43` an `RXD1_H`/`CTS1_H*` (U2) statt `R40` (TXD des Moduls) und `R45`. Entweder TTL oder RS-232 (**nie beide bestückt**). Belegung am DB9 als **DCE** (Modemseite, gekreuzt wie das Computerende der IMSAI SIO-2, Handbuch S. 9-23, 9-24, 9-29, Beispiel S. 9-35): Pin 2 TXD (Ausgang des Adapters, kommt am PC-RXD an), Pin 3 RXD (Eingang, kommt vom PC-TXD), Pin 7 RTS-Leitung (Eingang, vom PC-RTS, am Adapter `CTS1*`), Pin 8 CTS-Leitung (Ausgang, zum PC-CTS, am Adapter `RTS1*`), Pin 5 Masse. Pins 1, 4, 6, 9 (DCD, DTR, DSR, RI) bleiben unbelegt: der MAX3232 hat nur zwei Treiber und zwei Empfänger, beide Paare sind für TXD/RXD und RTS/CTS belegt. Ladekondensatoren 100 nF (für 3,3 V Versorgung laut TI-Datenblatt SLLS410O, Bild 9-1 und Tabelle 9-1, **geprüft**). Der DB9 `J4` ist eine **Buchse (female) mit DCE-Belegung**: Ein PC (DTE) wird mit einem **geraden 1:1-Kabel** (Pin n an Pin n; Buchse am PC-Ende, Stecker am Adapter-Ende) angeschlossen, ein Nullmodemkabel ist **nicht** nötig. Die Kreuzung steckt im Adapter, so wie die SIO-2 am Computerende (TXD/RXD, RTS/CTS und DTR/DSR vertauscht). Die Belegung folgt dem Handbuch, nicht einer eigenen Auslegung von TIA-232; die Norm selbst ist **unverifiziert**. Der Adapter liefert keine ±12 V außerhalb der Ladungspumpe: keine RS-232-Last über 3 kOhm.
 
 ### 3.5 Schutz, Pull-ups, Rückspeisung
 
 - Serienwiderstände: 220 Ohm zwischen J1 und den Puffern (FPGA-Seite), 330 Ohm an den PC-Eingängen, **1 kOhm** an den Ausgängen zum Modul (begrenzt Strom in ein unversorgtes Modul auf etwa 3 mA, Schätzung).
-- ESD-Dioden (zwei SMD-Arrays, zum Beispiel PRTR5V0U2X oder USBLC6-2SC6) an den vier J2-Signalleitungen. **ESD** wird hier nur gegen Berührung/Statik geschützt, nicht gegen Dauerüberspannung.
+- ESD-Dioden (zwei SMD-Arrays PRTR5V0U2X von Nexperia, Versorgungspin 4 absichtlich offen; Datenblatt vom 1. April 2023 geprüft) an den vier J2-Signalleitungen. **ESD** wird hier nur gegen Berührung/Statik geschützt, nicht gegen Dauerüberspannung.
 - Pull-ups 10 kOhm nach `+3V3_J5`: `HOST_RXD` (Ruhepegel High = Mark zum PC, solange U1 gesperrt ist), `HOST_CTS_N`, `RXD1`, `CTS1_N`, `DSR1_N`, `ADP_OE_N`, `ADP_INT_N`. Pull-up an TXD (`HOST_RXD`) geht bewusst nach `+3V3_J5`, **nicht** nach `VCC_HOST` (Modulspannung kann 5 V sein).
-- **Rückspeisung** (siehe [risks-and-client-board.md](risks-and-client-board.md), A1 bis A3): (1) USB an, Rechner aus: Puffer ohne Versorgung hochohmig, kein Pfad nach `+3V3_J5`. (2) Rechner an, USB getrennt: 1 kOhm vor dem Modul. (3) `VCC_HOST` (J2-Pin 3) ist nur über **Steckbrücke JP1 und Schottky-Diode D1** (Anode `+3V3_J5`, Kathode `VCC_HOST`) mit dem 3,3-V-Netz verbindbar, Standard **offen**. JP1 schließt man nur für Module, die ihre I/O-Spannung aus dem Zielsystem beziehen (zum Beispiel Modul mit Pegelversorgungsanschluss `VCCIO`). `+5V_J5` (J1-Pin 1) ist auf dem Adapter **nirgends angeschlossen**; es gibt keine Brücke dorthin. Der USB-VBUS erreicht damit keine der beiden J5-Versorgungsschienen.
+- **Rückspeisung** (siehe [risks-and-client-board.md](risks-and-client-board.md), A1 bis A3): (1) USB an, Rechner aus: Puffer ohne Versorgung hochohmig, kein Pfad nach `+3V3_J5`. (2) Rechner an, USB getrennt: 1 kOhm vor dem Modul. (3) `VCC_HOST` (J2-Pin 3) ist nur über **Steckbrücke JP1 und Schottky-Diode D1** (Anode `+3V3_J5`, Kathode `VCC_HOST`) mit dem 3,3-V-Netz verbindbar, Standard **offen**. JP1 schließt man nur für Module, die ihre I/O-Spannung aus dem Zielsystem beziehen (zum Beispiel Modul mit Pegelversorgungsanschluss `VCCIO`). `+5V_J5` (J1-Pin 1) ist auf dem Adapter **nirgends angeschlossen**; es gibt keine Brücke dorthin. Der USB-VBUS erreicht damit keine der beiden J5-Versorgungsschienen. Der Pfad "über Schutzdioden der Puffer" existiert **nicht**: Die 74LVC245A haben nur Klemmdioden nach Masse (TI SCAS218Y, Abschnitt 7.3.4); Rückspeisestrom fließt nur über die Pull-ups (Abschnitt 4, Punkt 9).
 
 ### 3.6 Mechanik, Stecker, Kabel
 
 - **Kabel:** Flachbandkabel 40-adrig, Buchsen (Pfostenbuchse 2x20 mit Zugentlastung) an **beiden** Enden mit **derselben** Seite, gerade Verbindung Pin n zu Pin n (kein Kreuzen, kein Drehen). Länge Vorschlag höchstens 30 cm (Schätzung: Flankenzeit/Reflexion bei 220 Ohm unkritisch bis über 1 m, aber kein Messwert).
 - **J1 auf dem Adapter:** derselbe Footprint wie Client-J5 (`IDC-Header_2x20_P2.54mm_Vertical`), damit die Kodierkerbe zu Pin 1 gleich liegt (beim Client **geprüft**: Kerbe auf der Seite der ungeraden Pins). Pin 1 mit Dreieck und quadratischem Pad markieren, "TO CLIENT J5" beschriften. Rote Ader des Flachbandkabels = Pin 1.
-- **Warum nicht direkt aufstecken:** Der Stecker steht senkrecht auf der Client-Karte. Eine Adapterkarte parallel zur Client-Karte würde den Nachbarsteckplatz (0,7 Zoll = 17,78 mm, unverifiziert) blockieren. Aber auch die gesteckte **Kabelbuchse** (Schätzung 16 bis 20 mm Bauhöhe über der Client-Karte) kann den benachbarten Steckplatz stören (Mangel C2 in [risks-and-client-board.md](risks-and-client-board.md): empfohlene Lösung rechtwinkliger Stecker auf der Client-Karte).
+- **Warum nicht direkt aufstecken:** Der Stecker steht senkrecht auf der Client-Karte. Eine Adapterkarte parallel zur Client-Karte würde den Nachbarsteckplatz (0,75 Zoll = 19,05 mm nach IEEE 696-1983, Abschnitt 4.2.2, gedruckte Seite 38, mindestens 18,80 mm; IEEE = Institute of Electrical and Electronics Engineers; der frühere Wert 17,78 mm war falsch; **nicht am IMSAI-Käfig gemessen**, die IMSAI-Handbücher drucken den Wert nicht, die Backplane V5 dieses Projekts nutzt ebenfalls 19,05 mm) blockieren. Rechnung für den Stecker allein (Würth 61204021721, Schacht Worst Case 9,25 mm): 19,05 - 1,6 - 9,25 = 8,2 mm Luft bis zur Nachbarkarte (7,95 mm bei 18,80 mm); Käfig- und Deckelhöhe über der Kartenoberkante sind weiter unbekannt. Aber auch die gesteckte **Kabelbuchse** (Schätzung 16 bis 20 mm Bauhöhe über der Client-Karte) kann den benachbarten Steckplatz stören (Mangel C2 in [risks-and-client-board.md](risks-and-client-board.md): empfohlene Lösung rechtwinkliger Stecker auf der Client-Karte).
+- **Client-J5-Bohrungen und Muster:** Die J5-Bohrungen der Client-Karte bleiben bei 1,1 mm (von Würth empfohlener Bohrdurchmesser; J5 = Steckverbinder der Client-Karte für den Adapter). Ein Muster aus Wannenstecker, Kabelbuchse und Flachbandkabel soll im IMSAI-Käfig angepasst werden, **bevor** die Client-Karte bestellt wird; dieser Test ist noch **nicht** durchgeführt.
 - **Adapterplatine (Vorschlag):** 90 x 60 mm, zweilagig, 1,6 mm, vier Befestigungsbohrungen M3 (3,2 mm) in den Ecken mit 3,5 mm Randabstand (Standoffs). Maße **Schätzung**: J1 Gehäuse 58,5 x 8,9 mm (aus Footprint), zwei DIP-20 je etwa 27 x 9 mm, DIP-16, DIP-8, Buchsenleiste 15 mm, Modul liegt flach auf J2 mit USB-Anschluss über den Rand überstehend. Ohne DB9 geht auch 80 x 50 mm.
 
 ```
@@ -138,6 +142,17 @@ MAX3232-Treiber (3,3 V-Typ, DIP-16) `U4` und D-Sub-9-Stecker `J4`. Anschluss: `T
 
 - **Strombudget** (Zahlen und Herleitung: [risks-and-client-board.md](risks-and-client-board.md), Abschnitt 4): Das 3,3-V-Netz kommt aus dem 5-V-Netz: `+8V` -> Polyfuse 3 A -> L7805 -> `+5V` -> LM1117T-3.3 -> `+3.3V` (aus `power.kicad_sch`, geprüft). Verfügbarer Strom für J5 grob 0,2 bis 0,5 A (Schätzung, der Verbrauch des TE0725-Moduls ist im Repository nicht belegt). Adapterstrom: etwa 10 mA Grundlast, höchstens etwa 30 mA mit RS-232, 0 mA aus `+5V`. Budget für jeden J5-Adapter: **100 mA je Schiene**, bis der Modulstrom gemessen ist.
 
+### 3.7 Port 08h der SIO-2: nicht implementiert, Hardware vorbereitet
+
+**Port 08h** ist der Steuerport der SIO-2-Karte (Adressbit A3, bei Board-Adresse 00h also Adresse 08h; Handbuch S. 9-21, 9-22): Interrupt-Freigabe, Lesen von CTS (Clear To Send, Sendeerlaubnis) und Carrier Detect (DCD, Data Carrier Detect, Träger erkannt). Die VHDL-Personality und die Simulation implementieren ihn **nicht** (Entscheidung des Auftraggebers: vorerst weglassen). Die Hardware hält die Signale erreichbar, damit er später ergänzt werden kann; EXP bezeichnet dabei die J5-Erweiterungsleitung, VI einen Vectored-Interrupt-Bus-Pin (`VI0*..VI7*`), DNP "do not place" (nicht bestückt). Stand, Prüfung und Seitenangaben: [pin-profile.md](pin-profile.md), Abschnitt 7.
+
+| Signal | Stand | Pin/Netz |
+|---|---|---|
+| Interrupt | erreichbar, **nicht** über J5: FPGA-Port `f_vi_n[7:0]` auf der Client-Karte über Open-Collector-Stufe `Q5..Q12` auf die Bus-Leitungen `VI0*..VI7*`; `ADP_INT_N` (EXP7) ist ein anderes Signal (Adapter zu FPGA) | `F_VI0*..F_VI7*` (J3-48, 47, 43, 41, 38, 39, 42, 40), Bus-Pins 4 bis 11 |
+| CTS | erreichbar | `CTS1_N` = EXP3 = J5-Pin 11, Eingang, aktiv Low |
+| Carrier Detect | in v1 **nicht verdrahtet**: `J4` (DB9, DNP) Pin 1 unbelegt, MAX3232 `U4` (DNP) hat keinen freien Empfänger; EXP4 ist als `DCD1_N` (Eingang, aktiv Low) vorgemerkt, auf dem Adapter noch ohne Verbindung (`U2` hat einen freien Kanal) | `AUX_RSV` = EXP4 = J5-Pin 13 |
+| Freie EXP-Pins | keiner mehr; EXP12..15 bleiben für Kanal 2 reserviert | - |
+
 ## 4. Risiken (Kurzfassung, Details in [risks-and-client-board.md](risks-and-client-board.md))
 
 1. **Rückspeisung** (USB an, Rechner aus; Rechner an, USB aus). Gegenmaßnahme: Puffer aus `+3V3_J5`, 1 kOhm, keine Verbindung von VBUS/`VCC_HOST` zu `+5V`/`+3.3V` ohne Diode und Steckbrücke.
@@ -147,6 +162,11 @@ MAX3232-Treiber (3,3 V-Typ, DIP-16) `U4` und D-Sub-9-Stecker `J4`. Anschluss: `T
 5. **Verwechslung der beiden J5** (Master 2x08, Client 2x20) in Doku und Gesprächen.
 6. **Unverifizierte Datenblattaussagen** (Ioff, 5-V-Toleranz, Pinbelegung MAX3232, Moduldaten): vor Layout prüfen.
 7. **Masseschleife** PC/Netzteil/Gehäuse; USB-Isolator als spätere Option.
+8. **Neu in Rev. 1: Modul-Ausrichtung.** J2 sitzt am Platinenrand, Pin 1 (GND) oben. Ob das gewählte Modul mit dem USB-Stecker nach außen oder über der Karte liegt, hängt von seiner Pinreihenfolge ab (unverifiziert).
+9. **Neu in Rev. 1: Rückspeisung über die 47-kOhm-Pull-ups.** Ein 5-V-Modul an einem Rechner im Betrieb kann bei ausgeschalteter Client-Karte über `R33`/`R35` (und den Pull-up der übrigen Leitungen) etwa 0,26 mA nach `+3V3_J5` einspeisen (Rechnung `tools/backfeed_estimate.py`: 106 µA je Modulausgang; Schiene schwimmt auf etwa 1,7 V, `D4` glimmt; nicht gemessen). Ein 3,3-V-Modul speist etwa 0,17 mA ein.
+10. **Neu in Rev. 1: ESD-Arrays mit offenem Versorgungspin** (PRTR5V0U2X): Das Datenblatt nennt "Schutz auch ohne Versorgungsspannung" (S. 1), gibt für den offenen Pin aber keine Klemmspannung an; Entscheidung "offen lassen" begründet in datasheet-verification.md, Abschnitt 1.
+11. **Neu in Rev. 1: Autorouter.** Leiterbahnen sind nicht von Hand optimiert (Länge 2 m, Umwege, 58 Signal-Vias); DRC-sauber, aber die Prüfung am Bildschirm in KiCad steht aus.
+12. **Neu in Rev. 1: Gehäuse SOIC/DIP gemischt.** Der Auftraggeber hat SOIC/TSSOP zugelassen; Handlöten von SOIC-20W und 0805 ist machbar, aber nicht auf Lieferbarkeit geprüft.
 
 ## 5. Registermodell SIO-2 (8251-artig): nur das, was der Adapter und das Testkonzept brauchen
 
@@ -163,31 +183,74 @@ MAX3232-Treiber (3,3 V-Typ, DIP-16) `U4` und D-Sub-9-Stecker `J4`. Anschluss: `T
 
 Quellen, die die Annahmen prüfen würden (alle nicht im Repository): IMSAI SIO-2 Handbuch (im angekündigten 621-Seiten-PDF möglicherweise enthalten, **unbekannt**), Intel 8251A Datenblatt, z80pack-Quellcode (`imsaisim`, im `simulator/`-Docker-Bild des Repositorys vorhanden, aber nur als Nachbildung), AY-5-1013A-Datenblatt (nur MIO).
 
-## 6. Plan für Entwurfsdateien (KiCad)
+## 6. Entwurfsdateien (KiCad 10): Stand Rev. 1
 
-**Ergebnis der Prüfung dieser VM:** `kicad-cli` **ist** installiert (Version 10.0.9, `/usr/bin/kicad-cli`), das Python-Modul `pcbnew` ist importierbar, und die Systembibliotheken (Symbole/Footprints) liegen unter `/usr/share/kicad`. Die Annahme im Auftrag ("vermutlich nicht installiert") trifft nicht zu. Damit sind ERC und DRC hier **prinzipiell möglich**, und die Netzlisten-Auswertung wurde bereits für die J5-Prüfung benutzt.
+**Kennzeichnung:** **geprüft** = mit `kicad-cli` 10.0.9 oder `pcbnew` auf dieser VM belegt. **unverifiziert** = nicht geprüft. Die Dateien wurden **nicht** im KiCad-Editor am Bildschirm angesehen (keine grafische Oberfläche auf der VM); die Sichtprüfung erfolgte nur über SVG-Bilder aus `kicad-cli`.
 
-Trotzdem wurden **keine KiCad-Dateien erzeugt**, aus zwei Gründen: (1) Mehrere offene Entscheidungen (Abschnitt 7: Modultyp, RS-232, Schutzstufe, Größe, Änderungen an der Client-Karte) ändern die Netzliste und den Umriss. Dateien jetzt zu schreiben wäre Wegwerfarbeit. (2) Von Hand geschriebene KiCad-10-Dateien (Symbole eingebettet, Koordinaten, Netze) wären erst durch ERC/DRC und Sichtprüfung im Editor belastbar. Eine Sichtprüfung ist auf der VM nicht möglich.
+### 6.1 Dateien und Erzeugung
 
-**Nächster Schritt (auf dem Mac mit KiCad 10 oder per Skript mit anschließender ERC-Prüfung):**
+| Datei / Ordner | Inhalt |
+|---|---|
+| `s100-j5-serial-adapter.kicad_pro` | Projekt: Netzklassen `Default` (0,25 mm, Via 0,8/0,4 mm), `Power` und `GND` (0,4 mm), Abstand 0,2 mm; Mindestwerte Leiterbahn/Abstand 0,127 mm, Kupfer-Randabstand 0,5 mm, Lochabstand 0,25 mm, Text mindestens 0,8 mm mit 0,15 mm Strichstärke (aus dem Client-Projekt übernommen) |
+| `s100-j5-serial-adapter.kicad_sch` | Schaltplan, Blatt A1, 88 Symbole, Netze über globale Bezeichner, Masse `0V`, Versorgung `+3V3_J5` |
+| `s100-j5-serial-adapter.kicad_pcb` | Platine 90 x 60 mm, 2 Lagen, 1,6 mm, Ecken mit 2 mm Radius, vier M3-Bohrungen (nicht durchkontaktiert) 3,5 mm vom Rand |
+| `sym-lib-table`, `fp-lib-table` | nur KiCad-Standardbibliotheken (Symbole und Footprints), **keine** eigene Bibliothek nötig (kein Ordner `*.pretty` im Projekt) |
+| `tools/` | Python-Skripte, die Schaltplan und Platine erzeugen: `make_pcb.sh` (Gesamtablauf), `gen_schematic.py`, `gen_pcb.py` (Bauteilplatzierung, Netze, Umriss, Beschriftung, Masseflächen), `route_pcb.py` (Autorouter Freerouting 2.6.0 über Specctra-DSN/SES), `finish_pcb.py` (Masse-Vias, Flächenfüllung, Bezeichner), `export_outputs.sh`, `check_profile.py` (Abgleich J1 gegen die CSV), `drc_summary.py`, `render.sh` |
+| `output/` | `erc_report.txt`, `drc_report.txt`, Netzliste `.net`, `s100-j5-serial-adapter-bom.csv`, `gerber/` (Gerber, Bohrdateien, Bohrkarten; keine ZIP-Datei) |
 
-1. Neues Projekt `s100-j5-serial-adapter` im Ordner `s100-j5-serial-adapter/` (Dateien `s100-j5-serial-adapter.kicad_pro/.kicad_sch/.kicad_pcb`, wie bei `s100-bus-client/` direkt im Ordner, nicht in Unterordner).
-2. Bibliotheken wie in `s100-bus-client/fp-lib-table`: projektlokal mit `${KIPRJMOD}`, `ProtoFlow.pretty` (DIP-20, axiale Widerstände, Scheibenkondensatoren) aus `s100-bus-client/` kopieren; `mals-library-pcb` wird **nicht** gebraucht (kein S-100-Kantenstecker). Übrige Footprints aus den KiCad-Standardbibliotheken (Kandidaten in [bom-candidates.md](bom-candidates.md), Abschnitt 4, auf der VM geprüft). Symbole: `Connector_Generic:Conn_02x20_Odd_Even` (wie Client-J5), `Connector:Conn_01x06_Socket`, `Interface_UART:MAX3232`, `Memory_EEPROM:24LC02`.
-3. Namenskonventionen wie auf den bestehenden Karten: Masse **`0V`** (nicht `GND`), `+3V3_J5` als Versorgungsnetz, aktiv-tiefe Signale mit `*` (im Schaltplan `RTS1*`, in VHDL `rts1_n`; die `_N`-Namen in [bom-candidates.md](bom-candidates.md) sind für die Netzliste in `*` umzusetzen). `+3V3_J5` und `0V` mit `PWR_FLAG` versehen. J1-Pin 1 (`+5V_J5`) und `AUX_RSV` (J1-Pin 13) mit "nicht verbunden"-Flagge.
-4. Netzklassen nach `s100-bus-client.kicad_pro`: `Default` 0,25 mm Leiterbahn/0,127 mm Abstand, Via 0,6/0,3 mm; `Power` (`+3V3_J5`) 0,4 mm/0,2 mm; `GND` (`0V`) 0,4 mm/0,2 mm mit Massefläche auf beiden Lagen. Entwurfsregeln für PCBWay: Mindestleiterbahn 0,127 mm, Mindestabstand 0,127 mm, Kupfer-Randabstand 0,5 mm, Mindestlochabstand 0,25 mm (so im Client-Projekt eingestellt, **geprüft**; die Fertigungsgrenzen von PCBWay selbst sind **unverifiziert**).
-5. Nach jedem Schritt `kicad-cli sch erc --severity-all --exit-code-violations s100-j5-serial-adapter.kicad_sch` und `kicad-cli pcb drc --severity-all --exit-code-violations s100-j5-serial-adapter.kicad_pcb` (Befehle auf dieser VM mit `--help` geprüft). Regel `.cursor/rules/kicad.mdc` des Repositorys beachten (ERC/DRC nach jeder Änderung, keine Fertigungsreife ohne Prüfbeleg).
-6. Netzlisten-Abgleich: Netzliste exportieren (`kicad-cli sch export netlist --format kicadxml`) und mit der Tabelle in [bom-candidates.md](bom-candidates.md), Abschnitt 3 sowie mit [j5-profile-serial-v1.csv](j5-profile-serial-v1.csv) vergleichen (Skript wie die J5-Prüfung dieser Spezifikation).
-7. Erst danach BOM, Positionsdatei und Fertigungsdaten für PCBWay (Muster: `s100-bus-client/bom/`, `pcbway_production/`).
+Die Skripte sind die Quelle. **Nach einer Änderung im KiCad-Editor** weichen die Skripte ab; dann nur noch die KiCad-Dateien pflegen. Erneutes Ausführen von `tools/make_pcb.sh` erzeugt Schaltplan **und** Platine neu (alle Handänderungen gehen verloren). Freerouting (Java-Programm) liegt nicht im Repository, Aufruf über Umgebungsvariable `FREEROUTING`.
 
-Rolle der Datei [j5-profile-serial-v1.csv](j5-profile-serial-v1.csv): Quelle für VHDL-Portliste und XDC-Zeilen (zum Beispiel `exp[0]` = `TXD1`). Die XDC selbst gehört dem anderen Bearbeiter und wird hier nicht verändert.
+### 6.2 Schaltung (Rev. 1)
+
+- **J1** (Wannenstecker 2x20, wie Client-J5): Profil "serial v1" exakt nach [j5-profile-serial-v1.csv](j5-profile-serial-v1.csv), **geprüft** durch `tools/check_profile.py` (40 Pins, 0 Abweichungen). Pin 1 (`+5V`) und Pin 13 (`AUX_RSV`) sind nicht verbunden (Nicht-verbunden-Flagge), Pin 3 = `+3V3_J5`, gerade Pins sowie 37 und 39 = `0V`.
+- **FPGA-Seite:** `R1` bis `R9` 220 Ohm in Reihe an jedem Signal; Kanal-1-Ausgänge zum Puffer, Kanal-1-Eingänge vom Puffer; `ADP_OE*` über `R27` (220 Ohm) auf `BUF_OE*`, `R14` 10 kOhm Pull-up (Standard = Puffer gesperrt); `ADP_INT*` mit Pull-up `R18`.
+- **Puffer:** `U1` (FPGA nach PC) und `U2` (PC nach FPGA), jeweils 74LVC245A im SOIC-20W-Gehäuse, **beide mit DIR = 0V (Richtung B nach A)**; bei `U1` sind die B-Pins die FPGA-Seite und die A-Pins die PC-Seite, bei `U2` umgekehrt. Nicht benutzte Eingänge liegen auf `0V`, nicht benutzte Ausgänge bleiben offen. 100 nF je Baustein (`C3`, `C4`). Kanal 2 ist über U1/U2 bis `J3` durchverdrahtet.
+- **PC-Seite:** `J2` (Buchsenleiste 1x6, FTDI-Reihenfolge GND, CTS#, VCC, TXD, RXD, DTR#), ESD-Arrays `D5`, `D6` (PRTR5V0U2X, Versorgungspin offen), 1 kOhm (`R10`, `R11`) an den Modul-Eingängen, 330 Ohm (`R12`, `R13`) an den Modul-Ausgängen. **47 kOhm** Pull-ups (`R33` bis `R37`) an den PC-seitigen Puffereingängen, `R19`/`R32` 10 kOhm an den Modul-Eingangsleitungen.
+- **Wahl TTL oder RS-232 und DTR/RTS** mit 0-Ohm-Widerständen statt Lötbrücken: `R40` (TXD des Moduls nach `RXD1`, bestückt), `R44` (DTR# nach `DSR1*`, bestückt), `R45` (RTS# nach `CTS1*`, **nicht bestückt**), `R42`/`R43` (RS-232-Empfänger, nicht bestückt). **Nie `R40` und `R42` zusammen bestücken.**
+- **`VCC_HOST` (J2 Pin 3):** nur über `JP1` und Schottky-Diode `D1` (1N5819, Anode `+3V3_J5`, Kathode zu JP1) erreichbar, Standard **offen**. `+5V` des Client-J5 ist nirgends angeschlossen.
+- **ID-EEPROM:** `U3` 24LC02B (DIP-8, Adresse 0x50 bis 0x57, da A0 bis A2 nicht angeschlossen sind; kein anderer I2C-Teilnehmer in diesem Bereich), 100 Ohm Reihenwiderstände `R25`/`R26`, **Pull-ups 4,7 kOhm auf der EEPROM-Seite** (`R23`/`R24`), `WP` über `R53` (0 Ohm, bestückt) auf `+3V3_J5` = schreibgeschützt; `R52` (0 Ohm, nicht bestückt) nach `0V` zum Programmieren.
+- **LEDs:** `D2` grün (`LED_TX`), `D3` gelb (`LED_RX`), `D4` rot (Betrieb), je **330 Ohm** (`R20`, `R21`, `R22`): bei 3,3 V fließen mit einer roten LED (Uf 1,9 V) (3,3 V - 1,9 V) / 330 Ohm = 4,2 mA und mit einer grünen LED (Uf 3,0 V) (3,3 V - 3,0 V) / 330 Ohm = 0,9 mA (Flussspannungen angenommen, LED-Typ nicht festgelegt).
+- **Optionen (nicht bestückt):** `J3` (Kanal 2, 1x6), `D7`/`D8`, `R48` bis `R51`; RS-232 mit `U4` (MAX3232, SOIC-16), `C6` bis `C10`, `J4` (DB9 Buchse, DCE, abgewinkelt, an der Unterkante). Testpunkte `TP1` bis `TP7`.
+- Alle 3,3-V-Teile hängen an `+3V3_J5`; `C1` 10 uF Elektrolyt plus `C2` 100 nF am Eingang.
+
+### 6.3 Abweichungen von der Spezifikation in den Abschnitten 3 bis 4 und in `bom-candidates.md`
+
+Maßgeblich ist ab jetzt der Schaltplan; die Bezeichner in `bom-candidates.md` (zum Beispiel `R40`/`R41`, `SJ1`) sind **überholt**, die erzeugte Stückliste `output/s100-j5-serial-adapter-bom.csv` ersetzt Abschnitt 3 und 4 dort.
+
+1. **Gehäuse:** `U1`/`U2` SOIC-20W (nicht DIP-20), `U3` DIP-8, `U4` SOIC-16 (nicht DIP-16), Widerstände/Kondensatoren 0805. Grund: kleiner, handlötbar, vom Auftraggeber zugelassen (SOIC/TSSOP); ein DIP-20 wäre etwa 25 mm lang. 74LVC245A gibt es laut TI-Datenblatt SCAS218Y in DW (SOIC-20), PW (TSSOP-20) und N (PDIP-20); **gewählt DW (SOIC-20W)**, handlötbar. Die Pegelwandler der Client-Karte sitzen im Gehäuse TSSOP-20. Durchsteck-Bauteile sind auf der Client-Karte ausnahmsweise gestattet. Die eingecheckte Stückliste `s100-bus-client/bom/bom.csv` ist ein älterer Export und nennt noch DIP-20.
+2. **Lötbrücken** (`SJ1`, `SJ2`) sind durch **0-Ohm-Widerstände** ersetzt (leichter zu ändern und in der Stückliste sichtbar).
+3. **Pull-ups:** Zusätzlich zu den 10 kOhm an den FPGA-seitigen Pins hat jede PC-seitige Eingangsleitung einen **47 kOhm** Pull-up nach `+3V3_J5` (statt eines einzelnen am Modul-TXD); die Pull-ups an den Modul-Eingängen sind 10 kOhm.
+4. **I2C-Pull-ups** (4,7 kOhm) liegen auf der EEPROM-Seite der 100-Ohm-Widerstände (Platzgründe), nicht am J1-Stecker.
+5. **ESD-Arrays** haben den Versorgungspin offen (`VCC` nicht beschaltet).
+6. **Platine:** statt der Skizze in 3.6 sitzt `J1` an der Oberkante, `J2` (Modul) am rechten Rand, `J3` am linken Rand, `J4` (DB9) an der Unterkante. Die Pin-1-Seite des Moduls liegt oben.
+
+### 6.4 Prüfergebnis (Rev. 1)
+
+- **ERC** (`kicad-cli sch erc --severity-all`): 0 Fehler, 0 Warnungen. Bewusst ausgeschaltet sind `four_way_junction`, `simulation_model_issue` und `footprint_filter` (Voreinstellung des Client-Projekts); `single_global_label` ist eingeschaltet.
+- **DRC** (`kicad-cli pcb drc --all-track-errors --severity-all --schematic-parity`): 0 Verstöße, 0 nicht verbundene Anschlüsse, 0 Abweichungen zwischen Schaltplan und Platine.
+- **Platine:** 557 Leiterbahnabschnitte (0,25 mm Signal, 0,4 mm Versorgung), 58 Signal-Vias plus 103 Masse-Vias (0,8/0,4 mm), 88 Bauteile, Masseflächen auf beiden Lagen mit Durchkontaktierungen im Raster 5 mm; Kupferflächen auf `0V` bilden ein zusammenhängendes Netz auf beiden Lagen (Skript geprüft, DRC meldet keine isolierten Inseln).
+- **Autorouter:** Die Leiterbahnführung stammt von Freerouting 2.6.0, Gesamtlänge **2009 mm** (mit `pcbnew` gemessen; viele Umwege), 58 Signal-Vias. Sie ist **elektrisch (DRC) in Ordnung, aber nicht von Hand optimiert**. Für UART mit höchstens 115200 Baud und I2C 100 kHz kein Problem; Abschlüsse/Impedanz sind nicht ausgelegt.
+- Fertigungsdaten (Gerber, Bohrdaten) liegen in `output/gerber/`. **Gegen die veröffentlichten PCBWay-Fertigungsgrenzen geprüft** (Seite "capabilities", Ergebnis und Messwerte in [datasheet-verification.md](datasheet-verification.md), Abschnitt 7): kein Verstoß; Hinweise: Lötstopp-Aufweitung 0 (PCBWay nennt Öffnung >= 2 mil), Stiftloch-Reserve 0,015 mm, 8 Referenzen nur auf der Fab-Lage. **Nicht bei PCBWay hochgeladen**; die Gerber-Dateien wurden nicht in einem Gerber-Betrachter angesehen.
+
+### 6.5 Was noch geprüft werden muss (unverifiziert)
+
+1. **Pinbelegung und Reihenfolge des tatsächlichen USB-UART-Moduls** gegen J2 (Pin 1 oben, GND), sowie die Lage des Modul-USB-Steckers (J2 liegt am rechten Rand; passt das Modul nach außen oder liegt es über der Karte?).
+2. **PRTR5V0U2X** (SOT143B): Pinbelegung (Pin 1 = GND, 2/3 = I/O, 4 = VCC) und Footprint-Zuordnung sind gegen das Nexperia-Datenblatt vom 1. April 2023 **geprüft**. **Unverifiziert** bleibt die Klemmspannung bei offenem Versorgungspin (nicht im Datenblatt).
+3. **MAX3232** (SOIC-16): Pinbelegung und Kondensatorwerte gegen TI SLLS410O **geprüft** (stimmt). **Unverifiziert:** DB9-Pinbelegung gegen die Norm TIA-232 (die Belegung folgt dem IMSAI-SIO-2-Handbuch) und die Passung der gekauften DB9-Buchse.
+4. **Verfügbarkeit** der Teile (Stückliste, Spalte "Candidate part") und MPN für einen Bestückungsservice: nicht geprüft.
+   Weitere offene Punkte mit Prüfschritten: [datasheet-verification.md](datasheet-verification.md), Abschnitt 8 (Modulpinbelegung, LED-Typ, Schiene bei ausgeschalteter Client-Karte, I2C-Takt).
+5. **SIO-2-/8251-Verhalten** (Abschnitt 5): weiter unverifiziert (Handbuch fehlt).
+6. 74LVC245A: **geprüft** im TI-Datenblatt SCAS218Y: Ioff-Strom höchstens 1 uA bei 25 Grad, 10 uA bis 85 Grad und 20 uA bis 125 Grad (5,5 V an Ein- oder Ausgang, VCC = 0 V), Eingangsspannung 0 bis 5,5 V im Betrieb (6,5 V absolut), VCC 1,65 bis 3,6 V, Eingang High ab 2 V bei 3,3 V Versorgung. Damit sind die Aussagen in 3.2 zu Ioff und 5-V-Toleranz jetzt **belegt** (nur für SN74LVC245A von TI; andere Hersteller nicht geprüft).
 
 ## 7. Offene Fragen an den Auftraggeber (nur echte Entscheidungen)
 
 1. **USB-Modul:** (a) 6-Pin-FTDI-Pinout-Modul mit FT232RL oder FT231X, (b) 6-Pin-Modul mit CP2102N, (c) CH340-Modul, (d) nur TTL-Stiftleiste, kein Modul vorgesehen. **Empfehlung: (a) oder (b), beide kaufen und testen** (Steckmodul macht den Typ austauschbar). CH340 nur mit Pegelmessung. Auswirkung: Pinbelegung J2, Schutzstufe.
-2. **RS-232-Stufe (MAX3232, DB9):** (a) Footprint bestücken lassen (DNP), (b) bestückt liefern, (c) weglassen. **Empfehlung (a).** Wenn (b): DTE oder DCE Verdrahtung festlegen (Empfehlung DTE wie ein PC).
+2. **RS-232-Stufe (MAX3232, DB9):** (a) Footprint bestücken lassen (DNP), (b) bestückt liefern, (c) weglassen. **Empfehlung (a).** Wenn (b): **entschieden: DCE** (gekreuzt wie das Computerende der SIO-2, gerades Kabel zum PC).
 3. **Schutzstufe:** (a) nur Widerstände und ESD, (b) zusätzlich zwei 74LVC245-Puffer. **Empfehlung (b)**, weil die Client-Karte keinen eigenen Schutz hat. Vorher Datenblatt (Ioff, 5-V-Eingänge, DIP-Lieferbarkeit) prüfen.
 4. **Adaptergröße/Befestigung:** (a) 90 x 60 mm mit DB9-Platz, (b) 80 x 50 mm ohne DB9, (c) kleinere Karte ohne Kanal-2-Stecker. **Empfehlung (a)**, wenn Frage 2 (a) oder (b); sonst (b).
 5. **Client-Karte J5 jetzt ändern?** (a) Serienwiderstände 220 Ohm (C1), rechtwinkliger Stecker am Rand (C2) und PTC an Pin 1 und 3 (C3), (b) nur Serienwiderstände, (c) nichts ändern und alles am Adapter kompensieren. **Empfehlung (a)** vor der Bestellung von Rev 2. Mit dem Bearbeiter der Client-Karte abstimmen.
 6. **Kanal 2:** (a) nur Pins reservieren, (b) zusätzlich Buchsenleiste J3 (DNP) auf dem Adapter vorsehen. **Empfehlung (b)** (billig, aber ohne Funktion in v1).
 7. **Auswertung des DTR-Signals (`DSR1_N`):** (a) nur Statusbit, (b) zusätzlich Reset des Rechners (Arduino-Trick). **Empfehlung (a)**, weil das Öffnen eines COM-Ports DTR bewegt (Risiko A11).
-8. **Handbuch:** Bitte PDF im Repository ablegen (Pfad nennen). Davon hängen die Registerangaben in Abschnitt 5 und die Testfälle S1 bis S11 ab.
+8. **Rückspeisung über die 47-kOhm-Pull-ups (Risiko E1):** (a) so lassen (nur 5-V-Module betroffen, Strom unter 0,5 mA, Schätzung), (b) Pull-ups auf `VCC_HOST` legen (dann zusätzlich Modulspannung 5 V am Puffer, schlechter), (c) die 47-kOhm-Pull-ups weglassen (Eingänge schweben ohne Modul). **Empfehlung (a)**, später messen.
+9. **Modul-Ausrichtung am Rand (J2):** (a) wie jetzt am rechten Rand, Modul steht nach außen über, (b) J2 nach innen verschieben und Modul über der Karte liegen lassen. Hängt von der Pinreihenfolge des gekauften Moduls ab. **Empfehlung (a), erst Modul in die Hand nehmen.**
+10. **Handbuch:** Bitte PDF im Repository ablegen (Pfad nennen). Davon hängen die Registerangaben in Abschnitt 5 und die Testfälle S1 bis S11 ab.

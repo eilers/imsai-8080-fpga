@@ -3,7 +3,7 @@ serial-v1,0,TXD1,5,out,H,K2,J4-4,B35_L23_P,"Sender Kanal 1: FPGA sendet, Ruhepeg
 serial-v1,1,RXD1,7,in,H,H2,J4-8,B35_L15_P,"Empfänger Kanal 1, Ruhepegel High"
 serial-v1,2,RTS1_N,9,out,L,K1,J4-3,B35_L23_N,aktiv Low: FPGA kann empfangen (Hardware-Flusskontrolle zum Host)
 serial-v1,3,CTS1_N,11,in,L,F4,J4-10,B35_L13_P,"aktiv Low: Host erlaubt Senden (in v1 optional, Firmware darf ignorieren)"
-serial-v1,4,AUX_RSV,13,z,-,E3,J4-12,B35_L12_P,"reserviert (taktfähiger Pin MRCC): Hochohmig, nicht verbinden"
+serial-v1,4,AUX_RSV,13,z,-,E3,J4-12,B35_L12_P,"reserviert (taktfähiger Pin MRCC): Hochohmig, nicht verbinden; Name für später: DCD1_N (Carrier Detect, Eingang, aktiv Low) für SIO-2-Port 08h, siehe pin-profile.md Abschnitt 7"
 serial-v1,5,DSR1_N,15,in,L,G2,J4-7,B35_L15_N,aktiv Low: Host-Terminal bereit (DTR des PCs)
 serial-v1,6,ADP_OE_N,17,out,L,F3,J4-9,B35_L13_N,aktiv Low: Adapter-Puffer freigeben (Kern-Signal)
 serial-v1,7,ADP_INT_N,19,in,L,D3,J4-11,B35_L12_N,"aktiv Low, Open-Drain vom Adapter: Attention/Interrupt"
