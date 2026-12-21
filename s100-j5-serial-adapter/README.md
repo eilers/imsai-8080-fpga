@@ -24,7 +24,7 @@ Abkürzungen (Erstnennung): **J5** = Bezeichnung des 2x20-Pfostenverbinders (Wan
 
 - Ziel: IMSAI von einem modernen PC-Terminal benutzen und Programme wie von einem Lochstreifenleser laden. Phase 1 nur Simulation (auf Hardware noch keine CPU: Master ist eine Demo; später MPU-A oder eigener 8080-Kern).
 - Registermodell: **IMSAI SIO-2-kompatibel** (8251-artig, Daten- und Statusport), **nicht** das Original-MIO-Modell. Umfang: ein serieller Port plus Steuer-/Statusport, keine Parallelports, kein vollständiger MIO.
-- PC-Anschluss: DB9-Buchse `J4` mit RS-232-Pegeln über den bestückten MAX3232 `U4`. Die TTL-Empfangspfade `R40`, `R44` und `R45` bleiben unbestückt, damit ein Modul an `J2` den RS-232-Pfad nicht überlagert.
+- PC-Anschluss: DB9-Buchse `J4` mit RS-232-Pegeln über den bestückten MAX3232 `U4`. Die TTL-Empfangspfade `R40`, `R44` und `R45` bleiben unbestückt, damit ein Modul an `J2` den RS-232-Pfad nicht überlagert. Begründung: Architekturentscheidung [0002](../design/0002-use-the-db9-rs232-port.md).
 - Ein Kanal in Benutzung (Host-Skript sendet Intel-Hex). Pins für Kanal 2 reservieren.
 - Boot-Lader: Boot-ROM-Personality mit Hex-Lader, aktiv über `PHANTOM*` (FPGA-Seite nicht Teil dieser Spezifikation).
 - Handbuch (621 Seiten) liegt noch nicht im Repository. Alles zum SIO-2/8251-Registerverhalten ist deshalb **unverifiziert, aus dem Gedächtnis** (Abschnitt 5).
@@ -254,7 +254,7 @@ Maßgeblich ist ab jetzt der Schaltplan; die Bezeichner in `bom-candidates.md` (
 ## 7. Offene Fragen an den Auftraggeber (nur echte Entscheidungen)
 
 1. **USB-Modul:** (a) 6-Pin-FTDI-Pinout-Modul mit FT232RL oder FT231X, (b) 6-Pin-Modul mit CP2102N, (c) CH340-Modul, (d) nur TTL-Stiftleiste, kein Modul vorgesehen. **Empfehlung: (a) oder (b), beide kaufen und testen** (Steckmodul macht den Typ austauschbar). CH340 nur mit Pegelmessung. Auswirkung: Pinbelegung J2, Schutzstufe.
-2. **RS-232-Stufe (MAX3232, DB9):** entschieden und umgesetzt: bestückt, DCE (gekreuzt wie das Computerende der SIO-2, gerades Kabel zum PC). TTL-Empfang über `R40`/`R44`/`R45` bleibt unbestückt.
+2. **RS-232-Stufe (MAX3232, DB9):** entschieden und umgesetzt: bestückt, DCE (gekreuzt wie das Computerende der SIO-2, gerades Kabel zum PC). TTL-Empfang über `R40`/`R44`/`R45` bleibt unbestückt. Siehe Architekturentscheidung [0002](../design/0002-use-the-db9-rs232-port.md).
 3. **Schutzstufe:** (a) nur Widerstände und ESD, (b) zusätzlich zwei 74LVC245-Puffer. **Empfehlung (b)**, weil die Client-Karte keinen eigenen Schutz hat. Vorher Datenblatt (Ioff, 5-V-Eingänge, DIP-Lieferbarkeit) prüfen.
 4. **Adaptergröße/Befestigung:** (a) 90 x 60 mm mit DB9-Platz, (b) 80 x 50 mm ohne DB9, (c) kleinere Karte ohne Kanal-2-Stecker. **Empfehlung (a)**, wenn Frage 2 (a) oder (b); sonst (b).
 5. **Client-Karte J5 jetzt ändern?** (a) Serienwiderstände 220 Ohm (C1), rechtwinkliger Stecker am Rand (C2) und PTC an Pin 1 und 3 (C3), (b) nur Serienwiderstände, (c) nichts ändern und alles am Adapter kompensieren. **Empfehlung (a)** vor der Bestellung von Rev 2. Mit dem Bearbeiter der Client-Karte abstimmen.
