@@ -232,8 +232,15 @@ Only errors, risks, and unchecked points:
   Vivado pad-to-pad timing of `f_pdbin` and `f_phlda` to the translator
   enables, and the oscilloscope measurement of the handover gap on the
   installed master.
-- **Levels of the expansion:** The daughter cards must convert the levels. There is
-  still no decision on how the supply (`+5 V`) can be loaded.
+- **Levels of the expansion:** The daughter cards convert the levels. Connector
+  `J5` (IDC, Insulation Displacement Connector) already carries `+5 V` on pin 1
+  through fuse `F2` (Bourns `MF-NSMF025/24X`, hold 0.25 A, trip 0.5 A) and
+  `+3.3 V` on pin 3 through fuse `F3`. The serial adapter leaves pin 1
+  unconnected, because that board runs from `+3.3 V`. Later daughter cards
+  that need 5 V can take it from pin 1. Open: the current budget. The 7805
+  also feeds the LM1117 that supplies the TE0725 module, and the module
+  current is not measured. After the card is built, measure that current and
+  the 7805 temperature with a known `J5` load, then set a limit for each rail.
 - **Manual statements:** The port addresses of the MIO, PIC-8, and RAM 4A-4 are in the
   manual in part supported only by text recognition (see
   `imsai-personalities.md`).
