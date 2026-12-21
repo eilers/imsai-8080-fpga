@@ -40,6 +40,10 @@ See folder `./s100-bus-master`
 
 The first FPGA implementation can be found in the folder `./s100-bus-master-fpga`. This code only contains some test code for debugging the S100 bus.
 
+## Architecture decisions
+
+Numbered decision records live in [`design/`](design/README.md).
+
 ## References
 
 * https://www.s100computers.com/index.html
