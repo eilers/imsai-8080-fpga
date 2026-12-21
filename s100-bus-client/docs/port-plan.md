@@ -225,7 +225,13 @@ Only errors, risks, and unchecked points:
   will be handled later.
 - **Direction change:** The shared data lines require FPGA logic
   that interlocks direction and enable. An error there leads to shorts
-  between outputs. The logic has not yet been written.
+  between outputs. The logic is in `s100_client_bus_control.vhdl`
+  (profiles, break-before-make, and the combinational `DI` enable from
+  `pDBIN`). `./simulate_bus_control.sh` passed on 21 December 2026 for
+  `pHLDA` 0, 200, and 400 ns after the `PHI` edge. Remaining checks:
+  Vivado pad-to-pad timing of `f_pdbin` and `f_phlda` to the translator
+  enables, and the oscilloscope measurement of the handover gap on the
+  installed master.
 - **Levels of the expansion:** The daughter cards must convert the levels. There is
   still no decision on how the supply (`+5 V`) can be loaded.
 - **Manual statements:** The port addresses of the MIO, PIC-8, and RAM 4A-4 are in the
@@ -469,11 +475,13 @@ sWO*, sOUT, and sINP low, M1 = 0), `s100_client_bus_interface.vhdl` (pin level),
 for MWRT, of a memory card, and of the level shifters), `simulate_bus_control.sh`.
 The test runs with pHLDA 0, 200, and 400 ns after the PHI edge and with resets at
 65 instants in XS I and XS II. 16 mutants (deliberately inserted faults) are
-all detected.
+all detected. Re-run on 21 December 2026: all three grant delays printed
+"Test passed".
 
 Not demonstrated (simulation only, with estimated times):
 - Real delays in the FPGA (pad delay, Vivado state encoding,
-  `set_max_delay` in the XDC are planning values).
+  `set_max_delay` in the XDC are planning values until the Vivado run
+  on the Bazzite machine reports them).
 - The gap from D on the installed master (oscilloscope).
 - Propagation delays of 74LS00 and 74LS367 in the CP-A (estimated only, 40 ns).
 - The gap assumption of the motherboard terminator.
