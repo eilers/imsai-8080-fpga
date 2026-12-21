@@ -373,6 +373,37 @@ begin
     assert dbas_checks >= 25 report "too few pDBIN hold checks (tDBAS)" severity failure;
     assert pwr_width_checks >= 17 report "too few pWR* width checks" severity failure;
 
+    -- HOLD* while XRDY holds the cycle in TW, as the CP-A STOP switch does.
+    -- The 8080 recognises HOLD in T2 or TW only when READY is active, and
+    -- IEEE 696-1983 section 2.3.3.6 enters the hold state after BS3. pHLDA
+    -- must stay low until XRDY returns and that cycle has finished.
+    kind <= CYC_MEM_READ; m1 <= '1'; stack <= '0';
+    req <= '1';
+    wait until rising_edge(bus_out.psync) for 3 us;
+    assert bus_out.psync = '1' report "STOP hold: no pSYNC" severity failure;
+    wait until falling_edge(bus_out.psync) for 1 us;
+    xrdy_in <= '0';
+    wait until bus_out.pwait = '1' for 1 us;
+    assert bus_out.pwait = '1' report "STOP hold: no PWAIT while XRDY is low" severity failure;
+    hold_n <= '0';
+    wait for 5 us;
+    assert bus_out.phlda = '0'
+      report "STOP hold: pHLDA rose while XRDY held the cycle in TW" severity failure;
+    assert bus_out.pwait = '1' and bus_out.bus_enable = '1'
+      report "STOP hold: master left the wait state or released the bus" severity failure;
+    xrdy_in <= '1';
+    wait until bus_out.phlda = '1' for 3 us;
+    assert bus_out.phlda = '1'
+      report "STOP hold: no pHLDA after XRDY returned and the cycle ended" severity failure;
+    assert bus_out.pdbin = '0' and bus_out.pwr_n = '1'
+      report "STOP hold: pHLDA rose before the read strobe ended" severity failure;
+    hold_n <= '1';
+    wait until bus_out.phlda = '0' for 1 us;
+    assert bus_out.phlda = '0' report "STOP hold: pHLDA stuck after HOLD* release" severity failure;
+    req <= '0';
+    wait for 2 us;
+    report "HOLD* during XRDY wait: pHLDA only after the cycle ok";
+
     report "ALL OK";
     done <= true;
     wait;

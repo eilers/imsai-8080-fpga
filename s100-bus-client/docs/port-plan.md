@@ -328,47 +328,21 @@ With the slow edge (8 mA) it would be 9.06 ns. The datasheet is version 1.22
 
 ### 8.3 Findings
 
-1. **Error in the controller (`s100_client_bus_control.vhdl`, commit `8cd2bd4`).**
-   The controller switches ADSB*, SDSB*, DODSB*, and CDSB* at the same time. The standard
-   requires first ADSB*, SDSB*, and DODSB* with the control lines at the levels
-   from XS I, then after at least 0.5 tcy CDSB*. The edges of CDSB* are
-   also tied to φ (0 to 0.3 tcy after φ rising). The return runs in
-   the order of the 1983 standard. The controller drives no control lines
-   and has no clock input for φ. Status: open, correction in the bus interface.
+Status as of 21 December 2026. The hardware checks that are still open are steps in [commissioning.md](commissioning.md).
 
-2. **Slave read via the state machine is too slow.** Chain until driving
-   DI: 6.3 ns (74LVC245A) + 30 ns (synchronizer and state change) + 20 ns
-   (two dead-time clocks) + 8.09 ns (clock to pin, `LVCMOS33` fast) + 11 ns
-   (74ACT245) = **75.4 ns** against 70 ns (1983 standard). The limit is exceeded by 5.4 ns.
-   The draft value of 75 ns is also narrowly missed.
-   Disable: 6.3 + 30 + 8.09 + 11 = 55.4 ns, which fits (margin 14.6 ns).
-   Consequence: The DI enable is controlled directly from pDBIN. The state
-   “read prepared” is set from the address, which is stable 70 ns before pSTVAL*.
-   Chain then: 6.3 + pin-to-pin path in the FPGA + 11 ns. The output buffer alone
-   needs 2.93 ns. Input buffer and routing are not supported from the datasheet
-   and are estimated at 3 to 5 ns. This yields about 23 to 25 ns.
+1. **Disable order.** Closed. `s100_client_bus_control.vhdl` asserts ADSB*, SDSB*, and DODSB* first, waits 250 ns, then asserts CDSB* on the rising edge of PHI. The give-back follows the 1983 order. Finding 7 recorded the same correction; this item had been left at the older text.
 
-3. **Interval pHLDA to DSB.** The shortest chain in the controller is about 20 ns.
-   This meets the 1983 standard (at least 0), but not the draft and the book
-   (30 ns). Interpretation according to the stricter value: set DSB only when pHLDA at the
-   FPGA pin has been stable for at least 40 ns (wait state).
+2. **Slave read via the state machine is too slow.** Closed in the FPGA. `ls_di_tx_oe_n` follows the raw `pDBIN` pin. Vivado 2022.2, build with DMA, 21 December 2026: pad to pad `f_pdbin` to `ls_di_tx_oe_n` is 9.633 ns against the 12 ns constraint. The chain 6.3 ns + 9.633 ns + 11 ns is about 27 ns, against 70 ns.
 
-4. **Hold time.** After the end of the strobe (pWR* or pDBIN), address,
-   status, and data must remain valid for another 0.2 tcy = 100 ns before CDSB* rises. The
-   controller so far ends the cycle based on a request level and not
-   based on the strobe end. This must be coupled.
+3. **Interval pHLDA to DSB.** Closed in the controller. `C_HLDA_WAIT` is 4 clocks, 40 ns, after the synchronized pHLDA.
 
-5. **Vivado encoding.** Vivado is not installed on this machine. The attribute
-   `fsm_encoding` must be checked in the synthesis report.
+4. **Hold time.** Closed. The cycle generator keeps address, status, and data for 100 ns after T3 (`C_HOLD`). `pWR*` rises 30 ns before the end of T3, so the hold after `pWR*` is about 130 ns. The controller then keeps the drivers for another 100 ns (`C_STROBE_HOLD`), including on reset.
 
-6. **Output buffer of the FPGA.** `LVCMOS33` with `SLEW FAST` and
-   `DRIVE 12` is chosen for all outputs that drive the 74ACT245 or the 74LVC245A
-   (time 2.93 ns instead of 3.90 ns when slow). This is not yet entered in the XDC file.
-   Fast edges increase crosstalk on the module. This is to be checked at
-   the level shifters from 3.3 V.
+5. **Vivado encoding.** Still open. The timing runs report slack and the pad paths. They do not record `fsm_encoding`.
 
-7. **The controller does not meet the rules from section 8.4.** Fixed with
-   `s100_client_bus_control.vhdl` (as of 10 December 2026), see 8.5.
+6. **Output buffer of the FPGA.** Partly closed. `SLEW FAST` and `DRIVE 12` are set on `f_psync_o`, `f_pdbin_o`, `f_pwr_n_o`, `ls_di_tx_oe_n`, and `ls_ctl_tx_oe_n`. The other translator enables and the address and data pads still use the Vivado default. Crosstalk at the translators is a hardware check.
+
+7. **The controller does not meet the rules from section 8.4.** Closed with `s100_client_bus_control.vhdl`, see 8.5.
 
 ### 8.4 Compatibility with the front panel CP-A Rev 4 and the own bus master
 
@@ -383,21 +357,24 @@ I read “TP-A Rev 4” as the IMSAI front panel CP-A Rev 4 (control panel; in t
    are no nets for this. It sees only levels on pSYNC, pDBIN, pWR*, sOUT, sINP, DO5,
    PHI2, POC*, and addresses A8 to A15.
 2. **The CP-A generates MWRT (Memory Write) itself.** From the
-   netlist: gate U25 (74LS00) forms `WR_OR_DEP = pWR* active OR DEPOSIT` and
-   `MWRT = WR_OR_DEP AND NOT sOUT`. Driver U24 (74LS367) has its enable
-   permanently at ground. Consequences:
+   netlist: gate U25 (7400) forms `WR_OR_DEP = pWR* active OR DEPOSIT` and
+   `MWRT = WR_OR_DEP AND NOT sOUT`. Driver U24 (8T97) has its enable
+   permanently at ground. The chain has four stages. Consequences:
    - Every low pulse on pWR*, including a glitch during a bus change, writes to
      memory as long as sOUT is low.
-   - MWRT ends only after the propagation delay of three devices (two NAND stages and the
-     driver) after the end of pWR*. The hold time of address and data after pWR*
-     must cover this delay plus the hold time of the memory card. The
-     propagation delays of the 74LS devices are not yet supported from the datasheet.
+   - MWRT ends after the propagation delay of those four stages. With U25 = 7400
+     the datasheet maximum at 25 °C is 65 ns (`sim/docs/timing-sources.md`,
+     section 5.2). The hold time of address and data after pWR* must cover this
+     delay plus the hold time of the memory card.
 3. The STOP switch waits for pSYNC high and DO5 high (instruction-fetch cycle) and then
    pulls XRDY low. DO5 is bit M1 in the 8080 status word.
-4. The bus master (`s100_master.vhdl`, lines 257 to 274, 371, and 397):
-   - It accepts HOLD*, as the code reads, only in state `ST_IDLE`, that is between two
-     cycles, and sets pHLDA on the rising edge of PHI. If the CP-A holds it via XRDY in
-     a wait state, HOLD* is not served until RUN is pressed.
+4. The bus master (`s100_master.vhdl`):
+   - It accepts HOLD* in `ST_IDLE` and at the rising PHI edge that ends T3, and sets
+     pHLDA on that edge. It does not accept HOLD* in T1, T2, or a wait state.
+     If the CP-A holds it via XRDY in a wait state, HOLD* is not served until RUN
+     is pressed and that cycle has finished. That matches the 8080, which recognises
+     HOLD in T2 or TW only when READY is active, and IEEE 696-1983 section 2.3.3.6,
+     which enters the hold state after BS3. The master testbench checks this.
    - With pHLDA at the same time it switches **all** drivers off: address, status, and strobes
      (`bus_enable`) and data output (`do_enable`). It also switches them off when
      ADSB*, SDSB*, or CDSB* (all three for `bus_enable`) or DODSB*
@@ -411,23 +388,30 @@ I read “TP-A Rev 4” as the IMSAI front panel CP-A Rev 4 (control panel; in t
    uses differently”): pin 25 is Φ1, not pSTVAL*. MWRT (pin 68) comes from the CP-A. The
    pins 20, 21, 53, 70, and 71 are driven by the CP-A.
 
-**Interpretation derived from this (to be confirmed)**
+**Rules for this card**
 
-A. **Never drive:** pHLDA (input, remains so), pin 25, MWRT (pin 68), pins 20, 21,
-   53, 70, 71. `F_MWRT` is therefore a pure input in section 3
-   (previously “input and output”) (output only with a jumper, as on the master `JP1`).
+A. **The client does not drive MWRT, including during DMA.** On this IMSAI the
+   CP-A is the one generator of MWRT. IEEE 696-1983 section 2.2.9.5 requires that
+   MWRT is generated at only one point, from the bus signals pWR* and sOUT.
+   During DMA the client drives pWR* and holds sOUT low; the CP-A still forms
+   MWRT from those bus levels. A second driver on pin 68 would fight U24.
+   The client schematic matches this: `U11` is a 74LVC245A strapped to receive,
+   `f_mwrt` is an input, and there is no transmit path to pin 68. Also never
+   driven: pHLDA, pin 25, and pins 20, 21, 53, 70, 71.
 
 B. **Write in DMA:** The card drives pWR* and holds sOUT low. The
-   memory-write pulse is formed by the CP-A. The hold time after pWR* (100 ns, row
-   `tDH` in 8.1) applies as a minimum. It is to be increased if the sum of the
-   delays in the CP-A is larger. This still has to be recalculated.
+   memory-write pulse is formed by the CP-A. Assume `U25` = 7400. The hold-critical
+   delay from `pWR*` rising to MWRT falling is at most 65 ns at 25 °C. The client
+   hold of about 130 ns after `pWR*` covers that delay. The 100 ns IEEE minimum
+   remains the lower bound.
 
 C. **Status word:** In the DMA cycle the card places the same 8080 status word
    on DO0 to DO7 during pSYNC as the master (table in MANUAL.md). Bit DO5 (M1) remains
    0. Otherwise the STOP switch of the CP-A holds the DMA cycle. The status lines
    sM1 (pin 44), sHLTA (pin 48), sINTA (pin 96), and sSTACK (pin 98) are driven low by the card in
    DMA (section 5). Without a driver, the motherboard terminator pulls them during the
-   handover to about 2.7 V, which is “true”.
+   handover to about 2.7 V, which is “true”. The lamp and analyser check is
+   commissioning step 5. It has not been run on hardware.
 
 D. **XS I (takeover):** With this master there is no overlap of the control lines:
    it switches them off with pHLDA at the same time as address and status. The card
@@ -437,11 +421,12 @@ D. **XS I (takeover):** With this master there is no overlap of the control line
    pHLDA change, our drivers are active about 40 ns later: 16 ns pHLDA to the bus,
    6.3 ns 74LVC245A, about 5 ns FPGA, 11 ns 74ACT245). The simulation shows 22 ns.
    Whether the terminator (270 Ω to 2.7 V) raises pSYNC or pDBIN above the
-   switching threshold in this time depends on the line capacitance. This is to be measured with the oscilloscope.
+   switching threshold in this time depends on the line capacitance. The
+   oscilloscope measurement is commissioning step 6. It has not been run.
    The gap affects only pSYNC and pDBIN. pWR* stays high in the gap and
    does not trigger MWRT.
 
-E. **XS I and XS II, order (implemented this way in VHDL):**
+E. **XS I and XS II, order (confirmed, implemented this way in VHDL):**
    XS I: HOLD* low. After pHLDA (two flip-flops) 40 ns later ADSB*, SDSB*, and DODSB*
    low (`F_DSB*`). After 250 ns overlap wait for the next rising PHI edge,
    then CDSB* low (`F_CDSB*`) and enable the address, status, and DO drivers.
@@ -461,17 +446,22 @@ E. **XS I and XS II, order (implemented this way in VHDL):**
    This sequence meets the 1983 standard, the wiki, and the master. It avoids both
    sides driving address or status.
 
-F. **HOLD* without a reply:** If HOLD* was asserted, the card holds it until the master
-   replies (because of pSYNC and pDBIN: releasing HOLD* after a late
-   reply would leave both lines floating; the reset series in the simulation
-   found this). Only after `C_TIMEOUT` (100 µs) does the card abort (`O_ABORT`). In
-   the STOP state of the CP-A the wait can be longer. The personality
-   (RAM, PIC-8, MIO) must see “waiting for grant”.
+F. **HOLD* without a reply:** The correct IMSAI behaviour is that the processor
+   finishes the current cycle and only then grants the bus. While STOP holds XRDY
+   low, the cycle stays in a wait state and pHLDA stays low. The client keeps
+   HOLD* asserted for as long as its DMA request stays asserted; the 100 µs limit
+   `C_TIMEOUT` starts only after that request is withdrawn. Releasing HOLD* before
+   a late grant would leave pSYNC and pDBIN floating. The master is not changed
+   for this case. One 8080 case is still unimplemented: the 8080 also recognises
+   HOLD in the HALT state, and `s100_master.vhdl` ignores HOLD* in `ST_HALT`.
+   The present demo never executes HLT.
 
-G. **Reset in the cycle:** A reset during the write pulse switches the drivers off only
-   after the strobe end and the hold time (`O_X2_HOLD`). Otherwise a pulse
-   with the wrong address or wrong data would enter memory (the CP-A forms MWRT from
-   every pWR*).
+G. **Reset in the cycle:** This is a required behaviour, and the finding is that
+   an early switch-off would write memory. A reset during the write pulse switches
+   the drivers off only after the strobe end and the hold time (`O_X2_HOLD`).
+   Otherwise address or data could change while `pWR*` is still low, and the CP-A
+   would form MWRT from that pulse. The controller and the bus-control test follow
+   this rule.
 
 ### 8.5 Implementation status and evidence
 
@@ -485,13 +475,14 @@ The test runs with pHLDA 0, 200, and 400 ns after the PHI edge and with resets a
 all detected. Re-run on 21 December 2026: all three grant delays printed
 "Test passed".
 
-Not demonstrated (simulation only, with estimated times):
-- Real delays in the FPGA (pad delay, Vivado state encoding,
-  `set_max_delay` in the XDC are planning values until the Vivado run
-  on the Bazzite machine reports them).
-- The gap from D on the installed master (oscilloscope).
-- Propagation delays of 74LS00 and 74LS367 in the CP-A (estimated only, 40 ns).
-- The gap assumption of the motherboard terminator.
+Not demonstrated on hardware:
+- The gap from D on the installed master (commissioning step 6).
+- Status lamps and status pins during DMA (commissioning step 5).
+- `fsm_encoding` in the Vivado synthesis report.
+
+The Vivado run of 21 December 2026 measured the pad paths named in finding 2.
+The CP-A delay used for the hold time is the 7400 maximum of 65 ns from
+`sim/docs/timing-sources.md`, not a measurement on the fitted panel.
 
 Abbreviations: A/S/DO = address, status, and data output (Data Out); DMA = Direct Memory
 Access (memory access without the processor); NAND = AND gate with inverted output;
@@ -502,12 +493,12 @@ Vivado; STOP, RUN = switches on the CP-A; XRDY = wait signal of the front panel 
 
 1. Done: There is still no memory card. The status word on DO is needed for the CP-A
    (M1 = 0) and remains (C).
-2. Lamps and other cards on the bus that evaluate sM1, sHLTA, or sSTACK. The card
-   drives these lines low in DMA (section 5).
-3. Oscilloscope measurement of the gap from D on the installed master.
-4. Propagation delays of 74LS00 and 74LS367 from the datasheets for B (hold time 100 ns
-   strobe end, see E.1).
-5. The expansion connector now has only 16 instead of 21 pins (section 4).
+2. Hardware, not yet run: commissioning steps 5 and 6 (status lines during DMA,
+   and the oscilloscope measurement of the take-over gap).
+3. Done for the plan: hold time uses `U25` = 7400, maximum 65 ns. Confirm the
+   marking on the fitted CP-A during commissioning.
+4. The expansion connector now has only 16 instead of 21 pins (section 4).
+5. Master: HOLD* during HALT is not accepted. See 8.4 F.
 
 ## 9. Pin assignment after the pin swap (current)
 
