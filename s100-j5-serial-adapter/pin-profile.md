@@ -25,7 +25,7 @@ A **J5 profile** is a contract between FPGA bitstream and adapter board: it spec
 | `SDA` | EXP9 | 23 | I2C data, ID-EEPROM |
 | `ADP_OE_N` | EXP6 | 17 | enable of the adapter buffers, active low (adapter pulls to "disabled" via pull-up) |
 
-All remaining 13 lines are profile-dependent. Rule for the FPGA: **all `EXPn` stay inputs (high-impedance) until the ID has been read and the profile is known.** Only then does the FPGA set the profile-correct directions and pull `ADP_OE_N` low. This protects against mis-plugging (for example a parallel adapter with outputs on pins where the serial profile drives outputs).
+All remaining 13 lines are profile-dependent. The intended rule is: **all `EXPn` stay inputs (high-impedance) until the ID has been read and the profile is known.** Only then does the FPGA set the profile-correct directions and pull `ADP_OE_N` low. Phase 1 does not read the ID-EEPROM. The serial bitstream enables the buffers with `ADP_FORCE_ENABLE=true`.
 
 ## 3. Profile "serial v1" (profile number 0x01)
 
@@ -38,7 +38,7 @@ View: **FPGA**. Direction "out" = FPGA drives, "in" = FPGA reads. Levels: 3.3 V 
 | `RTS1_N` | 9 | EXP2 | out | low | K1 | J4-3 | channel 1: FPGA can receive (to host CTS) |
 | `CTS1_N` | 11 | EXP3 | in | low | F4 | J4-10 | channel 1: host allows transmit (v1: firmware may ignore) |
 | `AUX_RSV` | 13 | EXP4 | z (reserved) | - | E3 | J4-12 | reserve, clock-capable pin (MRCC), v1 not connected; reserved as name for later **`DCD1_N`** (Data Carrier Detect, input, active low), see section 7 |
-| `DSR1_N` | 15 | EXP5 | in | low | G2 | J4-7 | channel 1: host terminal ready (DTR from the PC) |
+| `DSR1_N` | 15 | EXP5 | in | low | G2 | J4-7 | channel 1: DSR status input. The fitted DB9 does not wire DTR. `R44` is DNP, and pull-up `R35` holds the line high, so the 8251 DSR bit reads not-ready |
 | `ADP_OE_N` | 17 | EXP6 | out | low | F3 | J4-9 | core: enable buffers |
 | `ADP_INT_N` | 19 | EXP7 | in (open drain on the adapter) | low | D3 | J4-11 | attention/interrupt from the adapter, unused in v1 |
 | `SCL` | 21 | EXP8 | out (emulate open drain) | - | J3 | J4-13 | core: I2C clock |
@@ -58,19 +58,19 @@ VHDL adoption (later, not part of this assignment): `exp(0)` = `TXD1` and so on 
 ### 3.1 Rationale of the assignment
 
 - **Order:** channel-1 signals first (pin 5..15). Core signals stand in the middle (pin 17..23). LEDs and channel 2 at the back. Between all signal conductors there is a ground conductor in the ribbon cable (even pins); that is the standard wiring of a ribbon cable.
-- **Modem lines:** `RTS1_N`/`CTS1_N` are justified: an 8080 at 2 MHz can keep up at 115200 baud only with a buffer and pauses (README, section "Risks"), `RTS1_N` reports "buffer full" to the host. `DSR1_N` receives the DTR signal of the PC: with that the host script can report "terminal ready" to the FPGA (a DSR bit is present in the 8251 status register, **unverified, from memory**). `DTR`/`RI` as dedicated lines are **not** justified. `DCD` (Data Carrier Detect, carrier detected) has no channel-1 use in v1, but gets the free place EXP4 as a reservation for a later SIO-2 control port 08h (section 7).
+- **Modem lines:** `RTS1_N`/`CTS1_N` are justified: an 8080 at 2 MHz can keep up at 115200 baud only with a buffer and pauses (README, section "Risks"), `RTS1_N` reports "buffer full" to the host. The fitted DB9 wires RTS and CTS. It does not wire DTR, DSR, DCD, or RI, because the MAX3232 has only two drivers and two receivers. `DSR1_N` therefore stays high through `R35`. The DSR bit is bit 7 of the 8251 status register (Intel 8251A datasheet). `DCD` has no channel-1 use in v1, but EXP4 stays reserved for a later SIO-2 control port 08h (section 7).
 - **Two LEDs:** driven by the FPGA (330 ohm, about 4.2 mA for a red and 0.9 mA for a green LED, see adapter README), independent of buffers.
 - **Clock-capable pins:** EXP3 and EXP4 are MRCC. EXP3 carries `CTS1_N` in v1. EXP4 stays unused in v1 (`AUX_RSV`) and is reserved for `DCD1_N` (section 7); thus **no** pin is left free as reserve for an external clock. A baud-rate clock from 100 MHz needs no external clock.
 - **Reserve:** v1 uses all 16 lines (15 assigned, 1 reserve). EXP4 is the only free line and is reserved for `DCD1_N`. A further signal (for example a second channel DSR) is not available without a profile change.
 
 ### 3.2 Levels, series resistors, pull-ups
 
-Applies to **all** lines: bank 35 is set to 3.3 V according to the repository (bridge on the TE0725 module, according to `port-plan.md`; **module schematic not in the repository, not checked**). The client card has on the `EXPn` **no** series resistors, no ESD protection, and no pull-ups (confirmed from the netlist export: J5 hangs only on `EXPn`, `0V`, `+3.3V`, `+5V`).
+Applies to **all** lines: bank 35 is set to 3.3 V according to the repository (bridge on the TE0725 module, according to `port-plan.md`; **module schematic not in the repository, not checked**). On this branch the client card has 220 ohm series resistors `R21` to `R36` and ESD diodes `D9` to `D24` on the `EXPn` lines, and PTC fuses `F2` and `F3` on the J5 supply pins. The connector footprint is `IDC-Header_2x20_P2.54mm_Horizontal`. Pull-ups on the FPGA `exp` pins are still an XDC proposal.
 
 | Signal | Measure on the adapter | FPGA (XDC proposal, belongs to the XDC editor) |
 |---|---|---|
 | `TXD1`, `RTS1_N`, `TXD2`, `RTS2_N` | 220 ohm in series directly at the buffer input (U2). No pull-up needed (buffer is disabled while `ADP_OE_N` is high) | `LVCMOS33`, proposal `SLEW SLOW`, `DRIVE 4` (unverified, Vivado default is 12 mA fast) |
-| `RXD1`, `CTS1_N`, `DSR1_N`, `RXD2`, `CTS2_N` | 220 ohm at the buffer output (U3) and 10 kohm pull-up to `+3.3V` (defined state with the buffer disabled: mark/inactive) | `PULLUP true` (for operation without adapter) |
+| `RXD1`, `CTS1_N`, `DSR1_N`, `RXD2`, `CTS2_N` | 220 ohm at the buffer output (`U2`) and 10 kohm pull-up to `+3.3V` (defined state with the buffer disabled: mark/inactive) | `PULLUP true` (for operation without adapter) |
 | `ADP_OE_N` | 10 kohm pull-up to `+3.3V` on the adapter (disabled while the FPGA is not configured or does not recognise a valid adapter), 220 ohm series resistor to the buffer pin `OE` | normal output |
 | `ADP_INT_N` | 10 kohm pull-up to `+3.3V` on the adapter, open-drain source | `PULLUP true` |
 | `SCL`, `SDA` | 4.7 kohm pull-up to `+3.3V` on the adapter, 100 ohm in series at the EEPROM | output only 0/Z (open-drain emulation), `PULLUP true` for operation without adapter |
@@ -108,17 +108,17 @@ Proposal (format not yet adopted): 24xx02 (256 bytes), address 7 bit 0x50 (A0, A
 | 0x05 | 1 | Profile number (0x01 = serial v1; 0x02 parallel, 0x03 PIC-8, 0x04 MIO-like are only placeholders, not yet defined) |
 | 0x06 | 1 | Profile revision (v1 = 1) |
 | 0x07 | 1 | Hardware revision of the adapter |
-| 0x08 | 2 | Features (bit 0 channel 1, bit 1 channel 2 fitted, bit 2 RS-232 fitted, bit 3 buffer stage present, bit 4 `DSR1_N` wired) |
+| 0x08 | 2 | Features (bit 0 channel 1, bit 1 channel 2 fitted, bit 2 RS-232 fitted, bit 3 buffer stage present, bit 4 `DSR1_N` wired to the host). For the fitted DB9 population bits 0, 2, and 3 are set, value `0x000D`. Channel 2 and host DSR are not present. The byte order of this 2-byte field is not specified here |
 | 0x0A | 2 | Reserved (0) |
 | 0x0C | 4 | Serial number |
 | 0x10 | 1 | Checksum CRC-8 (polynomial 0x07, start value 0) over bytes 0x00..0x0F |
 
-Without EEPROM evaluation in the FPGA the adapter still works if the firmware holds `ADP_OE_N` fixed at low (bitstream option). ID evaluation is a firmware task for later. Open: pull-up effect of the FPGA before configuration (state of the pins until the end of configuration is unknown according to report R10, `PUDC_B` of the module unchecked). For that, `ADP_OE_N` is held at "disabled" by a pull-up on the adapter.
+The FPGA does not read the ID-EEPROM in phase 1. The adapter works when the bitstream sets `ADP_FORCE_ENABLE=true`, which holds `ADP_OE_N` low after reset. Both `ENABLE_SIO2` and `ADP_FORCE_ENABLE` default to false. `R53` holds the EEPROM write-protected until `R53` is removed and `R52` is fitted. Pull-up effect of the FPGA before configuration is still open (`PUDC_B` of the module unchecked). `ADP_OE_N` is held disabled by a pull-up on the adapter.
 
-## 6. Not decided (mark: open points)
+## 6. Decisions already taken for the fitted DB9
 
-- Whether the FPGA-side behaviour of `DSR1_N` (DTR from the PC) may trigger a reset of the computer (Arduino trick). Recommendation: no in v1 (status bit only), see README, questions.
-- Whether `CTS1_N` is evaluated in the firmware. Recommendation: switchable by generic, default off.
+- `DSR1_N` is a status bit only. The fitted DB9 does not receive DTR from the PC, and DSR does not reset the computer.
+- `CTS1_N` evaluation is the generic `SIO_CTS_ENABLE`, default false. A missing CTS does not block transmit.
 
 ## 7. Port 08h (SIO-2 control port): prepared, not implemented
 
@@ -138,6 +138,6 @@ Notes on the rows:
 - **Interrupt:** the interrupt of port 08h would go onto the bus lines `VI0*..VI7*` (IMSAI path: jumper in socket D3 selects the line, p. 9-30, 9-31; channel output A = pin 12, B = pin 13 of the socket, p. 9-30). That is **not** `ADP_INT_N` (EXP7, direction adapter to FPGA, unused in v1) and needs no new J5 pin. The FPGA pads already exist (`f_vi_n`, XDC lines 94 to 102); the existing personality uses only one line of them via its generics for RxRDY/TxRDY. **Nothing** is missing on the client card. The manual says that the card works together with the PIC-8 (p. 9-1) and that all 8 priority lines appear at socket D3 (p. 9-31); who answers INTA is **not** stated in the checked manual text of these pages (assumption of the project: the PIC-8).
 - **CTS:** the manual reads CTS via the control port because the 8251 does not deliver the CTS state via a register (p. 9-22). The FPGA already has `CTS1_N` at pin EXP3; bit 3 of port 08h would need only a read path in the VHDL. The manual polarity of bit 3 is **not in the manual text** (the bit is named only "Clear To Send").
 - **Carrier Detect:** the manual names Carrier Detect at the connector (EIA 25-pin no. 8, name CF, ribbon pin 15, p. 9-23) and in the control port (p. 9-21, 9-22). Whether the SIO-2 reads the signal or outputs it itself is decided by jumper `BJ` (p. 9-22, 9-29, 9-31). An **output** (write bit 1/5) would need a path FPGA to host; with EXP4 and the input buffer `U2` only **reading** (input) is prepared. Active level of bits 2 and 6 and of the channel level at the connector: **not in the manual text**.
-- **How EXP4 becomes reachable later (not implemented):** `U2` has a free channel (A6 = pin 7 with B6 = pin 13, B input lies on 0V). A new adapter layout needs for that (a) `J1-13` via 220 ohm to `U2` pin 7, (b) `DCD1_H*` on `U2` pin 13 with 47 kohm pull-up to `+3V3_J5`, (c) a DCD source: an RS-232 device with more than two receivers or a second receiver device at DB9 pin 1 (not selected, not checked). The schematic and the board are **not** changed for that now (the DB9 is being switched in parallel from DTE to DCE; whether DCD at the DB9 is input or output depends on this role and is then to be decided).
+- **How EXP4 becomes reachable later (not implemented):** `U2` has a free channel (A6 = pin 7 with B6 = pin 13, B input lies on 0V). A new adapter layout needs for that (a) `J1-13` via 220 ohm to `U2` pin 7, (b) `DCD1_H*` on `U2` pin 13 with 47 kohm pull-up to `+3V3_J5`, (c) a DCD source: an RS-232 device with more than two receivers or a second receiver device at DB9 pin 1 (not selected, not checked). The schematic and the board are **not** changed for that now. `J4` is a female DB9 wired as DCE. Pin 1 (DCD) stays unconnected.
 - **FPGA side:** `exp(4)` stays high-impedance, a port is not renamed, the XDC stays unchanged (ball `E3`).
 - **See also:** README, section 3.7.

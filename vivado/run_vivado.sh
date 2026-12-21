@@ -13,14 +13,16 @@
 #                    launcher script of your own; the launcher must pass its
 #                    arguments on to vivado unchanged.
 #   VIVADO_GENERICS  optional, client only: space-separated NAME=VALUE overrides of
-#                    top-level generics, for example "ENABLE_SIO2=true". Without it the
-#                    client is built in its default configuration (ENABLE_RAM=true
+#                    top-level generics. A serial build for the DB9 adapter needs
+#                    "ENABLE_SIO2=true ADP_FORCE_ENABLE=true". Without VIVADO_GENERICS
+#                    the client is built in its default configuration (ENABLE_RAM=true
 #                    ENABLE_SIO2=false ENABLE_BOOTROM=false, set explicitly in
-#                    timing_reports.tcl). Boolean values are written true/false.
+#                    timing_reports.tcl; ADP_FORCE_ENABLE stays at the VHDL default false).
+#                    Boolean values are written true/false.
 #                    With VIVADO_GENERICS set the pad delay package is NOT written
 #                    (it must come from the default configuration); use a separate
 #                    --out directory so the default reports are not overwritten:
-#                      VIVADO_GENERICS="ENABLE_SIO2=true" vivado/run_vivado.sh \
+#                      VIVADO_GENERICS="ENABLE_SIO2=true ADP_FORCE_ENABLE=true" vivado/run_vivado.sh \
 #                        --which client --out vivado/out_sio2
 #
 # Usage:

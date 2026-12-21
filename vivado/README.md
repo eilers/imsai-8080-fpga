@@ -12,7 +12,7 @@ on hand-made synthetic reports (`test/`), not on real Vivado output.
 |---|---|---|
 | `timing_reports.tcl` | Batch Tcl (non-project mode) for one top: synthesis (with the top-level generics), implementation, `report_timing_summary`, `report_timing` for the pad paths, `report_clock_interaction`, `report_cdc`, `check_timing`, `report_drc`, `report_io`, `report_methodology`, optional timing-simulation VHDL and SDF | not executed (the argument handling was run with `tclsh` and stub commands, no Vivado) |
 | `run_vivado.sh` | Shell wrapper: sources `$VIVADO_SETTINGS`, runs the Tcl for master and client, then runs the parser; `VIVADO_GENERICS` selects client generics | not executed (run with a fake `vivado` command that only prints its arguments) |
-| `USER_RUN_CHECKLIST.md` | German checklist for the first real run on the owner's machine | not executed |
+| `USER_RUN_CHECKLIST.md` | Checklist for the first real run on the owner's machine | not executed |
 | `parse_timing_reports.py` | Reads the two `*_timing_paths.rpt` files and writes `sim/models/fpga_pad_delays_pkg.vhdl` | tested on synthetic samples only |
 | `test/` | Synthetic sample reports (invented numbers) and a unit test | passes |
 
@@ -29,9 +29,9 @@ vivado/run_vivado.sh --which client --timesim
 
 ### Client generics (default and SIO-2 configuration)
 
-The client top level has generics `ENABLE_RAM`, `ENABLE_SIO2`, `ENABLE_BOOTROM`.
-`timing_reports.tcl` always passes the default configuration to `synth_design`
-(`ENABLE_RAM=true ENABLE_SIO2=false ENABLE_BOOTROM=false`). Overrides go through
+The client top level has generics `ENABLE_RAM`, `ENABLE_SIO2`, `ENABLE_BOOTROM`, and `ADP_FORCE_ENABLE`.
+`timing_reports.tcl` always starts from the default configuration
+(`ENABLE_RAM=true ENABLE_SIO2=false ENABLE_BOOTROM=false`). `ADP_FORCE_ENABLE` keeps its VHDL default `false` unless `VIVADO_GENERICS` sets it. A serial build for the DB9 adapter needs both `ENABLE_SIO2=true` and `ADP_FORCE_ENABLE=true`. Without `ADP_FORCE_ENABLE`, the adapter buffers stay disabled and the DB9 transfers nothing. Overrides go through
 the environment variable `VIVADO_GENERICS` (space-separated `NAME=VALUE`, client
 only), which `run_vivado.sh` turns into `--generic NAME=VALUE` options:
 

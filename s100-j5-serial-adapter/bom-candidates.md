@@ -1,6 +1,6 @@
 # Serial adapter: part candidates and netlist table
 
-> **Status Rev. 1 (20.12.2026):** sections 2 and 3 are taken from the generated bill of materials and netlist of the schematic (`tools/gen_bom_doc.py`) and match the schematic. Section 1 (module comparison) is a market overview from memory, except where a datasheet is named. Deviations from the first specification: README, section 6.3.
+> **Status Rev. 1 (21.12.2026):** sections 2 and 3 are taken from the generated bill of materials and netlist of the schematic (`tools/gen_bom_doc.py`) and match the schematic. The fitted host connection is the DB9 `J4` with MAX3232 `U4`. `R40`, `R44`, and `R45` are DNP (do not populate). Section 1 is a historical comparison of TTL modules for `J2`. It is not the purchase list for the fitted board. Deviations from the first specification: README, section 6.3.
 
 Part of the specification, overview in [README.md](README.md), pin profile in [pin-profile.md](pin-profile.md).
 
@@ -8,9 +8,11 @@ Status: Rev. 1. **Section 1 contains properties from memory**, unless "checked" 
 
 Abbreviations: **USB** = Universal Serial Bus; **VBUS** = 5 V supply line of the USB cable; **TTL** = Transistor-Transistor Logic (here: 3.3 V levels for serial data, without RS-232 voltages); **RS-232** = serial standard with +/-3 to +/-15 V; **DB9** = 9-pin D-sub connector; **ESD** = Electrostatic Discharge; **THT** = Through-Hole Technology; **SMD** = Surface Mounted Device; **DNP** = Do Not Populate; **FTDI** = Future Technology Devices International (manufacturer of the FT232 chips, here also the name of the 6-pin cable connector); **VCP** = Virtual COM Port (driver); **VCCIO** = supply of the I/O levels of a chip; **PTC** = Positive Temperature Coefficient (resettable fuse); **NC** = not connected.
 
-## 1. USB-UART module: candidates compared
+## 1. USB-UART module: historical comparison, not the fitted host path
 
-Assumption: the module plugs onto a 6-pin socket strip (FTDI pinout, see README) and is supplied only from USB. The adapter board does **not** supply it (see README, power supply).
+The fitted host path is the DB9 in README section 3.4. Buy a USB-RS-232 adapter with real RS-232 levels and a male DB9 plug, or use a straight cable to a PC with a DB9. Do not buy a TTL module for the fitted board. `J2` stays on the adapter, but `R40`, `R44`, and `R45` stay open, so a module on `J2` does not drive the FPGA receive inputs.
+
+The table below is retained only as a record of the earlier TTL comparison. It assumes a module on `J2` and receive links that are now DNP.
 
 | Candidate | Chip | I/O levels | max. baud rate (datasheet, memory) | Backfeed/voltage risk | Driver (Mac, memory) | Note |
 |---|---|---|---|---|---|---|
@@ -22,9 +24,7 @@ Assumption: the module plugs onto a 6-pin socket strip (FTDI pinout, see README)
 | FTDI cable TTL-232R-3V3 (cable instead of module) | FT232R in the plug | 3.3 V levels, **but VCC wire carries 5 V (VBUS)** | 3 Mbaud | VCC wire (red) on the 3.3 V cable is still 5 V: **never** connect to `+5V`/`+3.3V` of the adapter | as FTDI | Pin order like `J2` (FTDI datasheet FT_000054, Figure 4.1), but the cable ends in a **socket**: does **not** fit directly into socket strip `J2`, intermediate piece pin header 1x6 needed. Pin 6 = RTS#, then `R45` instead of `R44`. |
 | PL2303 modules | PL2303 | non-uniform | - | - | Counterfeits and driver problems widespread | **Not recommended.** |
 
-Short recommendation: **FT232RL or FT231X (reputable dealer) or CP2102N** in the 6-pin FTDI format. Because the module is pluggable, both types can be bought and tested. CH340 only with measurement of the TXD level.
-
-Note on **backfeed**: it does not depend on the chip type, but on the wiring on the adapter board (README, section "Backfeed"). Because of the 3.3 V buffer device between module and J5, a module with 5 V levels (CH340 wrongly bridged) is protected at the inputs (`HOST_TXD`, `HOST_P6`) (the 74LVC inputs tolerate 5.5 V; this is **not** checked: check datasheet SN74LVC245A), but not the output lines to the module (1 kohm in series, pull-ups to `+3.3V`).
+The earlier recommendation to buy an FT232RL, FT231X, or CP2102N module does not apply to the fitted board. The host connection is a USB-RS-232 adapter with real RS-232 levels. The 74LVC245A inputs tolerate 5.5 V according to TI datasheet SCAS218Y, checked in [datasheet-verification.md](datasheet-verification.md). That tolerance does not make a TTL module the host connection. With `R40` and `R44` open, a module on `J2` does not drive `RXD1` or `DSR1_N`.
 
 <!-- generated:begin -->
 

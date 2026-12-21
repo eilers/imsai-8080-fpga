@@ -1,6 +1,6 @@
 # J5 serial adapter for the client card: design specification
 
-Date: 20.12.2026. Status: **design files (KiCad 10 project: schematic and board, Rev. 1) present, ERC and DRC without findings, parts checked against primary datasheets ([datasheet-verification.md](datasheet-verification.md)), but not yet checked in KiCad on screen and not released for manufacture** (section 6). Branch `rev2-s100-bus-client`. Audience: Stefan (owner). Rev 2 of the client card has not yet been ordered, according to the owner.
+Date: 21.12.2026. Status: **design files (KiCad 10 project: schematic and board, Rev. 1) present. ERC (Electrical Rules Check) on 21.12.2026: 0 errors, 5 warnings. DRC (Design Rules Check) on 21.12.2026: 0 errors, 73 warnings. Parts checked against primary datasheets ([datasheet-verification.md](datasheet-verification.md)). Not yet checked in KiCad on screen and not released for manufacture** (section 6). Branch `cursor/adapter-db9-rs232-dbaf`. Audience: Stefan (owner). Rev 2 of the client card has not yet been ordered, according to the owner.
 
 Files in this folder:
 
@@ -9,7 +9,7 @@ Files in this folder:
 | [README.md](README.md) | this file: goal, concept, power supply, mechanics, register model, status of the design files, open questions |
 | [pin-profile.md](pin-profile.md) | J5 profile "serial v1": pinout, pull-ups, ID-EEPROM format |
 | [j5-profile-serial-v1.csv](j5-profile-serial-v1.csv) | the same table in machine-readable form (for VHDL and XDC later) |
-| [bom-candidates.md](bom-candidates.md) | USB module comparison, bill of materials (aligned to schematic Rev. 1) |
+| [bom-candidates.md](bom-candidates.md) | historical TTL-module comparison, bill of materials (aligned to schematic Rev. 1) |
 | [datasheet-verification.md](datasheet-verification.md) | check against primary datasheets (with page numbers), check for PCBWay, open points with check steps |
 | [risks-and-client-board.md](risks-and-client-board.md) | risks, defect list of the client card, current budget |
 | [test-plan.md](test-plan.md) | test plan for simulation and hardware, requirements for the hex loader |
@@ -18,7 +18,7 @@ Files in this folder:
 
 Marking in the text: **checked** = evidenced on the repository or with `kicad-cli` 10.0.9/`pcbnew` on this VM. **estimate** = calculated. **unverified** = from memory or not checkable (the source for checking is named).
 
-Abbreviations (first use): **J5** = designation of the 2x20 pin header (shrouded header, 2.54 mm pitch) on the client card, value "Expansion"; **UART** = Universal Asynchronous Receiver/Transmitter (device or function for the asynchronous serial interface); **USB** = Universal Serial Bus; **TTL** = Transistor-Transistor Logic (here: serial levels of 0 V and 3.3 V instead of the +/-12 V of RS-232); **RS-232** = serial interface with +/-3 to +/-15 V; **ESD** = Electrostatic Discharge; **FTDI** = Future Technology Devices International (chip manufacturer; "FTDI pinout" = 6-pin standard connector for USB-serial cables); **FPGA** = Field Programmable Gate Array (programmable logic device); **XDC** = Xilinx Design Constraints (pin assignment for Vivado); **SIO-2** = IMSAI card with two serial channels; **MIO** = IMSAI Multiple Input/Output card; **8251** = Intel UART device; **I2C** = Inter-Integrated Circuit (two-wire bus); **EEPROM** = electrically erasable read-only memory; **LED** = light-emitting diode; **FIFO** = First In First Out (buffer memory); **THT** = Through-Hole Technology; **SMD** = Surface Mounted Device; **DNP** = Do Not Populate; **DCE** = Data Circuit-terminating Equipment (device on the modem side of an RS-232 connection, as the IMSAI SIO-2 is at the computer end); **DTE** = Data Terminal Equipment (terminal device, for example a PC); **ERC/DRC** = Electrical/Design Rules Check (schematic/board check); **PTC** = resettable fuse; **VBUS** = 5 V line of the USB cable; **IDC** = Insulation Displacement Connector (ribbon-cable connector); **ROM** = Read-Only Memory; **PHANTOM*** = S-100 line for switching to boot ROM; **CPU** = Central Processing Unit; **PCBWay** = board manufacturer.
+Abbreviations (first use): **J5** = designation of the 2x20 pin header (shrouded header, 2.54 mm pitch) on the client card, value "Expansion"; **UART** = Universal Asynchronous Receiver/Transmitter (device or function for the asynchronous serial interface); **USB** = Universal Serial Bus; **TTL** = Transistor-Transistor Logic (here: serial levels of 0 V and 3.3 V instead of the +/-12 V of RS-232); **RS-232** = serial interface with +/-3 to +/-15 V; **ESD** = Electrostatic Discharge; **FTDI** = Future Technology Devices International (chip manufacturer; "FTDI pinout" = 6-pin standard connector for USB-serial cables); **FPGA** = Field Programmable Gate Array (programmable logic device); **XDC** = Xilinx Design Constraints (pin assignment for Vivado); **SIO-2** = IMSAI card with two serial channels; **MIO** = IMSAI Multiple Input/Output card; **8251** = Intel UART device; **I2C** = Inter-Integrated Circuit (two-wire bus); **EEPROM** = electrically erasable read-only memory; **LED** = light-emitting diode; **FIFO** = First In First Out (buffer memory); **THT** = Through-Hole Technology; **SMD** = Surface Mounted Device; **DNP** = Do Not Populate; **DB9** = 9-pin D-sub connector; **DCE** = Data Circuit-terminating Equipment (device on the modem side of an RS-232 connection, as the IMSAI SIO-2 is at the computer end); **DTE** = Data Terminal Equipment (terminal device, for example a PC); **ERC/DRC** = Electrical/Design Rules Check (schematic/board check); **PTC** = resettable fuse; **VBUS** = 5 V line of the USB cable; **IDC** = Insulation Displacement Connector (ribbon-cable connector); **ROM** = Read-Only Memory; **PHANTOM*** = S-100 line for switching to boot ROM; **CPU** = Central Processing Unit; **PCBWay** = board manufacturer.
 
 ## 1. Goal and decisions of the owner
 
@@ -27,7 +27,7 @@ Abbreviations (first use): **J5** = designation of the 2x20 pin header (shrouded
 - PC connection: DB9 socket `J4` with RS-232 levels through the fitted MAX3232 `U4`. The TTL receive paths `R40`, `R44`, and `R45` stay DNP (do not populate), so that a module on `J2` does not overlay the RS-232 path. Rationale: architecture decision [0002](../design/0002-use-the-db9-rs232-port.md).
 - One channel in use (host script sends Intel hex). Reserve pins for channel 2.
 - Boot loader: boot-ROM personality with hex loader, active via `PHANTOM*` (FPGA side is not part of this specification).
-- The manual (621 pages) is not yet in the repository. Everything about SIO-2/8251 register behaviour is therefore **unverified, from memory** (section 5).
+- The SIO-2 manual is in the repository at `s100-bus-client-fpga/docs/IMSAI SIO2-2_B Manual.pdf`. Port addresses and the DB9 role used here follow that manual (section 5). Register bits that the manual leaves to Intel are taken from the 8251A datasheet.
 
 ## 2. J5 profile "serial v1" (short form)
 
@@ -40,7 +40,7 @@ Full table with ball, pull-ups, and rationale: [pin-profile.md](pin-profile.md).
 | `RTS1_N` | 9 | EXP2 | out | channel 1 "can receive" |
 | `CTS1_N` | 11 | EXP3 | in | channel 1 "may transmit" (firmware may ignore) |
 | `AUX_RSV` | 13 | EXP4 | z | reserve (clock-capable pin), unconnected; name for later `DCD1_N` (port 08h, section 3.7) |
-| `DSR1_N` | 15 | EXP5 | in | host terminal ready (DTR of the PC) |
+| `DSR1_N` | 15 | EXP5 | in | DSR status input; the fitted DB9 does not wire DTR, and pull-up `R35` holds this line high (not ready) |
 | `ADP_OE_N` | 17 | EXP6 | out | core: enable buffers (pull-up on the adapter = disabled) |
 | `ADP_INT_N` | 19 | EXP7 | in | attention from the adapter (open drain), unused in v1 |
 | `SCL` | 21 | EXP8 | out (od) | core: I2C clock to the ID-EEPROM |
@@ -86,30 +86,14 @@ Check result for the pin numbering: no discrepancy between client schematic, boa
 
 | Stage | Contents | Benefit | Cost |
 |---|---|---|---|
-| A | only resistors (220 ohm FPGA side) and ESD diodes at the PC connection | simple, without active parts | backfeed with the computer unpowered is limited only by resistors (up to about 8 mA per pin, estimate); 5 V modules at the TTL connector threaten the FPGA pins |
-| **B (recommended)** | A plus two 74LVC245 (supplied from `+3V3_J5`), `ADP_OE_N` enable | prevents backfeed into the switched-off computer (Ioff feature, **checked** in the datasheet for SN74LVC245A from TI, see 6.5), disables lines until adapter recognition, limits levels at the FPGA to 3.3 V (input voltage up to 5.5 V according to the TI datasheet **checked**) | two 20-pin devices (Rev. 1: SOIC-20W, see 6.3), about 2 EUR (estimate) |
+| A | only resistors (220 ohm FPGA side) and ESD diodes at the PC connection | simple, without active parts | backfeed with the computer unpowered is limited only by resistors (up to about 8 mA per pin, estimate); a fault on the host cable can reach the FPGA pins |
+| **B (fitted)** | A plus two 74LVC245 (supplied from `+3V3_J5`), `ADP_OE_N` enable | prevents backfeed into the switched-off computer (Ioff feature, **checked** in the datasheet for SN74LVC245A from TI, see 6.5), keeps the buffers disabled while `ADP_OE_N` is high, limits levels at the FPGA to 3.3 V (input voltage up to 5.5 V according to the TI datasheet **checked**). Phase 1 enables the buffers with `ADP_FORCE_ENABLE`, because the FPGA does not read the ID-EEPROM | two 20-pin devices (Rev. 1: SOIC-20W, see 6.3), about 2 EUR (estimate) |
 
-### 3.3 USB-UART module
+### 3.3 TTL connector J2 (not the host path)
 
-The active PC connection is the DB9 in section 3.4. `J2` stays on the board, but `R40`, `R44`, and `R45` are DNP (do not populate): a TTL module on `J2` does not transmit into the FPGA. The following assignment applies only if these three resistors are later fitted again and `R42`/`R43` are removed.
+The active PC connection is the DB9 in section 3.4. `J2` remains on the board as a socket strip, and the transmit lines from the buffers still reach `J2`. The receive links `R40`, `R44`, and `R45` are DNP (do not populate). A TTL (Transistor-Transistor Logic) module or TTL cable on `J2` therefore does not drive `RXD1`, `CTS1_N`, or `DSR1_N`. Do not fit `R40` together with `R42`, and do not fit `R45` together with `R43`.
 
-Selection and comparison: [bom-candidates.md](bom-candidates.md), section 1. Short recommendation: **module with FTDI pinout (FT232RL or FT231X, 3.3 V) or CP2102N**. All modules are supplied **only from USB**. The adapter board does not supply them.
-
-- **Levels:** set the module to 3.3 V signal levels (solder bridge/jumper on the module), check with a multimeter at TXD **before** the module is plugged into J2.
-- **Pinout J2** (6-pin socket strip, FTDI standard, pin 1 = GND, pin 1 square pad and triangle):
-
-| J2 pin | Signal (view of the PC/cable) | Wire in the FTDI cable | Connection on the adapter |
-|---|---|---|---|
-| 1 | GND | black | `0V` |
-| 2 | CTS# (input of the PC) | brown | `HOST_CTS_N` from `RTS1_N` |
-| 3 | VCC (output of the module, 3.3 V or 5 V) | red | **only** `VCC_HOST` (JP1/D1), never `+5V` |
-| 4 | TXD (output of the PC) | orange | to `RXD1` (via U2) |
-| 5 | RXD (input of the PC) | yellow | from `TXD1` (via U1) |
-| 6 | RTS# or DTR# (output of the PC, depending on the module) | green (RTS#) | 0 ohm resistor `R44`: to `DSR1_N` (default, "DTR") or `R45`: to `CTS1_N` ("RTS") |
-
-Name crossing: the FTDI cable names signals from the view of the PC. `TXD` of the cable (pin 4) goes to `RXD1` of the FPGA, `RXD` of the cable (pin 5) comes from `TXD1` of the FPGA. See the netlist.
-
-The pin order of the 6-pin modules is **not uniform** (pin 1 can be GND or DTR, some modules swap CTS and RTS). Check the pinout before purchase, leave the module plugged in only if the labelling matches J2. The FTDI cable TTL-232R-3V3 has the same order (FTDI datasheet FT_000054, Figure 4.1 and Table 4.1: GND, CTS#, VCC, TXD, RXD, RTS#), 3.3 V signal levels, but 5 V on the red VCC wire. **It does not plug directly into J2:** the cable ends in a **socket** (Adafruit product 70: "6-pin socket"), `J2` is likewise a socket strip. An intermediate piece is needed (pin header 1x6 on both sides) or `J2` is fitted as a pin header (footprint not changed for that). Because of the 5 V on pin 3: pin 3 is connected to the adapter only via `JP1`/`D1` (default open), the diode blocks 5 V. **Never plug in the module and the cable at the same time.** Pin 6 on the FTDI cable is RTS#: then fit `R45` instead of `R44`.
+`J2` pin order, for identification only: pin 1 GND, pin 2 CTS#, pin 3 VCC, pin 4 TXD, pin 5 RXD, pin 6 RTS# or DTR#. Pin 3 reaches the adapter supply only through jumper `JP1` and diode `D1`, and `JP1` stays open. The historical module comparison is in [bom-candidates.md](bom-candidates.md), section 1. It is not a purchase recommendation for the fitted board.
 
 ### 3.4 RS-232 connection via DB9
 
@@ -123,18 +107,18 @@ The FPGA must enable the buffers: bitstream with `ENABLE_SIO2=true` and `ADP_FOR
 
 ### 3.5 Protection, pull-ups, backfeed
 
-- Series resistors: 220 ohm between J1 and the buffers (FPGA side), 330 ohm at the PC inputs, **1 kohm** at the outputs to the module (limits current into an unpowered module to about 3 mA, estimate).
-- ESD diodes (two SMD arrays PRTR5V0U2X from Nexperia, supply pin 4 left open on purpose; datasheet of 1 April 2023 checked) on the four J2 signal lines. **ESD** here is protected only against contact/static, not against continuous overvoltage.
-- Pull-ups 10 kohm to `+3V3_J5`: `HOST_RXD` (idle level high = mark to the PC while U1 is disabled), `HOST_CTS_N`, `RXD1`, `CTS1_N`, `DSR1_N`, `ADP_OE_N`, `ADP_INT_N`. The pull-up on TXD (`HOST_RXD`) goes deliberately to `+3V3_J5`, **not** to `VCC_HOST` (module voltage can be 5 V).
-- **Backfeed** (see [risks-and-client-board.md](risks-and-client-board.md), A1 to A3): (1) USB on, computer off: buffers without supply are high-impedance, no path to `+3V3_J5`. (2) Computer on, USB disconnected: 1 kohm in front of the module. (3) `VCC_HOST` (J2 pin 3) can be connected to the 3.3 V net only via **jumper JP1 and Schottky diode D1** (anode `+3V3_J5`, cathode `VCC_HOST`), default **open**. JP1 is closed only for modules that take their I/O voltage from the target system (for example a module with level-supply pin `VCCIO`). `+5V_J5` (J1 pin 1) is **not connected anywhere** on the adapter; there is no link to it. USB VBUS therefore reaches neither of the two J5 supply rails. The path "via protection diodes of the buffers" does **not** exist: the 74LVC245A have only clamp diodes to ground (TI SCAS218Y, section 7.3.4); backfeed current flows only via the pull-ups (section 4, item 9).
+- Series resistors: 220 ohm between J1 and the buffers (FPGA side), 330 ohm at the host-side inputs, **1 kohm** at the buffer outputs toward `J2` and the MAX3232 inputs.
+- ESD diodes (two SMD arrays PRTR5V0U2X from Nexperia, supply pin 4 left open on purpose; datasheet of 1 April 2023 checked) on the four J2 signal lines. The DB9 path is protected by the MAX3232 and the buffers. **ESD** here is protected only against contact/static, not against continuous overvoltage.
+- Pull-ups 10 kohm to `+3V3_J5`: `HOST_RXD` (idle level high = mark while U1 is disabled), `HOST_CTS_N`, `RXD1`, `CTS1_N`, `DSR1_N`, `ADP_OE_N`, `ADP_INT_N`.
+- **Backfeed** on the fitted DB9 path (see [risks-and-client-board.md](risks-and-client-board.md), A1 to A3): with the computer off, the buffers are high-impedance. `R40` and `R44` are open, so a TTL module cannot feed `RXD1` or `DSR1_N`. `JP1` stays open. `+5V` of client J5 is not connected on the adapter. Backfeed from a powered RS-232 counterpart into an unpowered adapter is hardware stage H1 and has not been measured. The 74LVC245A have only clamp diodes to ground (TI SCAS218Y, section 7.3.4).
 
 ### 3.6 Mechanics, connectors, cable
 
 - **Cable:** 40-wire ribbon cable, sockets (2x20 IDC socket with strain relief) at **both** ends with the **same** side, straight connection pin n to pin n (no crossing, no twist). Suggested length at most 30 cm (estimate: edge time/reflection at 220 ohm uncritical up to over 1 m, but no measured value).
-- **J1 on the adapter:** the same footprint as client J5 (`IDC-Header_2x20_P2.54mm_Vertical`), so that the polarising notch lies the same way relative to pin 1 (on the client **checked**: notch on the side of the odd pins). Mark pin 1 with a triangle and a square pad, label "TO CLIENT J5". Red wire of the ribbon cable = pin 1.
-- **Why not plug on directly:** the connector stands vertically on the client card. An adapter board parallel to the client card would block the neighbouring slot (0.75 inch = 19.05 mm according to IEEE 696-1983, section 4.2.2, printed page 38, minimum 18.80 mm; IEEE = Institute of Electrical and Electronics Engineers; the earlier value 17.78 mm was wrong; **not measured on the IMSAI cage**, the IMSAI manuals do not print the value, backplane V5 of this project likewise uses 19.05 mm). Calculation for the connector alone (Würth 61204021721, shroud worst case 9.25 mm): 19.05 - 1.6 - 9.25 = 8.2 mm clearance to the neighbouring card (7.95 mm at 18.80 mm); cage and lid height above the top edge of the card remain unknown. But the plugged-in **cable socket** as well (estimate 16 to 20 mm height above the client card) can interfere with the neighbouring slot (defect C2 in [risks-and-client-board.md](risks-and-client-board.md): recommended solution is a right-angle connector on the client card).
-- **Client J5 holes and sample:** the J5 holes of the client card stay at 1.1 mm (drill diameter recommended by Würth; J5 = connector of the client card for the adapter). A sample of shrouded header, cable socket, and ribbon cable should be fitted in the IMSAI cage **before** the client card is ordered; this test has **not** yet been carried out.
-- **Adapter board (proposal):** 90 x 60 mm, two-layer, 1.6 mm, four M3 mounting holes (3.2 mm) in the corners with 3.5 mm edge clearance (standoffs). Dimensions **estimate**: J1 housing 58.5 x 8.9 mm (from footprint), two DIP-20 each about 27 x 9 mm, DIP-16, DIP-8, socket strip 15 mm, module lies flat on J2 with the USB connector overhanging the edge. Without DB9, 80 x 50 mm also works.
+- **J1 on the adapter:** vertical footprint `IDC-Header_2x20_P2.54mm_Vertical`. Client J5 on this branch uses the right-angle footprint `IDC-Header_2x20_P2.54mm_Horizontal`. The ribbon cable joins the two. Mark pin 1 with a triangle and a square pad, label "TO CLIENT J5". Red wire of the ribbon cable = pin 1.
+- **Client J5 on this branch:** the client schematic and board use the right-angle footprint `Connector_IDC:IDC-Header_2x20_P2.54mm_Horizontal`. The adapter still connects through a 40-wire ribbon cable, not by stacking the adapter on the client card. Slot spacing is 0.75 inch = 19.05 mm according to IEEE 696-1983, section 4.2.2, printed page 38, minimum 18.80 mm (IEEE = Institute of Electrical and Electronics Engineers). That spacing is **not measured on the IMSAI cage**. A sample of the right-angle header, cable socket, and ribbon cable in the cage has **not** yet been carried out.
+- **Client J5 holes and sample:** the J5 holes of the client card stay at 1.1 mm (drill diameter recommended by Würth; J5 = connector of the client card for the adapter). The cage fit should be checked **before** the client card is ordered.
+- **Adapter board:** 90 x 60 mm, two-layer, 1.6 mm, four M3 mounting holes (3.2 mm) in the corners with 3.5 mm edge clearance (standoffs). `U1` and `U2` are SOIC-20W, `U4` is SOIC-16, `U3` is DIP-8. The host connector is the DB9 `J4` at the bottom edge. `J2` stays at the right edge and is not the host path.
 
 ```
    Top edge (cable to the client card)
@@ -163,33 +147,31 @@ The FPGA must enable the buffers: bitstream with `ENABLE_SIO2=true` and `ADP_FOR
 
 ## 4. Risks (short form, details in [risks-and-client-board.md](risks-and-client-board.md))
 
-1. **Backfeed** (USB on, computer off; computer on, USB off). Countermeasure: buffers from `+3V3_J5`, 1 kohm, no connection of VBUS/`VCC_HOST` to `+5V`/`+3.3V` without diode and jumper.
-2. **Wrong levels/pin order** at the TTL connector (CH340 modules with 5 V, swapped module). Countermeasure: measure before plugging in, 5 V-tolerant buffer inputs (unverified), labelling.
-3. **Client J5 without any protection** (no resistor, no ESD diode, no pull-up, no fuse element, `+5V` next to `+3.3V`). On hot-plug and on cable or adapter faults the FPGA is affected directly.
+1. **Backfeed** with a powered RS-232 counterpart and the adapter supply off. Countermeasure: buffers from `+3V3_J5`, `JP1` open, `+5V` of client J5 not connected. Stage H1 has not been measured.
+2. **TTL connector `J2` is not the host path.** The receive links `R40`, `R44`, and `R45` stay open. A TTL cable on `J2` does not reach the FPGA. The host connection is the DB9 with real RS-232 levels.
+3. **Client J5 on this branch** has 220 ohm series resistors `R21` to `R36`, ESD diodes `D9` to `D24` (TPD1E05U06DYA), and PTC fuses `F2` and `F3` on the supply pins. The connector footprint is the right-angle `IDC-Header_2x20_P2.54mm_Horizontal`. The cage fit of header, socket, and cable is still untested. Hot-plug of the ribbon cable remains forbidden.
 4. **115200 baud against an 8080 at 2 MHz**: about 17 instructions per character (estimate), FIFO in the FPGA and line acknowledgement needed; default 9600 baud.
 5. **Confusion of the two J5** (master 2x08, client 2x20) in documentation and conversations.
 6. **Unverified datasheet statements** (Ioff, 5 V tolerance, MAX3232 pinout, module data): check before layout.
 7. **Ground loop** PC/power supply/chassis; USB isolator as a later option.
-8. **New in Rev. 1: module orientation.** J2 sits at the board edge, pin 1 (GND) at the top. Whether the chosen module lies with the USB plug outward or over the card depends on its pin order (unverified).
-9. **New in Rev. 1: backfeed via the 47 kohm pull-ups.** A 5 V module on a running computer can, with the client card switched off, feed about 0.26 mA into `+3V3_J5` via `R33`/`R35` (and the pull-up of the remaining lines) (calculation `tools/backfeed_estimate.py`: 106 µA per module output; rail floats to about 1.7 V, `D4` glows faintly; not measured). A 3.3 V module feeds about 0.17 mA.
+8. **`J2` remains fitted, receive links open.** Module orientation matters only if `R40`, `R44`, and `R45` are later fitted and `R42`/`R43` are removed.
+9. **Backfeed on the fitted DB9 path.** With `R40` and `R44` open, a TTL module cannot feed `RXD1` or `DSR1_N`. The earlier calculation in `tools/backfeed_estimate.py` assumes those resistors fitted and does not describe this population. Backfeed from a powered RS-232 counterpart into an unpowered adapter is hardware stage H1 and has not been measured.
 10. **New in Rev. 1: ESD arrays with open supply pin** (PRTR5V0U2X): the datasheet states "protection even without supply voltage" (p. 1), but gives no clamp voltage for the open pin; decision "leave open" justified in datasheet-verification.md, section 1.
 11. **New in Rev. 1: autorouter.** Traces are not optimised by hand (length 2 m, detours, 58 signal vias); DRC-clean, but the on-screen check in KiCad is still outstanding.
 12. **New in Rev. 1: mixed SOIC/DIP packages.** The owner has allowed SOIC/TSSOP; hand soldering of SOIC-20W and 0805 is feasible, but not checked for availability.
 
 ## 5. Register model SIO-2 (8251-like): only what the adapter and the test concept need
 
-**Everything in this section is unverified, from memory.** The manual is not in the repository.
+The SIO-2 manual is in the repository: `s100-bus-client-fpga/docs/IMSAI SIO2-2_B Manual.pdf`. The MIO manual is `s100-bus-client-fpga/docs/IMSAI MIO Manual.pdf`. The personality notes in `s100-bus-client-fpga/docs/sio2-personality.md` record the manual check. The manual names the 8251 and refers register programming to Intel. The bit assignments below follow the Intel 8251A datasheet, as recorded there.
 
-| Point | Assumption (from memory) | Check by |
+| Point | Statement | Source |
 |---|---|---|
-| Port addresses (SIO-2, channel A) | data port 02h, status/control port 03h (channel B: 04h/05h). The SIO-2 also has ports for baud rate/interrupt, details unknown | IMSAI manual (SIO-2 pages), comparison with `simio.c`/`imsai-sio` in z80pack (`simulator/` in the repository) |
-| Read status (8251) | bit 0 `TxRDY`, bit 1 `RxRDY`, bit 2 `TxEMPTY`, bit 3 `PE` (parity), bit 4 `OE` (overrun), bit 5 `FE` (framing error), bit 6 `SYNDET/BRK`, bit 7 `DSR` | Intel 8251A datasheet |
-| Read data | reading clears `RxRDY`. Status read has no side effect | Intel 8251A datasheet, manual |
-| Write control port (8251) | after reset first the mode byte, then the command byte. Internal reset by command bit 6. Mode 0x4E = 8N1, divider 16. Command 0x37 = transmit/receive on, `DTR`, `RTS`, reset errors | Intel 8251A datasheet |
-| Baud rate | on the SIO-2 by jumpers/divider on the card, not by program | manual (SIO-2) |
-| Difference from the MIO | MIO uses a classic UART (TMS 6011/AY-5-1013 family) with status via the control port `CTL` and jumpers; source of the statement: report `j5-mio-sio-discovery.md` (web, not in the repository). The owner deliberately chose the SIO-2 model | MIO manual, 76h.org |
-
-Sources that would check the assumptions (none in the repository): IMSAI SIO-2 manual (possibly contained in the announced 621-page PDF, **unknown**), Intel 8251A datasheet, z80pack source code (`imsaisim`, present in the `simulator/` Docker image of the repository, but only as an emulation), AY-5-1013A datasheet (MIO only).
+| Port addresses (SIO-2, channel A) | data port 02h, status/control port 03h at board address 00h (channel B: 04h/05h). Control port 08h exists on the original card and is not implemented in this personality | IMSAI SIO-2 manual, pages 9-20, 9-21, 9-36 |
+| Read status (8251) | bit 0 `TxRDY`, bit 1 `RxRDY`, bit 2 `TxEMPTY`, bit 3 `PE` (parity), bit 4 `OE` (overrun), bit 5 `FE` (framing error), bit 6 `SYNDET/BRK`, bit 7 `DSR`. On the fitted DB9, DSR stays not-ready because DTR is not wired | Intel 8251A datasheet; manual page 9-36 for `RxRDY` bit 1 |
+| Read data | reading clears `RxRDY`. Status read has no side effect | Intel 8251A datasheet |
+| Write control port (8251) | after reset first the mode byte, then the command byte. Internal reset by command bit 6. Mode 0x4E = 8N1, divider 16. Command 0x37 = transmit/receive on, `DTR`, `RTS`, reset errors | Intel 8251A datasheet. The manual sample on page 9-36 uses mode `CAh` and command `27h` |
+| Baud rate | on the SIO-2 by jumpers/divider on the card, not by program. This FPGA model uses a fixed generic baud rate | IMSAI SIO-2 manual, pages 9-5 and 9A-10 |
+| Difference from the MIO | MIO uses a classic UART with status via the control port and jumpers. The owner chose the SIO-2 model | IMSAI MIO manual in the repository |
 
 ## 6. Design files (KiCad 10): status Rev. 1
 
@@ -243,23 +225,23 @@ The schematic is authoritative from now on; the designators in `bom-candidates.m
 
 ### 6.5 What still has to be checked (unverified)
 
-1. **Pinout and order of the actual USB-UART module** against J2 (pin 1 at the top, GND), and the position of the module USB plug (J2 lies at the right edge; does the module fit outward, or does it lie over the card?).
+1. **USB-RS-232 adapter and straight DB9 cable.** The adapter must deliver real RS-232 levels. A TTL module on `J2` is not the host path while `R40`, `R44`, and `R45` stay DNP.
 2. **PRTR5V0U2X** (SOT143B): pinout (pin 1 = GND, 2/3 = I/O, 4 = VCC) and footprint assignment are **checked** against the Nexperia datasheet of 1 April 2023. **Unverified** remains the clamp voltage with the supply pin open (not in the datasheet).
 3. **MAX3232** (SOIC-16): pinout and capacitor values **checked** against TI SLLS410O (matches). **Unverified:** DB9 pinout against the TIA-232 standard (the assignment follows the IMSAI SIO-2 manual) and the fit of the purchased DB9 socket.
 4. **Availability** of the parts (bill of materials, column "Candidate part") and MPN for an assembly service: not checked.
    Further open points with check steps: [datasheet-verification.md](datasheet-verification.md), section 8 (module pinout, LED type, rail with the client card switched off, I2C clock).
-5. **SIO-2/8251 behaviour** (section 5): still unverified (manual missing).
+5. **SIO-2/8251 behaviour** (section 5): the manual is in the repository. Hardware behaviour of the personality has not been tested.
 6. 74LVC245A: **checked** in TI datasheet SCAS218Y: Ioff current at most 1 uA at 25 degrees, 10 uA up to 85 degrees, and 20 uA up to 125 degrees (5.5 V on input or output, VCC = 0 V), input voltage 0 to 5.5 V in operation (6.5 V absolute), VCC 1.65 to 3.6 V, input high from 2 V at 3.3 V supply. The statements in 3.2 on Ioff and 5 V tolerance are therefore now **evidenced** (only for SN74LVC245A from TI; other manufacturers not checked).
 
 ## 7. Open questions to the owner (only real decisions)
 
-1. **USB module:** (a) 6-pin FTDI-pinout module with FT232RL or FT231X, (b) 6-pin module with CP2102N, (c) CH340 module, (d) only a TTL pin header, no module intended. **Recommendation: (a) or (b), buy and test both** (a plug-in module makes the type interchangeable). CH340 only with level measurement. Effect: pinout J2, protection stage.
+1. **Host connection:** decided. Use the DB9 with a USB-RS-232 adapter that delivers real RS-232 levels. Leave `R40`, `R44`, and `R45` DNP. A TTL module is not required.
 2. **RS-232 stage (MAX3232, DB9):** decided and implemented: fitted, DCE (crossed like the computer end of the SIO-2, straight cable to the PC). TTL receive via `R40`/`R44`/`R45` stays DNP (do not populate). See architecture decision [0002](../design/0002-use-the-db9-rs232-port.md).
-3. **Protection stage:** (a) only resistors and ESD, (b) additionally two 74LVC245 buffers. **Recommendation (b)**, because the client card has no protection of its own. Check the datasheet first (Ioff, 5 V inputs, DIP availability).
-4. **Adapter size/mounting:** (a) 90 x 60 mm with DB9 space, (b) 80 x 50 mm without DB9, (c) smaller card without channel-2 connector. **Recommendation (a)** if question 2 is (a) or (b); otherwise (b).
-5. **Change client card J5 now?** (a) series resistors 220 ohm (C1), right-angle connector at the edge (C2), and PTC on pin 1 and 3 (C3), (b) only series resistors, (c) change nothing and compensate everything on the adapter. **Recommendation (a)** before ordering Rev 2. Coordinate with the editor of the client card.
-6. **Channel 2:** (a) only reserve pins, (b) additionally provide socket strip J3 (DNP) on the adapter. **Recommendation (b)** (cheap, but without function in v1).
-7. **Evaluation of the DTR signal (`DSR1_N`):** (a) only status bit, (b) additionally reset of the computer (Arduino trick). **Recommendation (a)**, because opening a COM port moves DTR (risk A11).
-8. **Backfeed via the 47 kohm pull-ups (risk E1):** (a) leave as is (only 5 V modules affected, current under 0.5 mA, estimate), (b) put the pull-ups on `VCC_HOST` (then additionally 5 V module voltage at the buffer, worse), (c) omit the 47 kohm pull-ups (inputs float without a module). **Recommendation (a)**, measure later.
-9. **Module orientation at the edge (J2):** (a) as now at the right edge, module overhangs outward, (b) move J2 inward and let the module lie over the card. Depends on the pin order of the purchased module. **Recommendation (a), first take the module in hand.**
-10. **Manual:** please place the PDF in the repository (name the path). The register statements in section 5 and test cases S1 to S11 depend on it.
+3. **Protection stage:** decided and implemented. `U1` and `U2` are 74LVC245A buffers, enabled by `ADP_OE_N`.
+4. **Adapter size:** decided and implemented. The board is 90 x 60 mm with the DB9 at the bottom edge.
+5. **Client card J5:** on this branch the schematic already has 220 ohm series resistors, ESD diodes, PTC fuses, and the right-angle connector. Still open: the cage fit of header, socket, and cable before the client card is ordered, and the owner statement that Rev 2 has not yet been ordered.
+6. **Channel 2:** decided for v1. Socket `J3` is on the board and DNP. Channel 2 has no function in v1.
+7. **DSR:** decided for the fitted DB9. DTR is not wired. `R35` holds `DSR1_N` high, so the status bit reads not-ready. The personality does not block transfer on DSR. A computer reset from DTR is not used.
+8. **Backfeed on the fitted path:** measure hardware stage H1. The older 47 kohm calculation applies only if a TTL module is connected through `R40` and `R44`.
+9. **`J2` orientation:** not needed for the DB9 host path.
+10. **Manual:** the SIO-2 PDF is at `s100-bus-client-fpga/docs/IMSAI SIO2-2_B Manual.pdf`. Hardware tests of the register model are still open.

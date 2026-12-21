@@ -8,7 +8,7 @@ Abbreviations (explained at first mention): **XDC** = Xilinx Design Constraints 
 
 ```bash
 git clone <Repository> && cd imsai-8080-fpga      # or: git pull in the existing clone
-git checkout rev2-s100-bus-client && git pull
+git checkout cursor/adapter-db9-rs232-dbaf && git pull
 export VIVADO_SETTINGS=/path/to/Xilinx/Vivado/<Version>/settings64.sh   # or vivado on PATH
 python3 vivado/test/test_parse_timing_reports.py   # optional: parser self-test, does not need Vivado
 ```
@@ -33,7 +33,7 @@ VIVADO_GENERICS="ENABLE_SIO2=true ADP_FORCE_ENABLE=true" vivado/run_vivado.sh --
 VIVADO_GENERICS="ENABLE_SIO2=true ENABLE_BOOTROM=true ADP_FORCE_ENABLE=true" vivado/run_vivado.sh --which client --out vivado/out_client_sio2_rom
 ```
 
-The generics appear in the header of the log file (`<out>/client_vivado.log`, line `timing_reports.tcl: top s100_client_main, generics: ...`) and in the line of the `synth_design` call. **Check that `ENABLE_SIO2 true` actually appears there.** If Vivado rejects the spelling `true`/`false` for VHDL booleans (error message at `synth_design -generic`), change the values in `vivado/timing_reports.tcl` to the form Vivado requires, or change the default values in the VHDL, and send me the message.
+The generics appear in the header of the log file (`<out>/client_vivado.log`, line `timing_reports.tcl: top s100_client_main, generics: ...`) and in the line of the `synth_design` call. **Check that both `ENABLE_SIO2 true` and `ADP_FORCE_ENABLE true` appear there for Run B and Run C.** Without `ADP_FORCE_ENABLE`, the adapter buffers stay disabled and the DB9 transfers nothing. If Vivado rejects the spelling `true`/`false` for VHDL booleans (error message at `synth_design -generic`), change the values in `vivado/timing_reports.tcl` to the form Vivado requires, or change the default values in the VHDL, and send me the message.
 
 ## 3. What to read (per run, in `<out>/`)
 
@@ -61,7 +61,7 @@ The generics appear in the header of the log file (`<out>/client_vivado.log`, li
 | Finding | Consequence |
 |---|---|
 | `ERROR` at `synth_design` in `usart8251.vhdl`/`personality_sio2.vhdl` (construct that cannot be synthesized, VHDL-2008 support) | Adapt the personality source; pass the error message on verbatim |
-| `-generic ENABLE_SIO2=true` is not accepted | Change the spelling of the generics in the Tcl (no change to the design) |
+| `-generic ENABLE_SIO2=true` or `-generic ADP_FORCE_ENABLE=true` is not accepted | Change the spelling of the generics in the Tcl (no change to the design) |
 | 64-KiB RAM is not mapped as block RAM (LUT RAM or flip-flops, LUT count in Run A in the five-digit range) | Change the RAM description in `personality_ram4a4.vhdl` to the block-RAM pattern (synchronous read); a new simulation is needed |
 | Pad-to-pad > 12 ns or clearly close to 70 ns | Change the logic on the path (`ls_di_tx_oe_n`, `ls_ctl_tx_oe_n`), reassess the limit, update the simulation pad delays |
 | Strobe output > 9 ns clock-to-pad | Recalculate the design or port-plan Section 8.2; coordinate master/client strobe timing with the timing owner |

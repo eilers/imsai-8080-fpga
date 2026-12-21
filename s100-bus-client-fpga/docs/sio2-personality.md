@@ -8,7 +8,7 @@ As of: Phase 1. Everything here is tested **only in simulation** (nvc, `./sim/ru
 
 ## Sources and check status
 
-* **IMSAI SIO-2 Manual** (chapter 9, "SIO 2 Rev. 3", 60 PDF pages, scanned): because of presumed copyright **not in the repository**. Cited as "IMSAI SIO-2 Manual, page X, section Y, uploaded by Stefan, not committed". Page references below are the printed page numbers; PDF page = printed number + 6 from page 9-20 (9-36 is PDF page 42), 9-1 to 9-5 are PDF pages 3 to 7, 9A-n is PDF page 44 + n. The bills of materials (PDF pages 17 to 21) and the photographs carry no printed number. Read with OCR; the key pages (9-21, 9-23, 9-24, 9-30, 9-35, 9-36, 9A-14) additionally checked as images. The PDF contains **no schematic** of the SIO-2 (only photographs, placement drawings, bills of materials): statements that only the schematic supports (polarity of the control port, RESET wiring, pin assignment of baud socket B11) are listed below as open.
+* **IMSAI SIO-2 Manual** (chapter 9, "SIO 2 Rev. 3", 60 PDF pages, scanned): in the repository at `s100-bus-client-fpga/docs/IMSAI SIO2-2_B Manual.pdf`. Cited as "IMSAI SIO-2 Manual, page X, section Y". Page references below are the printed page numbers; PDF page = printed number + 6 from page 9-20 (9-36 is PDF page 42), 9-1 to 9-5 are PDF pages 3 to 7, 9A-n is PDF page 44 + n. The bills of materials (PDF pages 17 to 21) and the photographs carry no printed number. Read with OCR; the key pages (9-21, 9-23, 9-24, 9-30, 9-35, 9-36, 9A-14) additionally checked as images. The PDF contains **no schematic** of the SIO-2 (only photographs, placement drawings, bills of materials): statements that only the schematic supports (polarity of the control port, RESET wiring, pin assignment of baud socket B11) are listed below as open.
 * For programming the 8251 the manual itself refers to the Intel manual (page 9-20, section User Guide). The register bits therefore come from the **Intel 8251A datasheet** (order no. 205222-002, Nov. 1986): <https://mark-ogden.uk/files/intel/publications/205222-002%208251A%20Programmable%20Communication%20Interface-Nov86.pdf> (freely available, not in the repository). Cross-check of the status bits in the Intel Peripheral Design Handbook 1979 (bitsavers.org). Note: the manual and the bill of materials name the **8251** (not 8251A); a datasheet of the 8251 without "A" was not evaluated.
 
 ## Structure
@@ -27,7 +27,7 @@ Common input conditioning: `s100_slave_sync.vhdl` (2-FF synchronizer, controlled
 
 ## Registers (channel 1)
 
-Base `SIO_BASE_PORT` (default 02h, must be even) = data port of channel 1 = board address 00h + 2. The manual confirms this scheme: address bit A0 selects control/data (C/D of the 8251, 1 = control), A1 selects channel A, A2 channel B, A3 the control port of the card, A4..A7 are the board address by jumper (sockets C7/D6); the card occupies 16 ports (IMSAI SIO-2 Manual, page 9-1 section Functional Description; page 9-20 and 9-21 section User Guide / SIO Board Addressing; page 9-33 and 9-34 section Board Address Selection; uploaded by Stefan, not committed). The sample program (page 9-36, section Sample sequence) uses `OUT 03h`, `IN 03h`, `IN 02h`, `OUT 02h` and lets `ANI 02h` (RxRDY) mask.
+Base `SIO_BASE_PORT` (default 02h, must be even) = data port of channel 1 = board address 00h + 2. The manual confirms this scheme: address bit A0 selects control/data (C/D of the 8251, 1 = control), A1 selects channel A, A2 channel B, A3 the control port of the card, A4..A7 are the board address by jumper (sockets C7/D6); the card occupies 16 ports (IMSAI SIO-2 Manual, page 9-1 section Functional Description; page 9-20 and 9-21 section User Guide / SIO Board Addressing; page 9-33 and 9-34 section Board Address Selection; file `s100-bus-client-fpga/docs/IMSAI SIO2-2_B Manual.pdf`). The sample program (page 9-36, section Sample sequence) uses `OUT 03h`, `IN 03h`, `IN 02h`, `OUT 02h` and lets `ANI 02h` (RxRDY) mask.
 
 | Port | Read | Write | Status |
 |---|---|---|---|
@@ -139,7 +139,7 @@ Models: `sim/models/uart_terminal_model.vhdl` (terminal/UART, checks edge grid, 
 
 ## Comparison with the SIO-2 manual and the 8251A datasheet
 
-Short form of the citations: "Manual p. X" = "IMSAI SIO-2 Manual, page X, section Y, uploaded by Stefan, not committed" (section Y is in the table); "DB" = Intel 8251A datasheet 205222-002 (source see above).
+Short form of the citations: "Manual p. X" = "IMSAI SIO-2 Manual, page X, section Y" (file `s100-bus-client-fpga/docs/IMSAI SIO2-2_B Manual.pdf`; section Y is in the table); "DB" = Intel 8251A datasheet 205222-002 (source see above).
 
 ### Confirmed (manual or datasheet)
 
