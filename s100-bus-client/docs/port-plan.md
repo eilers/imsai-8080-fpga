@@ -338,7 +338,7 @@ Status as of 21 December 2026. The hardware checks that are still open are steps
 
 4. **Hold time.** Closed. The cycle generator keeps address, status, and data for 100 ns after T3 (`C_HOLD`). `pWR*` rises 30 ns before the end of T3, so the hold after `pWR*` is about 130 ns. The controller then keeps the drivers for another 100 ns (`C_STROBE_HOLD`), including on reset.
 
-5. **Vivado encoding.** Still open. The timing runs report slack and the pad paths. They do not record `fsm_encoding`.
+5. **Vivado encoding.** Read from the synthesis log. A Vivado 2022.2 synthesis-only client run on commit `53efd41`, with `ENABLE_SIO2=true`, `ADP_FORCE_ENABLE=true`, and `DMA_CTRL_EN=true`, exited 0. `client_vivado.log` records these FSM (Finite State Machine) encodings: `own_reg` in `s100_client_bus_control` one-hot, `state_reg` in `s100_client_dma_cycle` one-hot, `ui_state_reg` in `s100_client_main` one-hot, `rx_state_reg` and `tx_state_reg` in `usart8251` sequential, and `gen_dma_ctrl.dma_sm_reg` in `s100_client_main` sequential. `prof` is requested as `one_hot` in the VHDL (VHSIC Hardware Description Language; VHSIC = Very High Speed Integrated Circuit) source, but Vivado did not infer or encode `prof` as an FSM, so that attribute is unconfirmed.
 
 6. **Output buffer of the FPGA.** Partly closed. `SLEW FAST` and `DRIVE 12` are set on `f_psync_o`, `f_pdbin_o`, `f_pwr_n_o`, `ls_di_tx_oe_n`, and `ls_ctl_tx_oe_n`. The other translator enables and the address and data pads still use the Vivado default. Crosstalk at the translators is a hardware check.
 
@@ -480,7 +480,8 @@ all detected. Re-run on 21 December 2026: all three grant delays printed
 Not demonstrated on hardware:
 - The gap from D on the installed master (commissioning step 6).
 - Status lamps and status pins during DMA (commissioning step 5).
-- `fsm_encoding` in the Vivado synthesis report.
+
+The Vivado synthesis log of commit `53efd41` records the FSM encodings named in finding 5. `prof` was not inferred as an FSM, so its `one_hot` attribute is unconfirmed.
 
 The Vivado run of 21 December 2026 measured the pad paths named in finding 2.
 The CP-A delay used for the hold time is the 7400 maximum of 65 ns from

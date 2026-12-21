@@ -58,7 +58,8 @@ Measure on the installed machine, one take-over, with the oscilloscope or a logi
 
 ## 7. Still open after these steps
 
-- Vivado `fsm_encoding` of the client state machines, from the synthesis report.
 - Output drive and slew of the translator enables and of the address and data pads that still use the Vivado default.
 - Crosstalk of the fast FPGA edges at the level translators.
 - Whether `U25` on the fitted CP-A is marked 7400. The hold-time calculation in this plan assumes 7400.
+
+The FSM (Finite State Machine) encodings were read from the synthesis log. A Vivado 2022.2 synthesis-only client run on commit `53efd41`, with `ENABLE_SIO2=true`, `ADP_FORCE_ENABLE=true`, and `DMA_CTRL_EN=true`, exited 0. `client_vivado.log` records `own_reg`, `state_reg`, and `ui_state_reg` as one-hot, and `rx_state_reg`, `tx_state_reg`, and `gen_dma_ctrl.dma_sm_reg` as sequential. `prof` is requested as `one_hot` in the VHDL (VHSIC Hardware Description Language; VHSIC = Very High Speed Integrated Circuit) source, but Vivado did not infer or encode `prof` as an FSM, so that attribute is unconfirmed. The same result is in [port-plan.md](port-plan.md), finding 5.
