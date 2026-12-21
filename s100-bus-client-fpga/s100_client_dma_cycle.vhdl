@@ -91,6 +91,22 @@ architecture rtl of s100_client_dma_cycle is
   -- Status stays on DO for two clocks after pSYNC falls (20 ns at 100 MHz).
   signal t1_hold : integer range 0 to 2 := 0;
   signal pdbin   : std_logic := '0';
+  -- Pad copy of pdbin. pdbin also feeds the cycle state machine, so that
+  -- register stays in the fabric and cannot be packed into the IOB. The pad
+  -- register drives only pdbin_o and is packed into the IOB so the clock-pin
+  -- to pad delay can meet the 9 ns strobe budget. Both registers change on
+  -- the same clock edge.
+  -- pdbin_n is the next value of both registers. It reads the fabric copy
+  -- pdbin, never pdbin_pad, so the pad flop Q does not return into the fabric.
+  -- Both flops load pdbin_n, so the pad cannot drift from the state machine.
+  -- equivalent_register_removal keeps synthesis from merging the two flops.
+  signal pdbin_n   : std_logic;
+  signal pdbin_pad : std_logic := '0';
+  attribute equivalent_register_removal : string;
+  attribute equivalent_register_removal of pdbin_pad : signal is "no";
+  attribute equivalent_register_removal of pdbin : signal is "no";
+  attribute keep : string;
+  attribute keep of pdbin_pad : signal is "true";
   signal pwr_n   : std_logic := '1';
   signal d_r     : std_logic_vector(7 downto 0) := (others => '0');
   signal a_r     : std_logic_vector(15 downto 0) := (others => '0');
@@ -103,12 +119,12 @@ begin
   begin
     if rising_edge(clk) then
       ready_s <= ready_s(0) & ready_in;
+      pdbin   <= pdbin_n;
 
       if rst = '1' then
         state  <= C_IDLE;
         cnt    <= 0;
         psync  <= '0';
-        pdbin  <= '0';
         pwr_n  <= '1';
         di_req <= '0';
         t1_hold <= 0;
@@ -158,9 +174,6 @@ begin
 
           when C_T2 =>
             cnt <= cnt + 1;
-            if wr_r = '0' and dma_prof_ok = '1' and di_req = '1' then
-              pdbin <= '1';
-            end if;
             if cnt = TICK_CLKS - 1 then
               cnt <= 0;
               if ready_s(1) = '1' and (wr_r = '1' or pdbin = '1') then
@@ -175,9 +188,6 @@ begin
 
           when C_TW =>
             cnt <= cnt + 1;
-            if wr_r = '0' and dma_prof_ok = '1' and di_req = '1' then
-              pdbin <= '1';
-            end if;
             if cnt = TICK_CLKS - 1 then
               cnt <= 0;
               if ready_s(1) = '1' and (wr_r = '1' or pdbin = '1') then
@@ -197,7 +207,6 @@ begin
               rdata_r <= f_d_in;
             end if;
             if cnt = TICK_CLKS - 1 then
-              pdbin <= '0';
               cnt   <= 0;
               state <= C_HOLD;
             end if;
@@ -227,6 +236,20 @@ begin
     end if;
   end process;
 
+  -- Next pDBIN. Hold uses the fabric register, so pdbin_pad can sit in the IOB.
+  pdbin_n <= '0' when rst = '1' else
+             '0' when state = C_T3 and cnt = TICK_CLKS - 1 else
+             '1' when (state = C_T2 or state = C_TW) and wr_r = '0'
+                      and dma_prof_ok = '1' and di_req = '1' else
+             pdbin;
+
+  pad_reg : process (clk)
+  begin
+    if rising_edge(clk) then
+      pdbin_pad <= pdbin_n;
+    end if;
+  end process;
+
   cyc_ack    <= '1' when state = C_DONE else '0';
   cyc_rdata  <= rdata_r;
   dma_di_req <= di_req;
@@ -239,6 +262,6 @@ begin
   s_memr_o <= not wr_r;
   s_wo_n_o <= not wr_r;
   psync_o  <= psync;
-  pdbin_o  <= pdbin;
+  pdbin_o  <= pdbin_pad;
   pwr_n_o  <= pwr_n;
 end architecture rtl;
