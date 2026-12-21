@@ -1,81 +1,81 @@
-# Checkliste: erster Vivado-Lauf der Client-Karte (Rev. 2)
+# Checklist: first Vivado run of the client card (Rev. 2)
 
-**Status: NICHT AUSGEFÜHRT.** Auf der Entwicklungs-VM gibt es kein Vivado. Alles hier folgt der Vivado-Dokumentation aus dem Gedächtnis und den Skripten in diesem Ordner. Die Skripte wurden nur auf Syntax und Argumentbehandlung geprüft (`tclsh` mit Platzhalterbefehlen, `bash -n`, ein Vivado-Ersatzbefehl, der nur seine Argumente ausgibt). Die XDC-Änderungen (Pull-ups auf den `exp`-Pins) sind **UNVERIFIED**.
+**Status: NOT EXECUTED.** There is no Vivado on the development VM. Everything here follows the Vivado documentation from memory and the scripts in this folder. The scripts were checked only for syntax and argument handling (`tclsh` with placeholder commands, `bash -n`, a Vivado substitute command that only prints its arguments). The XDC changes (pull-ups on the `exp` pins) are **UNVERIFIED**.
 
-Abkürzungen (bei Erstnennung erklärt): **XDC** = Xilinx Design Constraints (Pin- und Timing-Vorgaben); **LOC** = Pin-Zuordnung (`PACKAGE_PIN`); **IOSTANDARD** = elektrischer Pegelstandard eines Pins; **LVCMOS33** = Low-Voltage CMOS mit 3,3 V; **DRC** = Design Rule Check (Entwurfsregelprüfung in Vivado); **WNS/WHS** = Worst Negative Slack / Worst Hold Slack (schlechteste Setup- bzw. Hold-Reserve); **LUT/FF/BRAM** = Look-Up-Table, Flip-Flop, Block-RAM; **SIO-2** = serielle Persönlichkeit (IMSAI-SIO-2-Stil); **J5-Profil "serial v1"** = Belegung der 16 Erweiterungsleitungen `exp[0..15]`; **CDC** = Clock Domain Crossing (Taktdomänenübergang).
+Abbreviations (explained at first mention): **XDC** = Xilinx Design Constraints (pin and timing constraints); **LOC** = pin assignment (`PACKAGE_PIN`); **IOSTANDARD** = electrical level standard of a pin; **LVCMOS33** = Low-Voltage CMOS at 3.3 V; **DRC** = Design Rule Check (design-rule check in Vivado); **WNS/WHS** = Worst Negative Slack / Worst Hold Slack (worst setup or hold margin); **LUT/FF/BRAM** = Look-Up Table, Flip-Flop, Block RAM; **SIO-2** = serial personality (IMSAI SIO-2 style); **J5 profile "serial v1"** = assignment of the 16 expansion lines `exp[0..15]`; **CDC** = Clock Domain Crossing.
 
-## 1. Vorbereitung
+## 1. Preparation
 
 ```bash
-git clone <Repository> && cd imsai-8080-fpga      # oder: git pull im vorhandenen Klon
+git clone <Repository> && cd imsai-8080-fpga      # or: git pull in the existing clone
 git checkout rev2-s100-bus-client && git pull
-export VIVADO_SETTINGS=/pfad/zu/Xilinx/Vivado/<Version>/settings64.sh   # oder vivado im PATH
-python3 vivado/test/test_parse_timing_reports.py   # optional: Parser-Selbsttest, braucht kein Vivado
+export VIVADO_SETTINGS=/path/to/Xilinx/Vivado/<Version>/settings64.sh   # or vivado on PATH
+python3 vivado/test/test_parse_timing_reports.py   # optional: parser self-test, does not need Vivado
 ```
 
-Bauteil: `xc7a15tcsg324-1` (TE0725). Vivado-Version bitte beim Ergebnis notieren.
+Device: `xc7a15tcsg324-1` (TE0725). Please note the Vivado version with the result.
 
-## 2. Befehle
+## 2. Commands
 
-Nur der Client (Master wird hier nicht gebraucht). Jede Konfiguration in ein eigenes Verzeichnis, damit nichts überschrieben wird. Die Laufzeitwerte für die Simulation (`sim/models/fpga_pad_delays_pkg.vhdl`) werden nur geschrieben, wenn Master und Client zusammen mit der Standardkonfiguration laufen.
+Client only (the master is not needed here). Each configuration in its own directory so that nothing is overwritten. The runtime values for the simulation (`sim/models/fpga_pad_delays_pkg.vhdl`) are written only when master and client run together with the default configuration.
 
 ```bash
-# Schnelltest (nur Synthese, Minuten): fängt Syntaxfehler und fehlende Dateien ab
+# Quick test (synthesis only, minutes): catches syntax errors and missing files
 vivado/run_vivado.sh --which client --synth-only --out vivado/out_client_default_synth
 
-# Lauf A: Standardkonfiguration (ENABLE_RAM=true, ENABLE_SIO2=false, ENABLE_BOOTROM=false)
+# Run A: default configuration (ENABLE_RAM=true, ENABLE_SIO2=false, ENABLE_BOOTROM=false)
 vivado/run_vivado.sh --which client --out vivado/out_client_default
 
-# Lauf B: SIO-2-Konfiguration (RAM + serielle Persönlichkeit)
+# Run B: SIO-2 configuration (RAM + serial personality)
 VIVADO_GENERICS="ENABLE_SIO2=true ADP_FORCE_ENABLE=true" vivado/run_vivado.sh --which client --out vivado/out_client_sio2
 
-# optional Lauf C: SIO-2 + Boot-ROM
+# optional Run C: SIO-2 + boot ROM
 VIVADO_GENERICS="ENABLE_SIO2=true ENABLE_BOOTROM=true ADP_FORCE_ENABLE=true" vivado/run_vivado.sh --which client --out vivado/out_client_sio2_rom
 ```
 
-Die Generics stehen im Kopf der Logdatei (`<out>/client_vivado.log`, Zeile `timing_reports.tcl: top s100_client_main, generics: ...`) und in der Zeile des `synth_design`-Aufrufs. **Prüfen, dass dort wirklich `ENABLE_SIO2 true` steht.** Falls Vivado die Schreibweise `true`/`false` für VHDL-Booleans ablehnt (Fehlermeldung bei `synth_design -generic`), in `vivado/timing_reports.tcl` die Werte auf die von Vivado geforderte Form ändern oder die Standardwerte im VHDL ändern und mir die Meldung schicken.
+The generics appear in the header of the log file (`<out>/client_vivado.log`, line `timing_reports.tcl: top s100_client_main, generics: ...`) and in the line of the `synth_design` call. **Check that `ENABLE_SIO2 true` actually appears there.** If Vivado rejects the spelling `true`/`false` for VHDL booleans (error message at `synth_design -generic`), change the values in `vivado/timing_reports.tcl` to the form Vivado requires, or change the default values in the VHDL, and send me the message.
 
-## 3. Was ist zu lesen (je Lauf, in `<out>/`)
+## 3. What to read (per run, in `<out>/`)
 
-| Datei | Worauf achten | Erwartung |
+| File | What to watch for | Expectation |
 |---|---|---|
-| `client_vivado.log` | Zeilen `ERROR`, `CRITICAL WARNING`, `[Synth 8-...]` mit `usart8251`, `personality_sio2`; "ignored"/"unconnected"/"constant driver" bei `exp`; die Generics-Zeile | keine `ERROR`; keine `CRITICAL WARNING` außer den unten genannten; Generics wie gewünscht |
-| `client_utilization_synth.rpt`, `client_utilization.rpt` | LUT, FF, Block-RAM (`RAMB36`/`RAMB18`) | Der 64-KiB-RAM (`ram_t` 0..65535 x 8 Bit) braucht 512 kbit, also 16 von 25 RAMB36 des XC7A15T (Zahlen des Bauteils aus dem Gedächtnis). Erwartet: RAM als Block-RAM, nicht als LUT-RAM oder Flip-Flops. SIO-2 (FIFO 16 x 8 Bit) und Boot-ROM (256 Byte) sollten in LUT-RAM/LUTs passen; Gesamt deutlich unter 50 % der LUTs |
-| `client_io.rpt` | Pin-Tabelle: `exp[1]`, `exp[3]`, `exp[5]`, `exp[7]`, `exp[8]`, `exp[9]` mit Pull Type `PULLUP`; alle 86 Ports mit `LVCMOS33`; `exp[0..15]` im Bank 35 | wie in der XDC; kein Port ohne LOC |
-| `client_drc.rpt` (nach Route), `client_drc_synth.rpt` | Regeln `NSTD-1`/`UCIO-1` (Port ohne IOSTANDARD/LOC), `CFGBVS-1`, `BIVC`/Bank-Spannung, Warnungen zu Pull-ups an Ports ohne Puffer | keine `Error`; keine `NSTD-1`/`UCIO-1`. Eine Warnung zu einem `PULLUP` an einem Port, der in der Standardkonfiguration keinen Puffer hat (alle `exp` sind dort konstant hochohmig) ist möglich und harmlos |
-| `client_check_timing.rpt` | `no_input_delay`, `no_output_delay`, `unconstrained_internal_endpoints`, `no_clock` | Ports `f_*`, `exp[*]`, `ls_*`, `ui_*` ohne `set_input_delay`/`set_output_delay` werden vermutlich genannt: **gewollt** (asynchrone Busleitungen, per `set_false_path` ausgenommen, Entscheidung aus dem früheren XDC-Vorschlag). Nicht erwartet: `no_clock` an Registern, ein Port, der ungewollt ohne LOC ist, unbeschränkte interne Endpunkte |
-| `client_timing_summary.rpt` | WNS/WHS/TNS, `clk_100mhz`, Abschnitt "unconstrained" | WNS ≥ 0 und WHS ≥ 0 für `clk_100mhz` (10 ns). Beide Konfigurationen sollen bei 100 MHz einhalten |
-| `client_timing_paths.rpt` | `set_max_delay` Pad zu Pad: `f_pdbin` → `ls_di_tx_oe_n` (12 ns), `f_phlda` → `ls_ctl_tx_oe_n` (12 ns), `f_phlda` → `ls_di_tx_oe_n` (12 ns); die drei Strobe-Ausgänge `f_psync_o`, `f_pdbin_o`, `f_pwr_n_o` (Takt bis Pad höchstens 9 ns) | Pad-zu-Pad-Pfade ≤ 12 ns (die Planungsgrenze, nicht abgeleitet) und deutlich unter dem 70-ns-Budget aus `port-plan.md` Abschnitt 8; Strobes ≤ 9 ns |
-| `client_cdc.rpt` | Synchronisierer-Ketten (`*_meta`, `*_s`, `*_sync`) als sicher erkannt (ASYNC_REG aus der XDC); in Lauf B zusätzlich die Ketten `rxd_m/rxd_s`, `cts_m/cts_s`, `dsr_m/dsr_s` in `usart8251.vhdl` (2 Flip-Flops, **ohne** ASYNC_REG in der XDC) | Die Bus-Ketten ohne Beanstandung. Die drei USART-Ketten sind vermutlich als "2-FF-Synchronisierer" erkannt, aber ohne ASYNC_REG; das ist ein XDC-Vorschlag (siehe Bericht, offene Frage) und kein Fehler |
-| `client_methodology.rpt` | Hinweise zu Takten, unkonstruierten Pfaden | informativ, keine Pflicht |
-| `client_clock_interaction.rpt` | Taktdomänen | nur `clk_100mhz` (Bus-Takte sind Daten, kein Takt) |
+| `client_vivado.log` | Lines `ERROR`, `CRITICAL WARNING`, `[Synth 8-...]` with `usart8251`, `personality_sio2`; "ignored"/"unconnected"/"constant driver" on `exp`; the generics line | no `ERROR`; no `CRITICAL WARNING` except those named below; generics as intended |
+| `client_utilization_synth.rpt`, `client_utilization.rpt` | LUT, FF, block RAM (`RAMB36`/`RAMB18`) | The 64-KiB RAM (`ram_t` 0..65535 x 8 bit) needs 512 kbit, that is 16 of the 25 RAMB36 of the XC7A15T (device counts from memory). Expected: RAM as block RAM, not as LUT RAM or flip-flops. SIO-2 (FIFO 16 x 8 bit) and boot ROM (256 bytes) should fit in LUT RAM/LUTs; total well below 50% of the LUTs |
+| `client_io.rpt` | Pin table: `exp[1]`, `exp[3]`, `exp[5]`, `exp[7]`, `exp[8]`, `exp[9]` with Pull Type `PULLUP`; all 86 ports with `LVCMOS33`; `exp[0..15]` in bank 35 | as in the XDC; no port without LOC |
+| `client_drc.rpt` (after route), `client_drc_synth.rpt` | Rules `NSTD-1`/`UCIO-1` (port without IOSTANDARD/LOC), `CFGBVS-1`, `BIVC`/bank voltage, warnings about pull-ups on ports without a buffer | no `Error`; no `NSTD-1`/`UCIO-1`. A warning about a `PULLUP` on a port that has no buffer in the default configuration (all `exp` pins are constantly high-impedance there) is possible and harmless |
+| `client_check_timing.rpt` | `no_input_delay`, `no_output_delay`, `unconstrained_internal_endpoints`, `no_clock` | Ports `f_*`, `exp[*]`, `ls_*`, `ui_*` without `set_input_delay`/`set_output_delay` will probably be named: **intentional** (asynchronous bus lines, excluded by `set_false_path`, a decision from the earlier XDC proposal). Not expected: `no_clock` on registers, a port that is unintentionally without LOC, unconstrained internal endpoints |
+| `client_timing_summary.rpt` | WNS/WHS/TNS, `clk_100mhz`, "unconstrained" section | WNS ≥ 0 and WHS ≥ 0 for `clk_100mhz` (10 ns). Both configurations should meet timing at 100 MHz |
+| `client_timing_paths.rpt` | `set_max_delay` pad to pad: `f_pdbin` → `ls_di_tx_oe_n` (12 ns), `f_phlda` → `ls_ctl_tx_oe_n` (12 ns), `f_phlda` → `ls_di_tx_oe_n` (12 ns); the three strobe outputs `f_psync_o`, `f_pdbin_o`, `f_pwr_n_o` (clock to pad at most 9 ns) | Pad-to-pad paths ≤ 12 ns (the planning limit, not derived) and well below the 70 ns budget from `port-plan.md` Section 8; strobes ≤ 9 ns |
+| `client_cdc.rpt` | Synchronizer chains (`*_meta`, `*_s`, `*_sync`) recognized as safe (ASYNC_REG from the XDC); in Run B, additionally the chains `rxd_m/rxd_s`, `cts_m/cts_s`, `dsr_m/dsr_s` in `usart8251.vhdl` (2 flip-flops, **without** ASYNC_REG in the XDC) | The bus chains with no objection. The three USART chains are probably recognized as "2-FF synchronizers", but without ASYNC_REG; that is an XDC proposal (see the report, open question) and not an error |
+| `client_methodology.rpt` | Notes on clocks, unconstrained paths | informative, not required |
+| `client_clock_interaction.rpt` | Clock domains | only `clk_100mhz` (bus clocks are data, not a clock) |
 
-## 4. Erwartetes Ergebnis
+## 4. Expected result
 
-- Lauf A und Lauf B: Synthese, Platzierung und Routing laufen ohne `ERROR` durch; keine Fehler im DRC; WNS/WHS ≥ 0 bei 100 MHz; Pad-zu-Pad- und Strobe-Grenzen eingehalten.
-- Lauf B gegenüber A: mehr LUTs/FFs (USART, FIFO, Baudteiler), kein zusätzlicher Block-RAM (außer die Synthese legt die FIFO oder das ROM in Block-RAM; das ist unkritisch). `exp[0]`, `exp[2]`, `exp[10]`, `exp[11]` sind nun getrieben (OBUFT); `exp[1]`, `exp[3]`, `exp[5]` werden gelesen (IBUF).
-- In der Standardkonfiguration steuert der Entwurf alle `exp`-Pins konstant hochohmig; dass Vivado dafür einen Puffer oder nur eine Warnung erzeugt, ist offen.
+- Run A and Run B: synthesis, placement, and routing complete without `ERROR`; no errors in the DRC; WNS/WHS ≥ 0 at 100 MHz; pad-to-pad and strobe limits met.
+- Run B compared with A: more LUTs/FFs (USART, FIFO, baud divider), no additional block RAM (unless synthesis places the FIFO or the ROM in block RAM; that is not critical). `exp[0]`, `exp[2]`, `exp[10]`, `exp[11]` are now driven (OBUFT); `exp[1]`, `exp[3]`, `exp[5]` are read (IBUF).
+- In the default configuration, the design drives all `exp` pins constantly high-impedance; whether Vivado generates a buffer for that or only a warning is open.
 
-## 5. Welche Ergebnisse den Entwurf ändern würden
+## 5. Which results would change the design
 
-| Befund | Folge |
+| Finding | Consequence |
 |---|---|
-| `ERROR` bei `synth_design` in `usart8251.vhdl`/`personality_sio2.vhdl` (nicht synthesefähige Konstruktion, VHDL-2008-Unterstützung) | Quelltext der Persönlichkeit anpassen; Fehlermeldung wörtlich weitergeben |
-| `-generic ENABLE_SIO2=true` wird nicht akzeptiert | Schreibweise der Generics im Tcl ändern (kein Eingriff in den Entwurf) |
-| 64-KiB-RAM wird nicht als Block-RAM abgebildet (LUT-RAM oder Flip-Flops, LUT-Zahl in Lauf A im fünfstelligen Bereich) | RAM-Beschreibung in `personality_ram4a4.vhdl` auf das Block-RAM-Muster umstellen (Synchron-Lesen), neue Simulation nötig |
-| Pad-zu-Pad > 12 ns oder deutlich nah an 70 ns | Logik am Pfad ändern (`ls_di_tx_oe_n`, `ls_ctl_tx_oe_n`), Grenze neu bewerten, Simulations-Pad-Delays aktualisieren |
-| Strobe-Ausgang > 9 ns Takt-bis-Pad | Konstruktion bzw. Port-Plan Abschnitt 8.2 neu rechnen; Master/Client-Strobe-Timing mit dem Timing-Beauftragten abstimmen |
-| WNS < 0 in Lauf B, aber nicht in A | Pfad in `client_timing_summary.rpt` ansehen (vermutlich FIFO/Baudteiler); Pipelining im USART |
-| Fehlende `PULLUP`-Einträge in `client_io.rpt`, `UCIO-1`/`NSTD-1` | XDC prüfen; der Pull-up-Vorschlag ist nicht übernommen oder ein Port ist unbelegt |
-| `CRITICAL WARNING` "set_false_path ... no valid object" oder ähnlich am XDC-Ende | Die Ausnahmen für `exp[*]` greifen nicht; XDC-Muster prüfen |
-| Doppel-Treiber / `Multiple drivers` an `exp` | `s100_client_main.vhdl` prüfen |
+| `ERROR` at `synth_design` in `usart8251.vhdl`/`personality_sio2.vhdl` (construct that cannot be synthesized, VHDL-2008 support) | Adapt the personality source; pass the error message on verbatim |
+| `-generic ENABLE_SIO2=true` is not accepted | Change the spelling of the generics in the Tcl (no change to the design) |
+| 64-KiB RAM is not mapped as block RAM (LUT RAM or flip-flops, LUT count in Run A in the five-digit range) | Change the RAM description in `personality_ram4a4.vhdl` to the block-RAM pattern (synchronous read); a new simulation is needed |
+| Pad-to-pad > 12 ns or clearly close to 70 ns | Change the logic on the path (`ls_di_tx_oe_n`, `ls_ctl_tx_oe_n`), reassess the limit, update the simulation pad delays |
+| Strobe output > 9 ns clock-to-pad | Recalculate the design or port-plan Section 8.2; coordinate master/client strobe timing with the timing owner |
+| WNS < 0 in Run B, but not in A | Inspect the path in `client_timing_summary.rpt` (probably FIFO/baud divider); pipelining in the USART |
+| Missing `PULLUP` entries in `client_io.rpt`, `UCIO-1`/`NSTD-1` | Check the XDC; the pull-up proposal was not adopted, or a port is unassigned |
+| `CRITICAL WARNING` "set_false_path ... no valid object" or similar at the end of the XDC | The exceptions for `exp[*]` do not take effect; check the XDC patterns |
+| Double driver / `Multiple drivers` on `exp` | Check `s100_client_main.vhdl` |
 
-## 6. Rückmeldung
+## 6. Feedback
 
-Bitte schicken (oder in das Repository legen): `client_vivado.log`, `client_timing_summary.rpt`, `client_utilization.rpt`, `client_io.rpt`, `client_drc.rpt`, `client_check_timing.rpt` für Lauf A und Lauf B sowie die Vivado-Version. Die offenen Entscheidungen (Pull-ups auf `exp[8]`/`exp[9]`, `exp[6]`, `DRIVE`/`SLEW`, ASYNC_REG für die USART-Synchronisierer) stehen im Bericht zu dieser Vorbereitung und als Kommentar im Kopf des XDC-Abschnitts.
+Please send (or place in the repository): `client_vivado.log`, `client_timing_summary.rpt`, `client_utilization.rpt`, `client_io.rpt`, `client_drc.rpt`, `client_check_timing.rpt` for Run A and Run B, and the Vivado version. The open decisions (pull-ups on `exp[8]`/`exp[9]`, `exp[6]`, `DRIVE`/`SLEW`, ASYNC_REG for the USART synchronizers) are in the report on this preparation and as a comment in the header of the XDC section.
 
-## 7. Was hier bewusst fehlt
+## 7. What is deliberately omitted here
 
-- Kein `set_input_delay`/`set_output_delay` für die asynchronen seriellen Eingänge (`exp[1]`, `exp[3]`, `exp[5]`, `exp[7]`). Die Pfade sind per `set_false_path` aus der Analyse genommen.
-- Keine Änderung an PACKAGE_PIN/LOC. Alle 16 `exp`-Zeilen sind gegen das J5-Profil (`j5-profile-serial-v1.csv`) geprüft: Ball, Modulstecker, Bank-Pin und J5-Pin (5 + 2n) stimmen.
-- Kein Lauf des Masters in dieser Checkliste (dessen Timing gehört dem anderen Auftrag).
+- No `set_input_delay`/`set_output_delay` for the asynchronous serial inputs (`exp[1]`, `exp[3]`, `exp[5]`, `exp[7]`). The paths are taken out of the analysis by `set_false_path`.
+- No change to PACKAGE_PIN/LOC. All 16 `exp` rows were checked against the J5 profile (`j5-profile-serial-v1.csv`): ball, module connector, bank pin, and J5 pin (5 + 2n) match.
+- No master run in this checklist (its timing belongs to the other assignment).

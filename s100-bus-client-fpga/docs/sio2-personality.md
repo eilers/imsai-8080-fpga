@@ -1,197 +1,197 @@
-# SIO-2-Persönlichkeit und Boot-ROM (Phase 1, nur Simulation)
+# SIO-2 personality and boot ROM (Phase 1, simulation only)
 
-Stand: Phase 1. Alles hier ist **nur in der Simulation** getestet (nvc, `./sim/run_cosim.sh`), nicht in Hardware und nicht synthetisiert. Die Pin-Datei (XDC, siehe Abkürzungen) und alle KiCad-Dateien sind unverändert.
+As of: Phase 1. Everything here is tested **only in simulation** (nvc, `./sim/run_cosim.sh`), not in hardware and not synthesized. The pin file (XDC, see abbreviations) and all KiCad files are unchanged.
 
-## Abkürzungen
+## Abbreviations
 
-**SIO** = Serial Input/Output (IMSAI-Serienkarte; die **SIO-2** hat zwei Kanäle, hier wird nur Kanal 1 nachgebildet). **UART** = Universal Asynchronous Receiver/Transmitter (Baustein oder Funktion für asynchrone serielle Daten). **USART** = Universal Synchronous/Asynchronous Receiver/Transmitter (wie UART, zusätzlich synchron). **8251(A)** = Intel-USART-Baustein, Vorbild des Modells; die SIO-2 trägt laut Handbuch den 8251, das verfügbare Datenblatt beschreibt die verbesserte Version 8251A. **FIFO** = First In, First Out (Warteschlange; hier 16 Byte Empfangspuffer). **ROM** = Read-Only Memory (Festwertspeicher). **RAM** = Random Access Memory (Schreib-Lese-Speicher). **PHANTOM\*** = S-100-Busleitung, die RAM-Karten für einen Adressbereich sperrt, damit ein ROM dort antworten kann. **J5** = 2x20-Stecker der Client-Platine (Netze `EXP0..EXP15`). **TXD/RXD** = Transmit/Receive Data (Sende-/Empfangsdaten). **RTS/CTS** = Request/Clear To Send (Hardware-Flusskontrolle). **DTR/DSR** = Data Terminal Ready/Data Set Ready (Bereitschaftsleitungen). **DTE** = Data Terminal Equipment (Endgeräteseite einer RS-232-Strecke, zum Beispiel PC oder Terminal; sendet auf TXD an Pin 2 des 25-poligen Steckers). **DCE** = Data Circuit-terminating Equipment (Geräte-/Modemseite; empfängt auf Pin 2, sendet auf Pin 3). **RS-232** = serieller Standard mit +/-3 bis +/-15 V (EIA-Norm; **EIA** = Electronic Industries Association). **TTL** = Transistor-Transistor-Logik (5-V-Pegel). **PIC-8** = IMSAI-Karte für Prioritäts-Interrupts und Uhr (Priority Interrupt/Clock board). **SIOC** = IMSAI-Zusatzplatine mit einstellbarem Taktteiler für die SIO. **LED** = Leuchtdiode. **VI\*** = Vectored-Interrupt-Leitungen des S-100-Busses. **INTA** = Interrupt Acknowledge. **XDC** = Xilinx Design Constraints. **CPU** = Central Processing Unit (hier Intel 8080). **TB** = Testbench. **PE/OE/FE** = Parity/Overrun/Framing Error (Paritäts-, Überlauf-, Rahmenfehler). **TxRDY/RxRDY/TxE** = Sender bereit / Empfänger hat Zeichen / Sender leer (`TxE` heißt im Datenblatt TxEMPTY). **SYNDET/BRKDET** = Sync Detect / Break Detect (Synchronzeichen erkannt / Break erkannt, dasselbe Statusbit). **IE** = Interrupt Enable (Unterbrechung freigeben). **IR/ER** = Internal Reset/Error Reset (Bits im Command-Befehl). **ANI** = 8080-Befehl "AND Immediate" (AND mit Konstante). **OCR** = Optical Character Recognition (Texterkennung; das Handbuch ist ein Scan). **PDF** = Portable Document Format. **ASCII** = American Standard Code for Information Interchange. **EOF** = End Of File. **VHDL** = Hardwarebeschreibungssprache. **nvc** = quelloffener VHDL-Simulator. **FPGA** = Field Programmable Gate Array (frei programmierbarer Logikbaustein). **I2C** = Inter-Integrated Circuit (Zweidrahtbus aus Takt **SCL** und Daten **SDA**). **ADP** = Adapter (J5-Adapterkarte). **DMA** = Direct Memory Access (Buszugriff ohne CPU). **POC\*** = Power-On Clear (Einschalt-Rücksetzleitung des S-100-Busses). **DB9** = 9-poliger D-Sub-Stecker. **SBRK** = Send Break (Command-Bit). **BIOS** = Basic Input/Output System (hardwarenahe Ein-/Ausgaberoutinen von CP/M). **IEEE** = Institute of Electrical and Electronics Engineers (Normungsgremium; IEEE 696 ist die S-100-Norm). Großgeschriebene Wörter wie MOV, MVI oder OUT sind Assembler-Befehle des 8080. **IEEE 696** = IEEE-Standard 696-1983 des S-100-Busses (Zahlenwerte unten, soweit dort vorhanden). **MOSFET** = Metall-Oxid-Feldeffekttransistor (hier Q16, TN0702N3-G, als Pegelwandler zwischen Bus und FPGA). **Open Collector** = Ausgang, der eine Leitung nur nach Low ziehen oder loslassen kann, nie nach High treiben. **wired-OR** = mehrere solcher Ausgänge teilen sich eine Leitung (hier: Low gewinnt, ein Pull-up hält sie sonst auf High). **FPGA** = Field Programmable Gate Array. **tPOV** = Mindestüberlappung von PHANTOM\* mit dem Lese-/Schreibstrobe (IEEE 696). **FF** = Flipflop.
+**SIO** = Serial Input/Output (IMSAI serial card; the **SIO-2** has two channels, here only channel 1 is modelled). **UART** = Universal Asynchronous Receiver/Transmitter (device or function for asynchronous serial data). **USART** = Universal Synchronous/Asynchronous Receiver/Transmitter (like UART, additionally synchronous). **8251(A)** = Intel USART device, prototype of the model; according to the manual the SIO-2 carries the 8251, the available datasheet describes the improved version 8251A. **FIFO** = First In, First Out (queue; here a 16-byte receive buffer). **ROM** = Read-Only Memory (fixed-value memory). **RAM** = Random Access Memory (read-write memory). **PHANTOM\*** = S-100 bus line that disables RAM cards for an address range so that a ROM can answer there. **J5** = 2x20 connector of the client board (nets `EXP0..EXP15`). **TXD/RXD** = Transmit/Receive Data (transmit/receive data). **RTS/CTS** = Request/Clear To Send (hardware flow control). **DTR/DSR** = Data Terminal Ready/Data Set Ready (ready lines). **DTE** = Data Terminal Equipment (terminal side of an RS-232 link, for example a PC or terminal; transmits on TXD at pin 2 of the 25-pin connector). **DCE** = Data Circuit-terminating Equipment (device/modem side; receives on pin 2, transmits on pin 3). **RS-232** = serial standard with +/-3 to +/-15 V (EIA standard; **EIA** = Electronic Industries Association). **TTL** = Transistor-Transistor Logic (5 V levels). **PIC-8** = IMSAI card for priority interrupts and clock (Priority Interrupt/Clock board). **SIOC** = IMSAI add-on board with an adjustable clock divider for the SIO. **LED** = light-emitting diode. **VI\*** = Vectored-Interrupt lines of the S-100 bus. **INTA** = Interrupt Acknowledge. **XDC** = Xilinx Design Constraints. **CPU** = Central Processing Unit (here Intel 8080). **TB** = Testbench. **PE/OE/FE** = Parity/Overrun/Framing Error (parity, overrun, and framing error). **TxRDY/RxRDY/TxE** = transmitter ready / receiver has a character / transmitter empty (`TxE` is called TxEMPTY in the datasheet). **SYNDET/BRKDET** = Sync Detect / Break Detect (sync character detected / break detected, the same status bit). **IE** = Interrupt Enable (enable interrupt). **IR/ER** = Internal Reset/Error Reset (bits in the Command instruction). **ANI** = 8080 instruction "AND Immediate" (AND with a constant). **OCR** = Optical Character Recognition (text recognition; the manual is a scan). **PDF** = Portable Document Format. **ASCII** = American Standard Code for Information Interchange. **EOF** = End Of File. **VHDL** = hardware description language. **nvc** = open-source VHDL simulator. **FPGA** = Field Programmable Gate Array (freely programmable logic device). **I2C** = Inter-Integrated Circuit (two-wire bus of clock **SCL** and data **SDA**). **ADP** = Adapter (J5 adapter card). **DMA** = Direct Memory Access (bus access without the CPU). **POC\*** = Power-On Clear (power-on reset line of the S-100 bus). **DB9** = 9-pin D-sub connector. **SBRK** = Send Break (Command bit). **BIOS** = Basic Input/Output System (hardware-near input/output routines of CP/M). **IEEE** = Institute of Electrical and Electronics Engineers (standards body; IEEE 696 is the S-100 standard). Uppercase words such as MOV, MVI, or OUT are assembler instructions of the 8080. **IEEE 696** = IEEE Standard 696-1983 of the S-100 bus (numeric values below, where present there). **MOSFET** = Metal-Oxide-Semiconductor Field-Effect Transistor (here Q16, TN0702N3-G, as a level shifter between bus and FPGA). **Open Collector** = output that can only pull a line low or release it, never drive it high. **wired-OR** = several such outputs share one line (here: low wins, a pull-up otherwise holds it high). **FPGA** = Field Programmable Gate Array. **tPOV** = minimum overlap of PHANTOM\* with the read/write strobe (IEEE 696). **FF** = flip-flop.
 
-## Quellen und Prüfstand
+## Sources and check status
 
-* **IMSAI SIO-2 Handbuch** (Kapitel 9, "SIO 2 Rev. 3", 60 PDF-Seiten, gescannt): wegen des vermutlichen Urheberrechts **nicht im Repository**. Zitiert wird als "IMSAI SIO-2 Manual, page X, section Y, uploaded by Stefan, not committed". Seitenangaben unten sind die gedruckten Seitennummern; PDF-Seite = gedruckte Nummer + 6 ab Seite 9-20 (9-36 ist PDF-Seite 42), 9-1 bis 9-5 sind PDF-Seite 3 bis 7, 9A-n ist PDF-Seite 44 + n. Die Stücklisten (PDF-Seite 17 bis 21) und die Fotos tragen keine gedruckte Nummer. Gelesen mit OCR, die Schlüsselseiten (9-21, 9-23, 9-24, 9-30, 9-35, 9-36, 9A-14) zusätzlich als Bild geprüft. Das PDF enthält **keinen Schaltplan** der SIO-2 (nur Fotos, Bestückungspläne, Stücklisten): Aussagen, die nur der Schaltplan belegt (Polarität des Steuerports, RESET-Verdrahtung, Pinbelegung des Baudsockels B11), sind unten als offen geführt.
-* Für die Programmierung des 8251 verweist das Handbuch selbst auf das Intel-Handbuch (page 9-20, section User Guide). Die Registerbits stammen daher aus dem **Intel 8251A-Datenblatt** (Bestell-Nr. 205222-002, Nov. 1986): <https://mark-ogden.uk/files/intel/publications/205222-002%208251A%20Programmable%20Communication%20Interface-Nov86.pdf> (frei abrufbar, nicht im Repository). Gegenprobe der Statusbits im Intel Peripheral Design Handbook 1979 (bitsavers.org). Achtung: Handbuch und Stückliste nennen den **8251** (nicht 8251A); ein Datenblatt des 8251 ohne "A" wurde nicht ausgewertet.
+* **IMSAI SIO-2 Manual** (chapter 9, "SIO 2 Rev. 3", 60 PDF pages, scanned): because of presumed copyright **not in the repository**. Cited as "IMSAI SIO-2 Manual, page X, section Y, uploaded by Stefan, not committed". Page references below are the printed page numbers; PDF page = printed number + 6 from page 9-20 (9-36 is PDF page 42), 9-1 to 9-5 are PDF pages 3 to 7, 9A-n is PDF page 44 + n. The bills of materials (PDF pages 17 to 21) and the photographs carry no printed number. Read with OCR; the key pages (9-21, 9-23, 9-24, 9-30, 9-35, 9-36, 9A-14) additionally checked as images. The PDF contains **no schematic** of the SIO-2 (only photographs, placement drawings, bills of materials): statements that only the schematic supports (polarity of the control port, RESET wiring, pin assignment of baud socket B11) are listed below as open.
+* For programming the 8251 the manual itself refers to the Intel manual (page 9-20, section User Guide). The register bits therefore come from the **Intel 8251A datasheet** (order no. 205222-002, Nov. 1986): <https://mark-ogden.uk/files/intel/publications/205222-002%208251A%20Programmable%20Communication%20Interface-Nov86.pdf> (freely available, not in the repository). Cross-check of the status bits in the Intel Peripheral Design Handbook 1979 (bitsavers.org). Note: the manual and the bill of materials name the **8251** (not 8251A); a datasheet of the 8251 without "A" was not evaluated.
 
-## Aufbau
+## Structure
 
 ```
-s100_client_main (Generics wählen Persönlichkeiten)
- ├─ s100_client_bus_interface   (unverändert)
- ├─ personality_ram4a4          (RAM, Port FEh)      ENABLE_RAM  (Default true)
- ├─ personality_sio2            + usart8251          ENABLE_SIO2 (Default false)
- └─ personality_bootrom         + bootrom_image_pkg  ENABLE_BOOTROM (Default false)
+s100_client_main (generics select personalities)
+ ├─ s100_client_bus_interface   (unchanged)
+ ├─ personality_ram4a4          (RAM, port FEh)      ENABLE_RAM  (default true)
+ ├─ personality_sio2            + usart8251          ENABLE_SIO2 (default false)
+ └─ personality_bootrom         + bootrom_image_pkg  ENABLE_BOOTROM (default false)
 ```
 
-Lese-Multiplexer (Priorität): DMA > SIO-2 > Boot-ROM > RAM. Jede Persönlichkeit liefert `rd_req` und `rdata`; der Multiplexer reicht genau eine an `slave_rd_req/slave_rdata` weiter. Mit den Default-Generics ist nur die RAM-Persönlichkeit aktiv und das Verhalten ist wie vorher (der bestehende System-Testlauf liefert unverändert 71 Prüfungen je Stufe).
+Read multiplexer (priority): DMA > SIO-2 > boot ROM > RAM. Each personality supplies `rd_req` and `rdata`; the multiplexer forwards exactly one to `slave_rd_req/slave_rdata`. With the default generics only the RAM personality is active and the behaviour is as before (the existing system test run still yields 71 checks per stage).
 
-Gemeinsame Eingangsaufbereitung: `s100_slave_sync.vhdl` (2-FF-Synchronisierer, gesteuert durch `bus_rx_valid/do_rx_valid`, wie bei der RAM-Persönlichkeit).
+Common input conditioning: `s100_slave_sync.vhdl` (2-FF synchronizer, controlled by `bus_rx_valid/do_rx_valid`, as with the RAM personality).
 
-## Register (Kanal 1)
+## Registers (channel 1)
 
-Basis `SIO_BASE_PORT` (Default 02h, muss gerade sein) = Datenport Kanal 1 = Board-Adresse 00h + 2. Das Handbuch bestätigt dieses Schema: Adressbit A0 wählt Steuerung/Daten (C/D des 8251, 1 = Steuerung), A1 wählt Kanal A, A2 Kanal B, A3 das Steuerport der Karte, A4..A7 sind per Steckbrücke (Sockel C7/D6) die Board-Adresse; die Karte belegt 16 Ports (IMSAI SIO-2 Manual, page 9-1 section Functional Description; page 9-20 and 9-21 section User Guide / SIO Board Addressing; page 9-33 and 9-34 section Board Address Selection; uploaded by Stefan, not committed). Das Beispielprogramm (page 9-36, section Sample sequence) benutzt `OUT 03h`, `IN 03h`, `IN 02h`, `OUT 02h` und lässt `ANI 02h` (RxRDY) maskieren.
+Base `SIO_BASE_PORT` (default 02h, must be even) = data port of channel 1 = board address 00h + 2. The manual confirms this scheme: address bit A0 selects control/data (C/D of the 8251, 1 = control), A1 selects channel A, A2 channel B, A3 the control port of the card, A4..A7 are the board address by jumper (sockets C7/D6); the card occupies 16 ports (IMSAI SIO-2 Manual, page 9-1 section Functional Description; page 9-20 and 9-21 section User Guide / SIO Board Addressing; page 9-33 and 9-34 section Board Address Selection; uploaded by Stefan, not committed). The sample program (page 9-36, section Sample sequence) uses `OUT 03h`, `IN 03h`, `IN 02h`, `OUT 02h` and lets `ANI 02h` (RxRDY) mask.
 
-| Port | Lesen | Schreiben | Stand |
+| Port | Read | Write | Status |
 |---|---|---|---|
-| Basis (02h) | Empfangsdaten (Kopf der FIFO, entfernt das Zeichen) | Sendedaten | Handbuch page 9-20/9-21/9-36 |
-| Basis+1 (03h) | Status | Mode-Befehl (erster Schreibzugriff nach Reset), danach Command-Befehle | Handbuch page 9-20/9-21/9-36 |
-| 04h / 05h | nicht belegt (Kanal 2, Daten/Steuerung) | nicht belegt | Handbuch page 9-20/9-21; **nicht implementiert** |
-| 08h | nicht belegt (Steuerport der Karte) | nicht belegt | Handbuch page 9-21/9-22; **nicht implementiert**, siehe Interrupt |
+| Base (02h) | Receive data (head of the FIFO, removes the character) | Transmit data | Manual page 9-20/9-21/9-36 |
+| Base+1 (03h) | Status | Mode command (first write after reset), then Command instructions | Manual page 9-20/9-21/9-36 |
+| 04h / 05h | not assigned (channel 2, data/control) | not assigned | Manual page 9-20/9-21; **not implemented** |
+| 08h | not assigned (control port of the card) | not assigned | Manual page 9-21/9-22; **not implemented**, see Interrupt |
 
-Steuerport 08h laut Handbuch (page 9-21 section SIO Control I/O Bit Definitions): Lesen b0, b1, b4, b5 immer 1, b2 = Carrier Detect A, b3 = CTS A, b6 = Carrier Detect B, b7 = CTS B; Schreiben b0 = Interrupt-Freigabe A, b1 = Carrier Detect A, b4 = Interrupt-Freigabe B, b5 = Carrier Detect B. Das Handbuch begründet es damit, dass sich CTS über den 8251 selbst nicht lesen lasse (page 9-22).
+Control port 08h according to the manual (page 9-21 section SIO Control I/O Bit Definitions): read b0, b1, b4, b5 always 1, b2 = Carrier Detect A, b3 = CTS A, b6 = Carrier Detect B, b7 = CTS B; write b0 = interrupt enable A, b1 = Carrier Detect A, b4 = interrupt enable B, b5 = Carrier Detect B. The manual justifies this by saying that CTS cannot be read via the 8251 itself (page 9-22).
 
-Status (Handbuch: RxRDY = Bit 1, page 9-36; übrige Bits Datenblatt, Figure 13): b0 TxRDY, b1 RxRDY, b2 TxE, b3 PE, b4 OE, b5 FE, b6 BRKDET, b7 DSR (1 wenn `DSR1_N` Low). Mode (Datenblatt Figure 8; Beispiel `CAh` = 2 Stoppbits, keine Parität, 7 Datenbits, x16, Handbuch page 9-36): b1:0 Taktfaktor (01 x1, 10 x16, 11 x64), b3:2 Datenbits 5..8, b4 Parität ein, b5 gerade, b7:6 Stoppbits (01 = 1, 10 = 1,5, 11 = 2). Command (Datenblatt Figure 12; Beispiel `27h` = TxEN, DTR, RxE, RTS, Handbuch page 9-36): b0 TxEN, b1 DTR, b2 RxE, b3 Break senden, b4 Fehler zurücksetzen (ER), b5 RTS, b6 interner Reset (IR, zurück zum Mode-Befehl), b7 Hunt (EH, ignoriert). Synchronbetrieb ist **nicht** implementiert.
+Status (manual: RxRDY = bit 1, page 9-36; remaining bits datasheet, Figure 13): b0 TxRDY, b1 RxRDY, b2 TxE, b3 PE, b4 OE, b5 FE, b6 BRKDET, b7 DSR (1 when `DSR1_N` is low). Mode (datasheet Figure 8; example `CAh` = 2 stop bits, no parity, 7 data bits, x16, manual page 9-36): b1:0 clock factor (01 x1, 10 x16, 11 x64), b3:2 data bits 5..8, b4 parity on, b5 even, b7:6 stop bits (01 = 1, 10 = 1.5, 11 = 2). Command (datasheet Figure 12; example `27h` = TxEN, DTR, RxE, RTS, manual page 9-36): b0 TxEN, b1 DTR, b2 RxE, b3 send break, b4 reset errors (ER), b5 RTS, b6 internal reset (IR, back to the Mode command), b7 Hunt (EH, ignored). Synchronous operation is **not** implemented.
 
-Reset: Nach RESET\* ist der erste Schreibzugriff auf Port 03h der Mode-Befehl; das Beispielprogramm des Handbuchs (page 9-36, "Reset IMSAI 8080 before running") schreibt direkt Mode und Command, ohne Vorlaufbytes. Die Software-Folge `00h 00h 00h 40h` (drei Nullbytes, dann IR) stammt aus dem Datenblatt (Hinweis "Internal Reset on Power-up") und steht nicht im Handbuch; das Modell akzeptiert beides.
+Reset: After RESET\* the first write to port 03h is the Mode command; the sample program of the manual (page 9-36, "Reset IMSAI 8080 before running") writes Mode and Command directly, without preamble bytes. The software sequence `00h 00h 00h 40h` (three zero bytes, then IR) comes from the datasheet (note "Internal Reset on Power-up") and is not in the manual; the model accepts both.
 
-Änderungen gegenüber der ersten Fassung (Datenblatt 8251A): Das Statusbit RxRDY folgt dem RxRDY-Pin und ist bei RxE = 0 immer 0 (das Zeichen bleibt in der FIFO les- und nach RxE = 1 wieder sichtbar); BRKDET erscheint erst, wenn RxD über zwei aufeinanderfolgende Zeichenzeiten Low bleibt (Start, Daten, Parität, ein Stoppbit je Zeichen, zweites Stoppbit in der Mitte abgetastet) und endet, sobald RxD wieder High ist. Das erste Zeichen eines Breaks (00h mit FE) wird wie bisher gespeichert.
+Changes compared with the first version (8251A datasheet): Status bit RxRDY follows the RxRDY pin and is always 0 when RxE = 0 (the character remains readable in the FIFO and becomes visible again after RxE = 1); BRKDET appears only when RxD stays low for two consecutive character times (start, data, parity, one stop bit per character, second stop bit sampled in the middle) and ends as soon as RxD is high again. The first character of a break (00h with FE) is stored as before.
 
-Abweichungen vom echten 8251 (Absicht): 16-Byte-FIFO statt Einzelregister (bei voller FIFO wird das neue Zeichen verworfen und OE gesetzt, der echte Baustein überschreibt das alte); PE/FE/OE sind klebend bis Fehler-Reset; RTS wird zusätzlich automatisch von der FIFO gesteuert (Hysterese: aus ab 12 Zeichen, wieder ein bei 8); CTS (Generic `SIO_CTS_ENABLE`, Default aus = wie "CTS dauerhaft freigegeben" nach Handbuch page 9-29) sperrt nur den **Start** eines Zeichens. Die Baudrate kommt nicht von einem Takteingang, sondern aus `SIO_BAUD_DIV` (Systemtakte pro Baudtakt; eine Bitzeit dauert `SIO_BAUD_DIV` x Taktfaktor Takte). Das entspricht der echten Karte: ihr Baudtakt ist fest 16 x Baudrate, die Raten der Tabelle stimmen laut Handbuch nur bei x16 (page 9-27, 9-35). 651 ergibt bei 100 MHz genau 9600 Baud; die echte Karte teilt den 2-MHz-Takt durch 13 (153,8 kHz = 16 x 9615 Baud, page 9-5 section SIO Theory of Operation), `SIO_BAUD_DIV` = 650 würde diesen Takt exakt nachbilden. Die echte Karte erreicht asynchron höchstens 9600 Baud (page 9-1, 9-2); der Generic erlaubt mehr (J5-Profil nennt bis 115200 Baud).
+Deviations from the real 8251 (intentional): 16-byte FIFO instead of a single register (when the FIFO is full the new character is discarded and OE is set; the real device overwrites the old one); PE/FE/OE are sticky until error reset; RTS is additionally controlled automatically by the FIFO (hysteresis: off from 12 characters, on again at 8); CTS (generic `SIO_CTS_ENABLE`, default off = like "CTS permanently enabled" according to manual page 9-29) blocks only the **start** of a character. The baud rate does not come from a clock input, but from `SIO_BAUD_DIV` (system clocks per baud clock; one bit time lasts `SIO_BAUD_DIV` x clock factor clocks). This matches the real card: its baud clock is fixed at 16 x baud rate; according to the manual the rates of the table apply only at x16 (page 9-27, 9-35). 651 at 100 MHz yields exactly 9600 baud; the real card divides the 2 MHz clock by 13 (153.8 kHz = 16 x 9615 baud, page 9-5 section SIO Theory of Operation); `SIO_BAUD_DIV` = 650 would reproduce this clock exactly. The real card reaches at most 9600 baud asynchronously (page 9-1, 9-2); the generic allows more (the J5 profile names up to 115200 baud).
 
-Baudraten der SIO-2 (Steckbrücken im Sockel B11, Kanal A an Pin 12, Kanal B an Pin 11; Pin 1 = 9600, 2 = 4800, 3 = 2400, 4 = 1200, 5 = 600, 6 = 300, 7 = 150, 8 = 110 Baud bei x16; synchron das 16-fache): Handbuch page 9A-10 und 9A-14 (Sockel A5 der SIOC, "arranged identically with B11"), Beispiele page 9-35 (110 Baud = Pin 8, 1200 Baud = Pin 4). 110 Baud entsteht durch Teilung der 2400-Baud-Leitung durch 11 und 2 (page 9-5). Beliebige andere Raten (15 Hz bis 56 kHz Takt) über die SIOC-Platine (page 9A-1, 9A-10).
+Baud rates of the SIO-2 (jumpers in socket B11, channel A on pin 12, channel B on pin 11; pin 1 = 9600, 2 = 4800, 3 = 2400, 4 = 1200, 5 = 600, 6 = 300, 7 = 150, 8 = 110 baud at x16; synchronous 16 times that): manual page 9A-10 and 9A-14 (socket A5 of the SIOC, "arranged identically with B11"), examples page 9-35 (110 baud = pin 8, 1200 baud = pin 4). 110 baud is produced by dividing the 2400-baud line by 11 and 2 (page 9-5). Any other rates (15 Hz to 56 kHz clock) via the SIOC board (page 9A-1, 9A-10).
 
-Interrupt: `int_req[7:0]` (ein Bit, `SIO_INT_LINE`) zieht bei `SIO_INT_ON_RX` (RxRDY) bzw. `SIO_INT_ON_TX` (TxRDY) die entsprechende `VI*`-Leitung (Open Collector). INTA wird nicht beantwortet (kein RST-Vektor), Software muss den Interrupt über Polling-Status/Handler selbst bedienen. Das passt zum Handbuch, soweit es reicht: Die SIO-2 selbst beantwortet INTA nicht, die Prioritätslogik liegt auf der PIC-8 (page 9-1). Das Handbuch kennt **mehr** als das Modell: vier ODER-verknüpfte Quellen TxRDY, TxEMPTY, RxRDY und SYNDET, pro Kanal per Steuerport-Bit (b0/b4) freigebbar, per Steckbrücke im Sockel D3 auf eine beliebige der Leitungen VI0..VI7 geführt (page 9-5, 9-21, 9-22, 9-30, 9-31). TxRDY und RxRDY fallen weg, wenn die Funktion per Command-Byte gesperrt wird (das Modell tut dies über die Pins `txrdy_pin`/`rxrdy_pin`); TxEMPTY fällt nur durch Schreiben eines Zeichens weg (nicht modelliert).
+Interrupt: `int_req[7:0]` (one bit, `SIO_INT_LINE`) pulls the corresponding `VI*` line (open collector) on `SIO_INT_ON_RX` (RxRDY) or `SIO_INT_ON_TX` (TxRDY). INTA is not answered (no RST vector); software must service the interrupt itself via polling status/handler. This matches the manual as far as it goes: the SIO-2 itself does not answer INTA; the priority logic is on the PIC-8 (page 9-1). The manual knows **more** than the model: four OR-combined sources TxRDY, TxEMPTY, RxRDY, and SYNDET, enableable per channel by a control-port bit (b0/b4), routed by jumper in socket D3 to any of the lines VI0..VI7 (page 9-5, 9-21, 9-22, 9-30, 9-31). TxRDY and RxRDY drop when the function is disabled by the Command byte (the model does this via pins `txrdy_pin`/`rxrdy_pin`); TxEMPTY drops only by writing a character (not modelled).
 
-## J5-Profil "serial v1" (Top-Level-Port `exp`, XDC unverändert)
+## J5 profile "serial v1" (top-level port `exp`, XDC unchanged)
 
-| EXP | Signal | Richtung | | EXP | Signal | Richtung |
+| EXP | Signal | Direction | | EXP | Signal | Direction |
 |---|---|---|---|---|---|---|
 | 0 | TXD1 | out | | 8 | SCL | Hi-Z (Phase 1) |
 | 1 | RXD1 | in | | 9 | SDA | Hi-Z (Phase 1) |
 | 2 | RTS1_N | out | | 10 | LED_TX | out |
 | 3 | CTS1_N | in | | 11 | LED_RX | out |
-| 4 | reserviert | Hi-Z | | 12..15 | reserviert | Hi-Z |
-| 5 | DSR1_N | in | | 6 | ADP_OE_N | Hi-Z (sicherer Default) |
-| 7 | ADP_INT_N | in (ungenutzt) | | | | |
+| 4 | reserved | Hi-Z | | 12..15 | reserved | Hi-Z |
+| 5 | DSR1_N | in | | 6 | ADP_OE_N | Hi-Z (safe default) |
+| 7 | ADP_INT_N | in (unused) | | | | |
 
-`ADP_OE_N` bleibt Hi-Z (der Adapter zieht per Pull-up auf "gesperrt"), nur `ADP_FORCE_ENABLE = true` treibt Low. Das Auslesen der Adapter-ID über I2C ist nicht Teil von Phase 1. Ohne `ENABLE_SIO2` sind alle 16 Leitungen Hi-Z.
+`ADP_OE_N` remains Hi-Z (the adapter pulls it to "disabled" via a pull-up); only `ADP_FORCE_ENABLE = true` drives low. Reading the adapter ID over I2C is not part of Phase 1. Without `ENABLE_SIO2` all 16 lines are Hi-Z.
 
-Polarität und RS-232 laut Handbuch: Die 8251-Eingänge DSR und CTS sind aktiv Low (Datenblatt: Statusbit b7 = 1, wenn der DSR-Pin Low ist; CTS Low erlaubt das Senden), `DSR1_N`/`CTS1_N` im J5-Profil sind ebenfalls aktiv Low, das Modell stimmt also pinweise überein. Die SIO-2 setzt RS-232-Empfänger 75189 und -Treiber 75188 ein (Stückliste, PDF-Seite 18 und 20; page 9-5, section SIO Theory of Operation); die Invertierung RS-232 "EIN" (positiv) = Pin Low wird indirekt bestätigt: "CTS dauerhaft freigeben" erreicht das Handbuch mit +5 V auf der RS-232-Seite (page 9-29, section Jumper Socket A3/B8), obwohl der 8251-Pin aktiv Low ist. Steckerbelegung der SIO-2 (page 9-23, section SIO Board I/O Pin Definitions; 25-poliger EIA-Stecker / 26-poliger Flachbandstecker): 2 BA TXD (Flachband 3), 3 BB RXD (5), 4 CA RTS (7), 5 CB CTS (9), 6 CC DSR (11), 7 AB Signalmasse (13), 8 CF Carrier Detect (15), 20 CD DTR (14), 15 DB und 17 DD Sende-/Empfangstakt (4, 8); TTL-Pegel für DTR, DSR, Datenaus und Datenein liegen auf freien Pins (die TTL-Linien sind dort invertiert gekennzeichnet). Mit den Steckbrückensockeln A3 (Kanal A) und B8 (Kanal B) lässt sich die Karte als "Terminal-Ende" (Brücken gerade durch, TXD auf Pin 2, entspricht DTE) oder als "Computer-Ende" (Paare TXD/RXD, RTS/CTS, DTR/DSR vertauscht, TXD auf Pin 3, entspricht DCE) verdrahten (page 9-24, 9-29); das Beispiel auf page 9-35 zeigt die gekreuzte Variante. Das Handbuch benutzt die Begriffe DTE/DCE nicht; die Zuordnung ist aus der Pinbeschreibung geschlossen. Das J5-Profil führt weder DTR noch Carrier Detect heraus (`dtr_n` bleibt offen).
+Polarity and RS-232 according to the manual: The 8251 inputs DSR and CTS are active low (datasheet: status bit b7 = 1 when the DSR pin is low; CTS low permits transmission); `DSR1_N`/`CTS1_N` in the J5 profile are likewise active low, so the model matches pin for pin. The SIO-2 uses RS-232 receivers 75189 and drivers 75188 (bill of materials, PDF pages 18 and 20; page 9-5, section SIO Theory of Operation); the inversion RS-232 "ON" (positive) = pin low is confirmed indirectly: the manual achieves "CTS permanently enabled" with +5 V on the RS-232 side (page 9-29, section Jumper Socket A3/B8), although the 8251 pin is active low. Connector pinout of the SIO-2 (page 9-23, section SIO Board I/O Pin Definitions; 25-pin EIA connector / 26-pin ribbon connector): 2 BA TXD (ribbon 3), 3 BB RXD (5), 4 CA RTS (7), 5 CB CTS (9), 6 CC DSR (11), 7 AB signal ground (13), 8 CF Carrier Detect (15), 20 CD DTR (14), 15 DB and 17 DD transmit/receive clock (4, 8); TTL levels for DTR, DSR, data out, and data in lie on free pins (the TTL lines are marked inverted there). With jumper sockets A3 (channel A) and B8 (channel B) the card can be wired as the "terminal end" (jumpers straight through, TXD on pin 2, corresponding to DTE) or as the "computer end" (pairs TXD/RXD, RTS/CTS, DTR/DSR swapped, TXD on pin 3, corresponding to DCE) (page 9-24, 9-29); the example on page 9-35 shows the crossed variant. The manual does not use the terms DTE/DCE; the assignment is inferred from the pin description. The J5 profile brings out neither DTR nor Carrier Detect (`dtr_n` remains open).
 
-## Boot-ROM
+## Boot ROM
 
-256 Byte bei 0000h..00FFh (`ROM_BASE`), nach RESET\*/POC\* aktiv. Das Abbild wird aus `bootrom/hexloader.asm` mit dem eigenen Zwei-Pass-Assembler `bootrom/asm8080.py` erzeugt (`bootrom/build_bootrom.py`, Prüfung mit `--check`; kreuzgeprüft mit `z80dasm`). Aktuelles Abbild: 207 Byte belegt, Summe 29759, XOR 93 (in `bootrom_image_pkg.vhdl`, generiert, eingecheckt).
+256 bytes at 0000h..00FFh (`ROM_BASE`), active after RESET\*/POC\*. The image is generated from `bootrom/hexloader.asm` with the own two-pass assembler `bootrom/asm8080.py` (`bootrom/build_bootrom.py`, check with `--check`; cross-checked with `z80dasm`). Current image: 207 bytes occupied, sum 29759, XOR 93 (in `bootrom_image_pkg.vhdl`, generated, checked in).
 
-Das Ende des Overlays ist ein `OUT FDh` (`DISABLE_PORT`), vom Loader aus einem 5-Byte-Trampolin im RAM (FFF0h) ausgeführt. Die interne RAM-Persönlichkeit wird zusätzlich je Adresse über `phantom_ovl` maskiert (RAM außerhalb des Fensters bleibt les- und schreibbar, damit der Loader RAM füllen kann).
+The end of the overlay is an `OUT FDh` (`DISABLE_PORT`), executed by the loader from a 5-byte trampoline in RAM (FFF0h). The internal RAM personality is additionally masked per address via `phantom_ovl` (RAM outside the window remains readable and writable so that the loader can fill RAM).
 
-### PHANTOM\*-Treiber (Busleitung Pin 67)
+### PHANTOM\* driver (bus line pin 67)
 
-**Hardwarepfad (aus dem KiCad-Netzlisten-Export der Client-Platine geprüft, nichts geändert):** Bus-Pin 67 (Netz `PHANTOM*`) -> Q16 Drain (TN0702N3-G, Gate an +3,3 V, Source an Netz `F_PHANTOM*`) -> J3-44 und RN2 Pin 3 (10 kOhm gegen +3,3 V) -> FPGA-Pin L1 (`B34_L1_P`), XDC-Port `f_phantom_n` (`LVCMOS33`, `PULLUP true`). Q16 ist ein nicht invertierender, bidirektionaler Durchgangs-MOSFET: FPGA-Pin `'0'` zieht die Busleitung auf Low, `'Z'` lässt sie los (Ruhezustand über RN2 und den FPGA-Pull-up auf High; die Busleitung selbst hängt am Pull-up des Backplane). Vor der Konfiguration sind die FPGA-Pins hochohmig, die Leitung ist also losgelassen. Das FPGA liest die eigene Treiberwirkung zurück (Rückkopplung). Die Frontplatte hängt nur mit einem Eingang an PHANTOM\* (U16, Funktion nicht verifiziert); der Master-FPGA treibt PHANTOM\* nie.
+**Hardware path (checked from the KiCad netlist export of the client board, nothing changed):** Bus pin 67 (net `PHANTOM*`) -> Q16 drain (TN0702N3-G, gate at +3.3 V, source at net `F_PHANTOM*`) -> J3-44 and RN2 pin 3 (10 kOhm to +3.3 V) -> FPGA pin L1 (`B34_L1_P`), XDC port `f_phantom_n` (`LVCMOS33`, `PULLUP true`). Q16 is a non-inverting, bidirectional pass MOSFET: FPGA pin `'0'` pulls the bus line low, `'Z'` releases it (idle state high via RN2 and the FPGA pull-up; the bus line itself hangs on the backplane pull-up). Before configuration the FPGA pins are high-impedance, so the line is released. The FPGA reads back its own drive action (feedback). The front panel hangs on PHANTOM\* only with an input (U16, function unverified); the master FPGA never drives PHANTOM\*.
 
-**Verhalten (`DRIVE_BUS_PHANTOM`/`BOOTROM_DRIVE_PHANTOM`, jetzt Default true; ohne `ENABLE_BOOTROM` wird die Leitung nie angefasst):**
+**Behaviour (`DRIVE_BUS_PHANTOM`/`BOOTROM_DRIVE_PHANTOM`, now default true; without `ENABLE_BOOTROM` the line is never touched):**
 
-* Aktiv Low, nur `'0'` oder `'Z'`, nie `'1'` (`od()` im Top-Level). PHANTOM\* wird gezogen, solange das Overlay aktiv ist, der Bus im Slave-Modus ist und die Adresse im Fenster 0000h..00FFh liegt, für Lese- **und** Schreibzyklen (IEEE 696: Speicher-Slaves müssen bei PHANTOM\* Low für beides gesperrt sein) und auch für I/O-Zyklen mit Fensteradresse.
-* Ein einziges Register (`drive_r`, Startwert `'0'` = losgelassen) steuert den Ausgangstreiber direkt; kein kombinatorischer Pfad zum Pin, damit kein Glitch entsteht. Das Register wird in RESET\*/POC\*, außerhalb des Slave-Modus (DMA/HOLD) und nach `OUT FDh` gelöscht. SLAVE\_CLR\* ändert nichts.
-* Die Freigabe nach dem Fenster wird bis zum Strobe-Ende plus Synchronisierer plus einem Takt gehalten (Strobe-Halten). Grund: IEEE 696 verlangt tPOV = 30 ns Überlappung auch nach dem Strobe; der Master hielt die Adresse nach pDBIN bisher nur 0 ns, wenn ein Zyklus ohne Pause folgte (IEEE tDBAS: 50 ns; die früher genannten „etwa 10 ns“ waren der Abstand der nächsten PHANTOM\*-Flanke zum Strobe-Ende, siehe `sim/docs/timing-sources.md` Abschnitt 3a). Seit `RD_HOLD_NS` = 70 ns in `s100_master.vhdl` hält er Adresse und Status 70 ns nach pDBIN tief. Das Strobe-Halten bleibt bestehen (Entscheidung: beibehalten, bis am Aufbau gemessen ist); es deckt auch Master ab, deren Adresse früher wechselt.
-* `OUT FDh`: PHANTOM\* wird noch im pWR\*-Puls des Zyklus losgelassen (Simulation: etwa 40 ns nach der fallenden pWR\*-Flanke); ab dann antwortet die andere Karte.
-* `EXT_PHANTOM_SELECT` wird ignoriert, solange das FPGA selbst treibt (sonst Rückkopplung).
+* Active low, only `'0'` or `'Z'`, never `'1'` (`od()` at top level). PHANTOM\* is pulled as long as the overlay is active, the bus is in slave mode, and the address lies in the window 0000h..00FFh, for read **and** write cycles (IEEE 696: memory slaves must be disabled for both when PHANTOM\* is low) and also for I/O cycles with a window address.
+* A single register (`drive_r`, initial value `'0'` = released) controls the output driver directly; no combinational path to the pin, so that no glitch arises. The register is cleared on RESET\*/POC\*, outside slave mode (DMA/HOLD), and after `OUT FDh`. SLAVE\_CLR\* changes nothing.
+* The release after the window is held until the strobe end plus synchronizer plus one clock (strobe hold). Reason: IEEE 696 requires tPOV = 30 ns overlap also after the strobe; the master previously held the address after pDBIN for only 0 ns when a cycle followed without a pause (IEEE tDBAS: 50 ns; the previously named “about 10 ns” were the interval of the next PHANTOM\* edge to the strobe end, see `sim/docs/timing-sources.md` section 3a). Since `RD_HOLD_NS` = 70 ns in `s100_master.vhdl` it holds address and status 70 ns after pDBIN low. The strobe hold remains (decision: keep it until it has been measured on the setup); it also covers masters whose address changes earlier.
+* `OUT FDh`: PHANTOM\* is released still during the pWR\* pulse of the cycle (simulation: about 40 ns after the falling pWR\* edge); from then on the other card answers.
+* `EXT_PHANTOM_SELECT` is ignored as long as the FPGA itself drives (otherwise feedback).
 
-**IEEE-696-Werte und Annahmen:** tPOV = 30 ns (Tabelle 8/Bild 15, gedruckt S. 36-37), tAST 70 ns, tSTDB 20 ns, tDBAS 50 ns, tWRASD 100 ns. Daraus **abgeleitet** (nicht im Standard): Adresse gültig bis PHANTOM\* Low höchstens etwa 60 ns (90 ns minus 30 ns tPOV; das Budget der Testbench). Der im Standardtext genannte Pull-up-Wert (360 Ohm?) ist aus dem Text nicht sicher lesbar, **unverifiziert**. Annahme: die RC-Anstiegszeit des Pull-ups und die Verzögerung von Q16 sind in der Simulation nur als feste Durchlaufzeit modelliert.
+**IEEE 696 values and assumptions:** tPOV = 30 ns (Table 8/Figure 15, printed pp. 36-37), tAST 70 ns, tSTDB 20 ns, tDBAS 50 ns, tWRASD 100 ns. From this **derived** (not in the standard): address valid until PHANTOM\* low at most about 60 ns (90 ns minus 30 ns tPOV; the testbench budget). The pull-up value named in the standard text (360 ohm?) is not reliably readable from the text, **unverified**. Assumption: the RC rise time of the pull-up and the delay of Q16 are modelled in the simulation only as a fixed transit time.
 
-**Zeitverhalten der Simulation (TYP/MIN/MAX/SETUP\_WC/HOLD\_WC, Busseite):** Adresse -> PHANTOM\* Low 10..44 ns (Budget 60 ns), PHANTOM\* Low gegenüber dem Strobe-Beginn mit mindestens etwa 445 ns Vorlauf (der Simulationsmaster hat lange T-Zustände; echte 8080-Zyklen sind knapper), Freigabe 30..43 ns nach Adressende, bis 57 ns im ungünstigsten Lauf (Strobe-Halten), nach RESET\*-Ende bis 67 ns bis zur ersten Zuweisung. Keine Überlappungsverletzung tPOV in der Simulation. **Nicht modelliert:** Anstiegszeit durch Pull-up-RC, Backplane-Laufzeiten, Eingangsstufe der anderen Karten.
+**Timing of the simulation (TYP/MIN/MAX/SETUP\_WC/HOLD\_WC, bus side):** Address -> PHANTOM\* low 10..44 ns (budget 60 ns), PHANTOM\* low relative to strobe start with at least about 445 ns lead (the simulation master has long T states; real 8080 cycles are tighter), release 30..43 ns after address end, up to 57 ns in the worst run (strobe hold), after RESET\* end up to 67 ns until the first assertion. No tPOV overlap violation in the simulation. **Not modelled:** rise time through pull-up RC, backplane delays, input stage of the other cards.
 
-**Messen auf der Hardware (alles offen):**
+**Measuring on the hardware (all open):**
 
-1. Zeit von Adresse gültig (A15..A8) bis PHANTOM\* Low am Bus-Pin 67, bei verschiedenen Karten/Backplanes. Zu messen sind die Verzögerungen durch Synchronisierer (2 FF), Treiberregister, Q16 und die Fallzeit.
-2. Anstiegszeit (Release) von PHANTOM\* über den Pull-up gegen die Leitungskapazität, bis eine fremde Karte wieder freigegeben ist; Vergleich mit dem Beginn des nächsten Zyklus.
-3. Überlappung mit anderen Karten: PHANTOM\* muss mindestens 30 ns vor dem Strobe Low sein und 30 ns nach dem Strobe Low bleiben; außerdem die Zeit vom Zyklusbeginn nach RESET\* bis zur ersten Zuweisung (erster Befehlsabruf).
-4. Verhalten mit einer echten RAM-Karte im selben Slot-Bereich und mit eingestecktem Frontpanel: Sperrt die Karte Lesen und Schreiben, bleibt der Datenbus frei von Konflikten, ändert das Frontpanel (U16) etwas?
-5. Anfangszustand beim Einschalten: Leitung bleibt vor/während der Konfiguration und im Reset losgelassen (Oszilloskop am Pin 67 beim Einschalten).
+1. Time from address valid (A15..A8) until PHANTOM\* low at bus pin 67, with various cards/backplanes. To be measured are the delays through the synchronizer (2 FF), driver register, Q16, and the fall time.
+2. Rise time (release) of PHANTOM\* through the pull-up against the line capacitance, until a foreign card is enabled again; comparison with the start of the next cycle.
+3. Overlap with other cards: PHANTOM\* must be low at least 30 ns before the strobe and remain low 30 ns after the strobe; also the time from cycle start after RESET\* until the first assertion (first instruction fetch).
+4. Behaviour with a real RAM card in the same slot range and with the front panel plugged in: Does the card disable read and write, does the data bus remain free of conflicts, does the front panel (U16) change anything?
+5. Initial state at power-on: the line remains released before/during configuration and in reset (oscilloscope on pin 67 at power-on).
 
-Loader-Protokoll (Mode 8N1 x16, ASCII, Hexziffern Großbuchstaben): Loader sendet `>` (bereit). Host sendet Intel-Hex-Zeilen; je gutem Datensatz antwortet der Loader `.`. Fehler: `C` Prüfsumme, `A` Adresse unter 0100h, `T` Satztyp nicht 00/01. EOF-Satz (01): Adresse ungleich 0000h = Startadresse, Loader schaltet das Overlay ab und springt; 0000h = nur `K` und auf die nächste Datei warten. Grenzen: keine Prüfung gegen Stack (FFE0h) und Trampolin; keine erweiterten Adresssätze.
+Loader protocol (mode 8N1 x16, ASCII, hex digits uppercase): Loader sends `>` (ready). Host sends Intel Hex lines; for each good record the loader answers `.`. Errors: `C` checksum, `A` address below 0100h, `T` record type not 00/01. EOF record (01): address not equal to 0000h = start address, loader switches the overlay off and jumps; 0000h = only `K` and wait for the next file. Limits: no check against stack (FFE0h) and trampoline; no extended address records.
 
-## Generics (Top-Level)
+## Generics (top level)
 
-| Generic | Default | Bedeutung |
+| Generic | Default | Meaning |
 |---|---|---|
-| `ENABLE_RAM` / `ENABLE_SIO2` / `ENABLE_BOOTROM` | true / false / false | Persönlichkeiten |
-| `SIO_BASE_PORT` | 02h | Datenport, Status +1 |
-| `SIO_BAUD_DIV`, `SIO_FIFO_DEPTH` | 651, 16 | Baudteiler, FIFO-Tiefe (16..64) |
-| `SIO_CTS_ENABLE` | false | CTS sperrt den Sendestart |
+| `ENABLE_RAM` / `ENABLE_SIO2` / `ENABLE_BOOTROM` | true / false / false | Personalities |
+| `SIO_BASE_PORT` | 02h | Data port, status +1 |
+| `SIO_BAUD_DIV`, `SIO_FIFO_DEPTH` | 651, 16 | Baud divider, FIFO depth (16..64) |
+| `SIO_CTS_ENABLE` | false | CTS blocks the transmit start |
 | `SIO_INT_LINE`, `SIO_INT_ON_RX`, `SIO_INT_ON_TX` | 0, false, false | Interrupt |
-| `SIO_LED_STRETCH` | 5 000 000 | LED-Verlängerung in Takten (50 ms) |
-| `ADP_FORCE_ENABLE` | false | `ADP_OE_N` auf Low treiben |
-| `BOOTROM_DRIVE_PHANTOM` | true | PHANTOM\*-Leitung (open collector, nur Low) treiben, wirkt nur mit `ENABLE_BOOTROM` |
+| `SIO_LED_STRETCH` | 5 000 000 | LED stretch in clocks (50 ms) |
+| `ADP_FORCE_ENABLE` | false | Drive `ADP_OE_N` low |
+| `BOOTROM_DRIVE_PHANTOM` | true | Drive the PHANTOM\* line (open collector, low only); takes effect only with `ENABLE_BOOTROM` |
 
-Die Generics werden auch vom Verhaltensmodell `client_board_behav` und vom Platinengenerator (`sim/board_gen/gen_board.py`) durchgereicht.
+The generics are also passed through by the behavioural model `client_board_behav` and by the board generator (`sim/board_gen/gen_board.py`).
 
 ## Tests
 
-`sim/tb/tb_s100_sio2.vhdl`, fünf Konfigurationen (`CFG`) in drei Stufen (BEHAV, STRUCT, TIMING; TIMING zusätzlich mit Eckenwerten): `FAST` (RAM+SIO+ROM, Baudteiler 8, CTS, Interrupt), `LOADER` (Teiler 16, Phantom-Treiber), `REAL_BAUD` (Teiler 651, ADP forciert), `SIO_ONLY`, `PHANTOM` (RAM aus, Boot-ROM mit Treiber plus zweite Speicherkarte `sim/models/s100_mem_card_model.vhdl`, die nur bei PHANTOM\* High antwortet). `LOADER` läuft zusätzlich in TIMING mit den Ecken MIN/MAX/SETUP\_WC und enthält die gleichen PHANTOM\*-Monitore.. Jeder Lauf hat einen Watchdog (12 ms, Loader 80 ms), Busmonitore (Dauerkontakt, DI gültig <= 70 ns, DI-Freigabe, `exp`-Pins) mit Mindest-Abdeckung.
+`sim/tb/tb_s100_sio2.vhdl`, five configurations (`CFG`) in three stages (BEHAV, STRUCT, TIMING; TIMING additionally with corner values): `FAST` (RAM+SIO+ROM, baud divider 8, CTS, interrupt), `LOADER` (divider 16, phantom driver), `REAL_BAUD` (divider 651, ADP forced), `SIO_ONLY`, `PHANTOM` (RAM off, boot ROM with driver plus a second memory card `sim/models/s100_mem_card_model.vhdl`, which answers only when PHANTOM\* is high). `LOADER` also runs in TIMING with the corners MIN/MAX/SETUP\_WC and contains the same PHANTOM\* monitors.. Each run has a watchdog (12 ms, loader 80 ms), bus monitors (stuck contact, DI valid <= 70 ns, DI release, `exp` pins) with minimum coverage.
 
-| Szenario | Prüft |
+| Scenario | Checks |
 |---|---|
-| S0 | J5-Pins nach Reset, `ADP_OE_N` Hi-Z, unbelegte Ports |
-| P | PHANTOM\*-Treiber (nur `PHANTOM`): (a) nur das ROM antwortet in 0000h..00FFh, solange PHANTOM\* Low ist, auch bei Back-to-back-Zyklen und 200 gemischten Lesezyklen; (b) nach `OUT FDh` (auch mit Fensteradresse 00FDh) wird PHANTOM\* im pWR\*-Puls losgelassen und die andere Karte antwortet in allen 256 Fensteradressen, Schreibzugriffe landen dort; (c) kein Buskonflikt (Datenbus nie X/doppelt getrieben); (d) PHANTOM\* in RESET\*/POC\* und bei ausgeschaltetem Overlay losgelassen, auch mit Fensteradresse am Bus; (e) Zeitmonitor: Zuweisung <= 60 ns nach Adresse, Freigabe nicht früher als tPOV = 30 ns nach dem Strobe, Zuweisung rechtzeitig vor dem Strobe. Ein weiterer Monitor meldet jedes Low auf PHANTOM\* bei `ENABLE_BOOTROM=false`/Treiber aus. |
-| S1 | ROM-Abbild Byte für Byte plus Prüfsumme, Fenster-Maskierung, RAM-Regression, ROM aus, externes PHANTOM\* |
-| S2 | Status nach Reset, DSR, **Beispielprogramm des Handbuchs (page 9-36: ohne Vorlaufbytes Mode `CAh`, Command `27h`, 7N2-Echo über Port 02h/03h)**, Mode/Command-Folge, TxEN-Sperre |
-| S3/S4 | Sendeframe und Baudzeit (Flankenraster), 7E1/8O1/8N2/5N1/7O2, Parität |
-| S5/S6 | Empfang, RxRDY (Statusbit folgt RxE, Zeichen bleibt lesbar), Loopback (Muster, Burst) |
-| S7 | PE, FE, BRKDET (18 Bitzeiten Low: kein BRKDET, 42: BRKDET), klebende Flags, Fehler-Reset, Break senden |
-| S8 | FIFO-Reihenfolge, RTS-Hysterese, Überlauf OE |
-| S9 | CTS-Sperre nur am Frame-Start |
-| S10 | Zeichenankunft während Status-/Datenlesezyklus (3 x 60 Zeitversätze, inkl. leere FIFO) |
-| S11/S12 | Back-to-back-Zyklen (ROM->SIO, SIO->ROM, RAM->ROM), Polling mit 13,5 us pro Runde (2-MHz-Takt) |
-| S13 | Interrupt auf VI3\*, Polarität, Sperre |
-| S14 | RESET\*/SLAVE_CLR\*-Verhalten |
-| R | Teiler 651 = 9600 Baud innerhalb 0,1 % |
-| L | 8080-Modell führt den Loader aus dem ROM aus, Hex-Datei vom Terminalmodell, Fehlerantworten (`C`, `A`, `T`), Flusskontrolle, geladenes Testprogramm gibt `PASS` aus |
+| S0 | J5 pins after reset, `ADP_OE_N` Hi-Z, unassigned ports |
+| P | PHANTOM\* driver (`PHANTOM` only): (a) only the ROM answers in 0000h..00FFh as long as PHANTOM\* is low, also for back-to-back cycles and 200 mixed read cycles; (b) after `OUT FDh` (also with window address 00FDh) PHANTOM\* is released in the pWR\* pulse and the other card answers at all 256 window addresses; writes land there; (c) no bus conflict (data bus never X/driven twice); (d) PHANTOM\* released in RESET\*/POC\* and with the overlay switched off, also with a window address on the bus; (e) timing monitor: assertion <= 60 ns after address, release no earlier than tPOV = 30 ns after the strobe, assertion in time before the strobe. A further monitor reports every low on PHANTOM\* when `ENABLE_BOOTROM=false`/driver off. |
+| S1 | ROM image byte for byte plus checksum, window masking, RAM regression, ROM off, external PHANTOM\* |
+| S2 | Status after reset, DSR, **sample program of the manual (page 9-36: without preamble bytes Mode `CAh`, Command `27h`, 7N2 echo via port 02h/03h)**, Mode/Command sequence, TxEN disable |
+| S3/S4 | Transmit frame and baud time (edge grid), 7E1/8O1/8N2/5N1/7O2, parity |
+| S5/S6 | Receive, RxRDY (status bit follows RxE, character remains readable), loopback (pattern, burst) |
+| S7 | PE, FE, BRKDET (18 bit times low: no BRKDET, 42: BRKDET), sticky flags, error reset, send break |
+| S8 | FIFO order, RTS hysteresis, overrun OE |
+| S9 | CTS disable only at frame start |
+| S10 | Character arrival during a status/data read cycle (3 x 60 time offsets, incl. empty FIFO) |
+| S11/S12 | Back-to-back cycles (ROM->SIO, SIO->ROM, RAM->ROM), polling with 13.5 us per round (2 MHz clock) |
+| S13 | Interrupt on VI3\*, polarity, disable |
+| S14 | RESET\*/SLAVE_CLR\* behaviour |
+| R | Divider 651 = 9600 baud within 0.1 % |
+| L | 8080 model executes the loader from ROM, hex file from the terminal model, error replies (`C`, `A`, `T`), flow control, loaded test program prints `PASS` |
 
-Modelle: `sim/models/uart_terminal_model.vhdl` (Terminal/UART, prüft Flankenraster, Fehlerframes), `sim/models/cpu8080_model.vhdl` (8080-Teilmenge: NOP HLT XCHG PCHL RLC RRC MOV MVI LXI INX DCX DAD INR DCR ADD SUB ANA XRA ORA CMP ADI SUI ANI XRI ORI CPI JMP/Jcc CALL RET IN OUT LDA STA LDAX STAX PUSH POP; unbekannte Opcodes brechen mit `failure` ab; steuert den Master-Sequenzer als Busmaster). Laufzeit Gesamtsuite: ca. 181 s, 89 Läufe (Ausstieg 0; 82 gatende Läufe, drei bekannte Befund-Läufe, nicht gating, bleiben rot).
+Models: `sim/models/uart_terminal_model.vhdl` (terminal/UART, checks edge grid, error frames), `sim/models/cpu8080_model.vhdl` (8080 subset: NOP HLT XCHG PCHL RLC RRC MOV MVI LXI INX DCX DAD INR DCR ADD SUB ANA XRA ORA CMP ADI SUI ANI XRI ORI CPI JMP/Jcc CALL RET IN OUT LDA STA LDAX STAX PUSH POP; unknown opcodes abort with `failure`; controls the master sequencer as bus master). Runtime of the full suite: about 181 s, 89 runs (exit 0; 82 gating runs, three known finding runs, not gating, remain red).
 
-## Abgleich mit dem SIO-2-Handbuch und dem 8251A-Datenblatt
+## Comparison with the SIO-2 manual and the 8251A datasheet
 
-Kurzform der Zitate: "Handbuch S. X" = "IMSAI SIO-2 Manual, page X, section Y, uploaded by Stefan, not committed" (Abschnitt Y steht in der Tabelle); "DB" = Intel 8251A-Datenblatt 205222-002 (Quelle siehe oben).
+Short form of the citations: "Manual p. X" = "IMSAI SIO-2 Manual, page X, section Y, uploaded by Stefan, not committed" (section Y is in the table); "DB" = Intel 8251A datasheet 205222-002 (source see above).
 
-### Bestätigt (Handbuch oder Datenblatt)
+### Confirmed (manual or datasheet)
 
-| Punkt | Beleg |
+| Item | Evidence |
 |---|---|
-| Kanal-1-Ports 02h (Daten) / 03h (Steuerung/Status), A0 = C/D, A1 = Kanal A | Handbuch S. 9-20/9-21 (User Guide, SIO Board Addressing), Beispielprogramm S. 9-36 (Sample sequence); Board-Adresse 00h entspricht dem Beispiel "0-" auf S. 9-35 (Example Jumpers) |
-| Chip 8251 (zwei Stück je Karte, Kanal A und B) | Handbuch S. 9-1 (Functional Description), Stückliste (PDF-Seite 20) |
-| RxRDY = Statusbit 1 | Handbuch S. 9-36 (`ANI 02h`, "mask out all but receiver ready") |
-| Mode `CAh` = 7 Datenbits, 2 Stoppbits, keine Parität, x16; Command `27h` = TxEN, DTR, RxE, RTS | Handbuch S. 9-36 und DB Figure 8/12 |
-| Weitere Mode-, Command- und Statusbits (TxRDY b0, TxE b2, PE b3, OE b4, FE b5, SYNDET/BRKDET b6, DSR b7; EH, IR, RTS, ER, SBRK, RxE, DTR, TxEN) | DB Figure 8, 12, 13 (Handbuch verweist dafür auf Intel, S. 9-20) |
-| Nach RESET\* zuerst Mode-Befehl, keine Software-Resetfolge nötig | Handbuch S. 9-36; Folge 00h 00h 00h 40h und IR (Command b6) nach DB "Internal Reset on Power-up" |
-| Statusbit TxRDY = Puffer leer, ohne TxEN/CTS-Maskierung; DSR b7 = 1 bei DSR-Pin Low; CTS Low erlaubt Senden | DB Figure 13 mit Note 1, Pinbeschreibung |
-| CTS ist nicht über den 8251 lesbar; Steuerport spiegelt CTS/Carrier Detect | Handbuch S. 9-22 (User Guide) |
-| Baudtakt fest 16 x Baudrate, Raten gelten für x16; 2 MHz / 13 | Handbuch S. 9-5 (SIO Theory of Operation), S. 9-27 |
-| Baudtabelle 9600/4800/2400/1200/600/300/150/110 | Handbuch S. 9A-10, S. 9A-14 (SIOC, Sockel A5 "identisch mit B11"), Beispiele S. 9-35 |
-| Kanal 1 als Terminal-/Computer-Ende (DTE/DCE) verdrahtbar, Steckerbelegung | Handbuch S. 9-23, 9-24, 9-29 |
-| DSR/CTS aktiv Low am 8251-Pin, RS-232-Empfänger invertieren | DB; Handbuch S. 9-29 (CTS dauerhaft frei über +5 V), 75188/75189 laut Stückliste (PDF-Seite 18, 20) |
-| INTA beantwortet die SIO-2 nicht (Prioritätslogik auf PIC-8), Leitung per Steckbrücke auf VI0..VI7 | Handbuch S. 9-1, 9-30, 9-31 |
-| TxRDY-/RxRDY-Interrupts entfallen bei gesperrter Funktion | Handbuch S. 9-21 |
+| Channel-1 ports 02h (data) / 03h (control/status), A0 = C/D, A1 = channel A | Manual p. 9-20/9-21 (User Guide, SIO Board Addressing), sample program p. 9-36 (Sample sequence); board address 00h corresponds to the example "0-" on p. 9-35 (Example Jumpers) |
+| Chip 8251 (two per card, channels A and B) | Manual p. 9-1 (Functional Description), bill of materials (PDF page 20) |
+| RxRDY = status bit 1 | Manual p. 9-36 (`ANI 02h`, "mask out all but receiver ready") |
+| Mode `CAh` = 7 data bits, 2 stop bits, no parity, x16; Command `27h` = TxEN, DTR, RxE, RTS | Manual p. 9-36 and DB Figure 8/12 |
+| Further Mode, Command, and status bits (TxRDY b0, TxE b2, PE b3, OE b4, FE b5, SYNDET/BRKDET b6, DSR b7; EH, IR, RTS, ER, SBRK, RxE, DTR, TxEN) | DB Figure 8, 12, 13 (the manual refers to Intel for this, p. 9-20) |
+| After RESET\* first the Mode command, no software reset sequence needed | Manual p. 9-36; sequence 00h 00h 00h 40h and IR (Command b6) according to DB "Internal Reset on Power-up" |
+| Status bit TxRDY = buffer empty, without TxEN/CTS masking; DSR b7 = 1 when DSR pin low; CTS low permits transmission | DB Figure 13 with Note 1, pin description |
+| CTS is not readable via the 8251; control port mirrors CTS/Carrier Detect | Manual p. 9-22 (User Guide) |
+| Baud clock fixed 16 x baud rate, rates apply for x16; 2 MHz / 13 | Manual p. 9-5 (SIO Theory of Operation), p. 9-27 |
+| Baud table 9600/4800/2400/1200/600/300/150/110 | Manual p. 9A-10, p. 9A-14 (SIOC, socket A5 "identical with B11"), examples p. 9-35 |
+| Channel 1 wireable as terminal/computer end (DTE/DCE), connector pinout | Manual p. 9-23, 9-24, 9-29 |
+| DSR/CTS active low at the 8251 pin, RS-232 receivers invert | DB; manual p. 9-29 (CTS permanently enabled via +5 V), 75188/75189 according to the bill of materials (PDF pages 18, 20) |
+| INTA is not answered by the SIO-2 (priority logic on PIC-8), line by jumper to VI0..VI7 | Manual p. 9-1, 9-30, 9-31 |
+| TxRDY/RxRDY interrupts drop when the function is disabled | Manual p. 9-21 |
 
-### Weiterhin offen (nicht bestätigt, nicht widerlegt)
+### Still open (neither confirmed nor refuted)
 
-| Punkt | Grund / Prüfquelle |
+| Item | Reason / check source |
 |---|---|
-| Kanal 2 (04h/05h) und Steuerport 08h (Interrupt-Freigabe, CTS, Carrier Detect) | Handbuch beschreibt sie (S. 9-21/9-22), das Modell **bildet sie nicht nach**. Polarität der CTS-/Carrier-Bits im Steuerport steht nicht im Text, nur im fehlenden Schaltplan |
-| Interrupt-Quellen TxEMPTY und SYNDET, Freigabe per Steuerport-Bit | nicht modelliert (siehe Interrupt oben); VI\*-Polarität nicht im Handbuch (S-100: aktiv Low) |
-| RESET\*-Anschluss des 8251 | nur durch das Beispielprogramm (S. 9-36) nahegelegt, kein Schaltplan im PDF |
-| 8251 (Handbuch) gegen 8251A (Datenblatt) | BRKDET und die Sperre der Statusaktualisierung beim Lesen sind 8251A-Merkmale (DB); Datenblatt des 8251 ohne "A" nicht ausgewertet |
-| Abschalten von TxEN/CTS während einer Sendung | DB: das USART sendet die zuvor geschriebenen Daten noch aus; das Modell sendet nur das laufende Zeichen, ein gepuffertes Zeichen wartet |
-| Pinzuordnung des Baudsockels B11 | Das Handbuch verweist auf den (im PDF fehlenden) Schaltplan; die Zuordnung steht nur indirekt (SIOC Sockel A5, Beispiele S. 9-35) fest; Pin 14 (75 Baud) gibt es laut S. 9A-14 nur am SIOC-Sockel |
-| Handbuch widerspricht sich | maximale Synchronrate 56 000 Baud (S. 9-1) gegen 38 400 Baud (S. 9-2); Oberadresse im Speicherbetrieb "hex FF or octal 376" (S. 9-20) gegen FEh (S. 9-1, 9-4, 9-21, 9-34). Beides betrifft den Code nicht (Speicherbetrieb und Synchronbetrieb sind nicht implementiert) |
-| Speicherbetrieb (Memory-Mapped, Oberadresse FEh, Sockel D6) | nicht implementiert (S. 9-1, 9-4, 9-34) |
-| DB9-Anschluss des J5-Adapters | Bestückt: DCE (Data Circuit-terminating Equipment, Modemseite), gekreuzt wie das Computerende der SIO-2 (S. 9-23, 9-24, 9-29, Beispiel S. 9-35); ein gerades Kabel verbindet den Adapter mit einem PC (Adapter-README, Abschnitt 3.4). DTR/DSR/DCD sind am DB9 nicht belegt (MAX3232 hat nur zwei Treiber/Empfänger). Die Puffer brauchen `ADP_FORCE_ENABLE=true`. |
-| Tatsächliche Monitor-Befehle/Speicherbelegung, die die SIO-2 voraussetzen (z. B. IMSAI-Monitor, CP/M-BIOS) | CP/M-IMSAI-BIOS-Quellen, z80pack |
-| PHANTOM\*-Treiberzeiten (Adresse -> Low, Release, RC-Anstieg, Überlappung tPOV = 30 ns) am echten Bus | Messung (siehe Abschnitt PHANTOM\*-Treiber), IEEE 696 Tabelle 8/Bild 15 |
-| Abgeleitetes Budget "Adresse -> PHANTOM\* Low <= 60 ns" und Pull-up-Wert (360 Ohm?) | IEEE 696 im Original prüfen, Backplane-Schaltplan |
-| Verhalten echter RAM-Karten (sperren sie Lesen und Schreiben bei PHANTOM\* Low, wie schnell?) und Funktion von U16 im Frontpanel | Datenblätter/Schaltpläne der Karten, Messung |
-| Port FDh als Overlay-Abschaltung | frei gewählt, im Handbuch nicht vorgesehen; die Karte belegt 16 Ports ab ihrer Board-Adresse, FDh kollidiert nur bei Board-Adresse F0h |
-| Zeitverhalten TxRDY/TxE gegen den echten Baustein (Taktverzögerungen bis 28 Takte laut DB), Verhalten bei Mode-Wechsel | DB (AC-Kennlinien), Vergleich mit z80pack |
+| Channel 2 (04h/05h) and control port 08h (interrupt enable, CTS, Carrier Detect) | The manual describes them (p. 9-21/9-22); the model **does not reproduce them**. The polarity of the CTS/Carrier bits in the control port is not in the text, only in the missing schematic |
+| Interrupt sources TxEMPTY and SYNDET, enable by control-port bit | Not modelled (see Interrupt above); VI\* polarity not in the manual (S-100: active low) |
+| RESET\* connection of the 8251 | Only suggested by the sample program (p. 9-36); no schematic in the PDF |
+| 8251 (manual) versus 8251A (datasheet) | BRKDET and the inhibit of status update on read are 8251A features (DB); datasheet of the 8251 without "A" not evaluated |
+| Switching off TxEN/CTS during a transmission | DB: the USART still transmits the previously written data; the model transmits only the current character, a buffered character waits |
+| Pin assignment of baud socket B11 | The manual refers to the schematic (missing in the PDF); the assignment is established only indirectly (SIOC socket A5, examples p. 9-35); pin 14 (75 baud) exists according to p. 9A-14 only on the SIOC socket |
+| The manual contradicts itself | Maximum synchronous rate 56 000 baud (p. 9-1) versus 38 400 baud (p. 9-2); upper address in memory mode "hex FF or octal 376" (p. 9-20) versus FEh (p. 9-1, 9-4, 9-21, 9-34). Both do not affect the code (memory mode and synchronous mode are not implemented) |
+| Memory mode (memory-mapped, upper address FEh, socket D6) | Not implemented (p. 9-1, 9-4, 9-34) |
+| DB9 connector of the J5 adapter | Fitted: DCE (Data Circuit-terminating Equipment, modem side), crossed like the computer end of the SIO-2 (p. 9-23, 9-24, 9-29, example p. 9-35); a straight cable connects the adapter to a PC (adapter README, section 3.4). DTR/DSR/DCD are not assigned on the DB9 (MAX3232 has only two drivers/receivers). The buffers need `ADP_FORCE_ENABLE=true`. |
+| Actual monitor commands/memory map that presuppose the SIO-2 (e.g. IMSAI monitor, CP/M BIOS) | CP/M IMSAI BIOS sources, z80pack |
+| PHANTOM\* driver times (address -> low, release, RC rise, overlap tPOV = 30 ns) on the real bus | Measurement (see section PHANTOM\* driver), IEEE 696 Table 8/Figure 15 |
+| Derived budget "address -> PHANTOM\* low <= 60 ns" and pull-up value (360 ohm?) | Check IEEE 696 in the original, backplane schematic |
+| Behaviour of real RAM cards (do they disable read and write when PHANTOM\* is low, how fast?) and function of U16 in the front panel | Datasheets/schematics of the cards, measurement |
+| Port FDh as overlay disable | Freely chosen, not provided in the manual; the card occupies 16 ports from its board address, FDh collides only at board address F0h |
+| Timing of TxRDY/TxE against the real device (clock delays up to 28 clocks according to DB), behaviour on a Mode change | DB (AC characteristics), comparison with z80pack |
 
-## Risiken
+## Risks
 
-* Die RAM-Persönlichkeit wird nur über Generics umgangen; eine Änderung ihres Verhaltens bei Default-Generics wurde durch den unveränderten System-Testlauf (71 Prüfungen je Stufe) und den RAM-Teil von S1/S14 geprüft. Berührt wurde nur der Lese-Multiplexer und `ram_phantom_n <= phantom_i and not rom_phantom_ovl`.
-* PHANTOM\*-Treiber: Zeitverhalten gegenüber echten Karten nicht verifiziert (siehe Messliste). Karten mit schnellem Strobe oder ohne Sperre bei Schreibzyklen können mit dem Overlay kollidieren (Datenbus-Konflikt zwischen ROM und RAM-Karte bzw. versehentlich überschriebenes RAM).
-* Das Treiberregister wird asynchron von Adresseingängen gespeist (Synchronisierer, aber nur ein Register hinter der Dekodierung); eine Metastabilität kann einen kurzen Low-Puls auf PHANTOM\* erzeugen. Die Wahrscheinlichkeit ist klein, aber nicht null; Gegenmaßnahme wäre eine zweite Registerstufe (+10 ns).
-* Der Treiber kann den Bus nie nach High ziehen (nur `'0'`/`'Z'`), und ohne `ENABLE_BOOTROM` bleibt die Leitung losgelassen; beides wird in der Simulation geprüft. Im Slave-Modus aus (DMA) wird nicht getrieben.
-* Der Simulationsmaster hielt die Adresse nach pDBIN bei einem Folgezyklus ohne Pause nur 0 ns (IEEE tDBAS: 50 ns); behoben in `s100_master.vhdl` (Hold jetzt 70 ns, gating-Monitor `rd_hold_mon`). Das Strobe-Halten im Client bleibt bestehen, bis am Aufbau gemessen ist.
-* Zeitverhalten bei 100 MHz/Synthese nicht untersucht (kein Vivado-Lauf); neue Pfade am Top-Level (`exp`) sind in der XDC durch `set_false_path` auf `exp[*]` abgedeckt.
-* Nur Simulation; der Loader ist 8080-Maschinencode, gegen echte Hardware oder z80pack ungetestet.
+* The RAM personality is bypassed only via generics; a change of its behaviour with default generics was checked by the unchanged system test run (71 checks per stage) and the RAM part of S1/S14. Only the read multiplexer and `ram_phantom_n <= phantom_i and not rom_phantom_ovl` were touched.
+* PHANTOM\* driver: timing against real cards unverified (see measurement list). Cards with a fast strobe or without disable on write cycles can collide with the overlay (data-bus conflict between ROM and RAM card, or RAM overwritten by accident).
+* The driver register is fed asynchronously from address inputs (synchronizer, but only one register after the decode); metastability can produce a short low pulse on PHANTOM\*. The probability is small but not zero; a countermeasure would be a second register stage (+10 ns).
+* The driver can never pull the bus high (only `'0'`/`'Z'`), and without `ENABLE_BOOTROM` the line remains released; both are checked in the simulation. In slave mode off (DMA) it is not driven.
+* The simulation master held the address after pDBIN for only 0 ns on a following cycle without a pause (IEEE tDBAS: 50 ns); fixed in `s100_master.vhdl` (hold now 70 ns, gating monitor `rd_hold_mon`). The strobe hold in the client remains until it has been measured on the setup.
+* Timing at 100 MHz/synthesis not investigated (no Vivado run); new paths at top level (`exp`) are covered in the XDC by `set_false_path` on `exp[*]`.
+* Simulation only; the loader is 8080 machine code, untested against real hardware or z80pack.
 
-## XDC-Vorschläge (nur Vorschlag, nichts geändert)
+## XDC proposals (proposal only, nothing changed)
 
-* `PULLUP true` für `exp[1]` (RXD1), `exp[3]` (CTS1_N), `exp[5]` (DSR1_N) und `exp[7]` (ADP_INT_N), damit offene Eingänge ohne Adapter als "Ruhe/inaktiv" gelesen werden; Alternative: externer Pull-up auf dem Adapter (so im Profil vorgesehen).
-* `PULLUP true` auf `exp[6]` (`ADP_OE_N`) vermeiden, solange der Adapter selbst den Pull-up trägt; sonst Doppelpull-up.
-* `DRIVE 8` und `SLEW SLOW` für `exp[0]`, `exp[2]`, `exp[10]`, `exp[11]` (langsame Signale, weniger Überschwingen am Flachbandkabel).
+* `PULLUP true` for `exp[1]` (RXD1), `exp[3]` (CTS1_N), `exp[5]` (DSR1_N), and `exp[7]` (ADP_INT_N), so that open inputs without an adapter are read as "idle/inactive"; alternative: external pull-up on the adapter (as provided in the profile).
+* Avoid `PULLUP true` on `exp[6]` (`ADP_OE_N`) as long as the adapter itself carries the pull-up; otherwise a double pull-up.
+* `DRIVE 8` and `SLEW SLOW` for `exp[0]`, `exp[2]`, `exp[10]`, and `exp[11]` (slow signals, less overshoot on the ribbon cable).

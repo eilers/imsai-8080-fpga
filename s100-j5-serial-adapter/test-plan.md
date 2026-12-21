@@ -1,90 +1,90 @@
-# Testplan: Seriell-Adapter in Simulation und an der Hardware
+# Test plan: serial adapter in simulation and on hardware
 
-Teil der Spezifikation, Übersicht in [README.md](README.md). Es wird **kein VHDL** geschrieben und nichts unter `sim/` verändert (anderer Bearbeiter). Die Vorschläge unten sind Anforderungen an künftige Dateien.
+Part of the specification, overview in [README.md](README.md). **No VHDL** is written and nothing under `sim/` is changed (other editor). The proposals below are requirements for future files.
 
-Abkürzungen: **UART** = Universal Asynchronous Receiver/Transmitter (Funktion/Baustein der asynchronen seriellen Schnittstelle); **FIFO** = First In First Out (Pufferspeicher); **TB** = Testbench (VHDL-Testumgebung); **VHDL** = Hardwarebeschreibungssprache; **nvc** = der in `sim/run_cosim.sh` benutzte VHDL-Simulator; **8N1** = 8 Datenbits, keine Parität, 1 Stoppbit; **CRC** = Cyclic Redundancy Check; **ROM** = Read-Only Memory; **PHANTOM*** = S-100-Leitung, die auf dem Bus ein anderes Gerät (hier den Boot-ROM) statt des RAMs auswählt; **CR/LF** = Wagenrücklauf/Zeilenvorschub (ASCII 13/10); **Intel-Hex** = Textformat für Programme (`:LLAAAATT...CC`); **IN/OUT** = 8080-Befehle für den Ein-/Ausgabebereich; **SIO-2** = IMSAI-Karte mit zwei seriellen Kanälen.
+Abbreviations: **UART** = Universal Asynchronous Receiver/Transmitter (function/device of the asynchronous serial interface); **FIFO** = First In First Out (buffer memory); **TB** = Testbench (VHDL test environment); **VHDL** = hardware description language; **nvc** = the VHDL simulator used in `sim/run_cosim.sh`; **8N1** = 8 data bits, no parity, 1 stop bit; **CRC** = Cyclic Redundancy Check; **ROM** = Read-Only Memory; **PHANTOM*** = S-100 line that selects another device on the bus (here the boot ROM) instead of RAM; **CR/LF** = carriage return/line feed (ASCII 13/10); **Intel-Hex** = text format for programs (`:LLAAAATT...CC`); **IN/OUT** = 8080 instructions for the input/output range; **SIO-2** = IMSAI card with two serial channels.
 
-## 1. Stand und Zeitfenster der bestehenden Suite (geprüft)
+## 1. Status and time window of the existing suite (checked)
 
-- Die Hauptbench `sim/tb/tb_s100_system.vhdl` hat einen **Watchdog von 500 us** (Zeile 291 bis 295: `wait for 500 us` mit `WATCHDOG TIMEOUT at 500 us`).
-- Ein Zeichen (8N1 = 10 Bits) dauert: 9600 Baud = 1,04 ms, 115200 Baud = 86,8 us. Selbst ein Zeichen bei 9600 Baud überschreitet den Watchdog. Eine 43-Zeichen-Hexzeile bei 115200 Baud braucht 3,7 ms.
-- Folge: Ein UART-Test passt **nicht** in die bestehende Bench. Vorschlag (Beschluss liegt beim Bearbeiter von `sim/`): eigene Bench `tb_s100_serial.vhdl` mit eigenem Watchdog (Vorschlag 50 ms) und **beschleunigter Baudrate**: Generic `CLKS_PER_BIT` des UART-Kerns (zum Beispiel 4 bis 16 statt 868 Takte bei 100 MHz und 115200 Baud), dazu im UART-Modell dieselbe Zahl als Generic `BIT_CLKS`. Der Watchdog bleibt kurz genug, um Hänger zu finden.
-- Die Beschleunigung ist nur zulässig, solange die Takt-Synchronisation (Abtastung in der Bitmitte) im Test dem Produktionswert in der Funktion entspricht: Im Testplan getrennt halten: (a) schnelle Läufe mit kleinem `CLKS_PER_BIT` für Funktionstest, (b) **ein** Lauf mit dem echten Teiler 868 für Baudratengenauigkeit (Dauer einige ms).
-- Plattform: `sim/run_cosim.sh` nutzt `nvc`; auf dieser VM ist weder `nvc` noch `ghdl` installiert (laut Bericht, nicht erneut geprüft), also ist hier keine Simulation ausführbar.
-- J5/`exp` ist in **keinem** Boardmodell angeschlossen (Bericht, Abschnitt 4.2; die Modelle liegen unter `sim/`, gehören dem anderen Bearbeiter).
+- The main bench `sim/tb/tb_s100_system.vhdl` has a **watchdog of 500 us** (lines 291 to 295: `wait for 500 us` with `WATCHDOG TIMEOUT at 500 us`).
+- One character (8N1 = 10 bits) lasts: 9600 baud = 1.04 ms, 115200 baud = 86.8 us. Even one character at 9600 baud exceeds the watchdog. A 43-character hex line at 115200 baud needs 3.7 ms.
+- Consequence: a UART test does **not** fit into the existing bench. Proposal (decision lies with the editor of `sim/`): dedicated bench `tb_s100_serial.vhdl` with its own watchdog (proposal 50 ms) and **accelerated baud rate**: generic `CLKS_PER_BIT` of the UART core (for example 4 to 16 instead of 868 clocks at 100 MHz and 115200 baud), plus the same number as generic `BIT_CLKS` in the UART model. The watchdog stays short enough to find hangs.
+- The acceleration is permissible only as long as the clock synchronisation (sampling in the bit centre) in the test matches the production value in function: keep separate in the test plan: (a) fast runs with small `CLKS_PER_BIT` for functional test, (b) **one** run with the real divider 868 for baud-rate accuracy (duration a few ms).
+- Platform: `sim/run_cosim.sh` uses `nvc`; on this VM neither `nvc` nor `ghdl` is installed (according to the report, not checked again), so no simulation can be run here.
+- J5/`exp` is connected in **no** board model (report, section 4.2; the models lie under `sim/`, they belong to the other editor).
 
 ## 2. Simulation
 
-### 2.1 UART-Gegenstellenmodell (`sim/models/`, neue Datei, Vorschlag)
+### 2.1 UART counterpart model (`sim/models/`, new file, proposal)
 
-Anforderungen:
+Requirements:
 
-1. Generics: `BIT_CLKS` (Takte je Bit), `PARITY` (none/even/odd), `STOP_BITS`.
-2. Sendeseite: Zeichen aus einer Konstanten-Tabelle oder Datei (Intel-Hex-Text) auf `RXD1` des FPGA schicken, optional mit Lücken zwischen Zeichen, optional mit absichtlichem Rahmenfehler und Überlauf (zu schnell hintereinander).
-3. Empfangsseite: `TXD1` des FPGA abtasten (Startbit-Flanke, Mitte jedes Bits), Zeichen in einen Puffer, Rahmenfehler melden (Stoppbit nicht High), Ergebnis mit Erwartungstext vergleichen.
-4. Flusskontrolle: `RTS1_N` des FPGA lesen und Senden anhalten; `CTS1_N` und `DSR1_N` treiben.
-5. Adapter-Durchverdrahtung: Das Modell hängt direkt an den `EXPn`-Leitungen laut `pin-profile.md` (EXP0 = `TXD1` usw.). Der Adapter-Puffer (74LVC245) und die Reihenwiderstände sind für die Funktion transparent und **nicht** zu simulieren. Pull-up-Effekte nur, wenn `ADP_OE_N` gesperrt bleibt.
-6. ID-EEPROM: einfaches I2C-Slave-Modell (Adresse 0x50, Lesezugriffe), das den Datensatz aus `pin-profile.md`, Abschnitt 5 liefert. Testfälle: Magic falsch, CRC falsch, kein ACK (kein Adapter), Profilnummer falsch.
+1. Generics: `BIT_CLKS` (clocks per bit), `PARITY` (none/even/odd), `STOP_BITS`.
+2. Transmit side: send characters from a constant table or file (Intel-Hex text) onto `RXD1` of the FPGA, optionally with gaps between characters, optionally with intentional framing error and overrun (too fast in succession).
+3. Receive side: sample `TXD1` of the FPGA (start-bit edge, centre of each bit), characters into a buffer, report framing error (stop bit not high), compare the result with the expected text.
+4. Flow control: read `RTS1_N` of the FPGA and pause transmit; drive `CTS1_N` and `DSR1_N`.
+5. Adapter through-wiring: the model hangs directly on the `EXPn` lines according to `pin-profile.md` (EXP0 = `TXD1` and so on). The adapter buffer (74LVC245) and the series resistors are transparent for function and are **not** to be simulated. Pull-up effects only if `ADP_OE_N` stays disabled.
+6. ID-EEPROM: simple I2C slave model (address 0x50, read accesses) that delivers the data record from `pin-profile.md`, section 5. Test cases: magic wrong, CRC wrong, no ACK (no adapter), profile number wrong.
 
-### 2.2 Testfälle (Bus-Ebene, über `CYC_IO_READ`/`CYC_IO_WRITE` des Master-Sequencers)
+### 2.2 Test cases (bus level, via `CYC_IO_READ`/`CYC_IO_WRITE` of the master sequencer)
 
-Alle Portadressen und Bit-Zuordnungen **unverifiziert, aus dem Gedächtnis** (SIO-2/8251), bis das Handbuch vorliegt. Quellen siehe README.
+All port addresses and bit assignments **unverified, from memory** (SIO-2/8251), until the manual is available. Sources see README.
 
-| Nr | Testfall | Erwartung |
+| No. | Test case | Expectation |
 |---|---|---|
-| S1 | Reset (`RESET*`, `POC*`, `SLAVE_CLR*`): Status lesen | `TxRDY` gesetzt (Bit 0), `RxRDY` gelöscht (Bit 1), keine Fehlerbits |
-| S2 | Modus- und Befehlsbyte schreiben (8N1, x16, Senden/Empfangen an) | Kein Busfehler, UART startet |
-| S3 | Ein Zeichen schreiben (`OUT`) | `TxRDY` fällt, `TXD1` zeigt Startbit, 8 Datenbits (LSB zuerst), Stoppbit, danach `TxRDY` wieder 1 |
-| S4 | Zeichen vom Modell senden, `RxRDY` pollen, lesen | Wert stimmt, `RxRDY` nach Lesen gelöscht (Nebeneffekt des Lesens) |
-| S5 | Statusbyte stabil während Lesezyklus: Zeichenende fällt in einen Statuslesezyklus | Wert ändert sich im Zyklus nicht (siehe Bericht 2.3, Lesedaten einfrieren) |
-| S6 | 16 Zeichen hintereinander mit `RTS1_N`-Pegel: FIFO füllt sich, `RTS1_N` geht bei Schwellwert auf High | keine Überläufe, kein Zeichenverlust bei Lesen im Takt der CPU |
-| S7 | Rahmenfehler (Stoppbit 0) | `FE` gesetzt, wird durch Fehler-Reset gelöscht |
-| S8 | Überlauf: Zeichen ohne Lesen, FIFO voll | `OE` gesetzt, ältestes oder neuestes Zeichen definiert verworfen (Entscheidung offen) |
-| S9 | `RESET*` mitten im Empfang | Empfänger geht in Ruhe, kein halbes Zeichen |
-| S10 | Port-Dekodierung: Zugriff auf Nachbarportadressen und Speicherzyklen gleicher Adresse | UART antwortet nicht, kein Buskonflikt (Daten bleiben hochohmig) |
-| S11 | Adresse `A15..A8` ungleich `A7..A0` (andere Master legen keine gespiegelte Adresse an) | nur `A7..A0` entscheidet (so wie die RAM-Personality) |
-| S12 | Hex-Upload (Intel-Hex, 3 Zeilen, mit Fehlerzeile), Lader als 8080-Programm nur wenn eine CPU vorhanden ist; sonst simulierter Master-Zyklus | Quittungsbytes in richtiger Reihenfolge, Prüfsummenfehler gemeldet |
-| S13 | ID-Lesen: fünf Fälle aus 2.1 Punkt 6 | Bei gültiger ID: `ADP_OE_N` geht auf Low. Sonst bleibt er High |
-| S14 | Echte Baudrate (868 Takte je Bit bei 100 MHz) | Zeichen kommt nach 86,8 us +/- 1 % an, kein Bitfehler (ein Lauf) |
-| S15 | Zeit: `TXD1` Ruhepegel High nach Reset und während `ADP_OE_N` High | immer High (kein Zucken) |
+| S1 | Reset (`RESET*`, `POC*`, `SLAVE_CLR*`): read status | `TxRDY` set (bit 0), `RxRDY` cleared (bit 1), no error bits |
+| S2 | Write mode and command byte (8N1, x16, transmit/receive on) | No bus error, UART starts |
+| S3 | Write one character (`OUT`) | `TxRDY` falls, `TXD1` shows start bit, 8 data bits (LSB first), stop bit, then `TxRDY` again 1 |
+| S4 | Send character from the model, poll `RxRDY`, read | Value matches, `RxRDY` cleared after read (side effect of reading) |
+| S5 | Status byte stable during a read cycle: character end falls into a status read cycle | Value does not change in the cycle (see report 2.3, freeze read data) |
+| S6 | 16 characters in succession with `RTS1_N` level: FIFO fills, `RTS1_N` goes high at the threshold | no overruns, no character loss when reading at the CPU rate |
+| S7 | Framing error (stop bit 0) | `FE` set, cleared by error reset |
+| S8 | Overrun: character without reading, FIFO full | `OE` set, oldest or newest character discarded in a defined way (decision open) |
+| S9 | `RESET*` in the middle of receive | Receiver goes idle, no half character |
+| S10 | Port decoding: access to neighbouring port addresses and memory cycles of the same address | UART does not answer, no bus conflict (data stay high-impedance) |
+| S11 | Address `A15..A8` unequal to `A7..A0` (other masters do not place a mirrored address) | only `A7..A0` decides (as the RAM personality) |
+| S12 | Hex upload (Intel-Hex, 3 lines, with error line), loader as 8080 program only if a CPU is present; otherwise simulated master cycle | Acknowledgement bytes in the correct order, checksum error reported |
+| S13 | ID read: five cases from 2.1 item 6 | With a valid ID: `ADP_OE_N` goes low. Otherwise it stays high |
+| S14 | Real baud rate (868 clocks per bit at 100 MHz) | Character arrives after 86.8 us +/- 1 %, no bit error (one run) |
+| S15 | Timing: `TXD1` idle level high after reset and while `ADP_OE_N` is high | always high (no twitch) |
 
-Anschluss in `gen_board.py`/`client_board_*`: Die `exp`-Leitungen müssten als Port der Client-Boardmodelle herausgeführt werden (siehe Bericht 4.3). Das betrifft Dateien unter `sim/` und gehört nicht zu diesem Auftrag.
+Connection in `gen_board.py`/`client_board_*`: the `exp` lines would have to be brought out as a port of the client board models (see report 4.3). That concerns files under `sim/` and does not belong to this assignment.
 
 ## 3. Hardware
 
-| Stufe | Aufbau | Prüfung | Bestanden wenn |
+| Stage | Setup | Check | Passed if |
 |---|---|---|---|
-| H0 | Adapter allein, Labornetzteil 3,3 V an J1-Pin 3 und Masse, **keine** Client-Karte, kein TTL-Modul an J2 | Strom (Soll unter 30 mA mit MAX3232), Ruhepegel an J4 Pin 2 negativ (Mark), I2C-Lesen: ACK auf Adresse 0x50 | Spannungen, RS-232-Ruhepegel und ID gültig |
-| H1 | Rückspeiseprüfung: DB9-Gegenstelle an, Adapter-3,3 V aus | Spannung an `TP2` und Strom aus der Gegenstelle in die Adapterschiene | keine nennenswerte Rückspeisung über die MAX3232-Empfänger |
-| H2 | Schleife: Brücke zwischen J4-Pin 2 und Pin 3 (TXD nach RXD) | Terminalprogramm über einen USB-RS-232-Adapter mit echten RS-232-Pegeln, 9600 8N1 | Echo korrekt |
-| H3 | Adapter an Client-Karte (J5-Kabel), FPGA-Testbild mit Echo `RXD1` nach `TXD1` | Terminal: Echo bei 9600 und 115200 | kein Zeichenverlust bei 1000 Zeichen |
-| H4 | Wie H3 mit Flusskontrolle `RTS1_N` | Langer Text (100 kB) per Skript, FPGA liest langsam | kein Verlust bei aktivem RTS-Handshake, mit Verlust ohne (zeigt, dass FIFO und Flusskontrolle nötig sind) |
-| H5 | Hex-Upload mit `pyserial` (unten) gegen ein FPGA-Testbild mit "Hexzeilen-Prüfer" (noch ohne CPU) | Quittungen, Prüfsummenfehler erkannt | alle Zeilen quittiert |
-| H6 | Mit echter oder künftiger CPU: Boot-ROM über `PHANTOM*`, Lader, Programmstart | siehe Abschnitt 4 | Testprogramm läuft |
+| H0 | Adapter alone, laboratory supply 3.3 V on J1 pin 3 and ground, **no** client card, no TTL module on J2 | Current (target under 30 mA with MAX3232), idle level at J4 pin 2 negative (mark), I2C read: ACK on address 0x50 | Voltages, RS-232 idle level, and ID valid |
+| H1 | Backfeed check: DB9 counterpart on, adapter 3.3 V off | Voltage at `TP2` and current from the counterpart into the adapter rail | no appreciable backfeed via the MAX3232 receivers |
+| H2 | Loop: jumper between J4 pin 2 and pin 3 (TXD to RXD) | Terminal program via a USB-RS-232 adapter with real RS-232 levels, 9600 8N1 | Echo correct |
+| H3 | Adapter on client card (J5 cable), FPGA test image with echo `RXD1` to `TXD1` | Terminal: echo at 9600 and 115200 | no character loss at 1000 characters |
+| H4 | As H3 with flow control `RTS1_N` | Long text (100 kB) by script, FPGA reads slowly | no loss with active RTS handshake, with loss without (shows that FIFO and flow control are needed) |
+| H5 | Hex upload with `pyserial` (below) against an FPGA test image with "hex-line checker" (still without CPU) | Acknowledgements, checksum error detected | all lines acknowledged |
+| H6 | With real or future CPU: boot ROM via `PHANTOM*`, loader, program start | see section 4 | Test program runs |
 
-Messmittel: Multimeter, Logikanalysator mit mindestens 4 Kanälen (Prüfpunkte TP3..TP6), USB-Strommesser.
+Measuring equipment: multimeter, logic analyser with at least 4 channels (test points TP3..TP6), USB current meter.
 
-### 3.1 `pyserial`-Skript (Anforderungen, kein Code im Repository)
+### 3.1 `pyserial` script (requirements, no code in the repository)
 
-- Parameter: Port (Mac: der Gerätename des USB-RS-232-Adapters, oft `/dev/cu.usbserial-*`), Baudrate 9600, Datei (`.hex`), Zeilenverzögerung.
-- Ablauf je Zeile: Zeile senden (`:LLAAAATT...CC` plus `\r`), auf **Quittungszeichen** warten (zum Beispiel `.`), Zeitüberschreitung 1 s, dann Wiederholung maximal 3 mal. Fehlerzeichen `?` bricht ab.
-- Nach der letzten Zeile (Typ 01 Dateiende) auf Start-Meldung warten. Danach Programmausgabe anzeigen.
-- Objekt zuerst ohne Port anlegen (`serial.Serial()`), `dtr=False` und `rts=False` setzen, erst dann `port` zuweisen und `open()` aufrufen (pyserial schaltet DTR/RTS sonst beim Öffnen ein, auch das Betriebssystem kann beim Öffnen kurz DTR setzen, unverifiziert; `DSR1_N` zuckt dann, siehe Risiko A11).
-- Optional Modus ohne Quittung (reines Ausspielen mit fester Zeichenpause, zum Beispiel 2 ms je Zeichen bei 9600 Baud nicht nötig).
-- Aus dem Repository nutzbarer Software-Vorrat: `simulator/` enthält `tapes/*.hex` (laut Bericht Papierband-Bibliothek des Webfrontends). Prüfen, dass die Dateien reine 16-Bit-Adressen (Typ 00/01) enthalten.
+- Parameters: port (Mac: the device name of the USB-RS-232 adapter, often `/dev/cu.usbserial-*`), baud rate 9600, file (`.hex`), line delay.
+- Sequence per line: send line (`:LLAAAATT...CC` plus `\r`), wait for **acknowledgement character** (for example `.`), timeout 1 s, then retry at most 3 times. Error character `?` aborts.
+- After the last line (type 01 end of file) wait for the start message. Then display program output.
+- Create the object first without a port (`serial.Serial()`), set `dtr=False` and `rts=False`, only then assign `port` and call `open()` (pyserial otherwise switches DTR/RTS on at open; the operating system can also set DTR briefly at open, unverified; `DSR1_N` then twitches, see risk A11).
+- Optional mode without acknowledgement (pure playback with fixed character pause, for example 2 ms per character not needed at 9600 baud).
+- Software stock usable from the repository: `simulator/` contains `tapes/*.hex` (according to the report, paper-tape library of the web frontend). Check that the files contain pure 16-bit addresses (type 00/01).
 
-## 4. Anforderungen des Boot-ROM/Hex-Laders an die serielle Schnittstelle
+## 4. Requirements of the boot ROM/hex loader on the serial interface
 
-(Die FPGA-Seite des Boot-ROMs ist nicht Teil dieses Auftrags.)
+(The FPGA side of the boot ROM is not part of this assignment.)
 
-1. **Statusabfrage:** Nur Abfrage per Polling (`IN status`, Bit-Test, Verzweigung). Keine Interrupts nötig. Statusbyte muss während eines Lesezyklus stabil sein.
-2. **Lesen des Datenports löscht `RxRDY`**, Schreiben setzt `TxRDY` zurück. Das Verhalten entspricht dem 8251-Modell (unverifiziert).
-3. **Mindestbefehle:** Rücksetzen/Initialisieren der Schnittstelle (beim 8251: drei Nullbytes, Reset-Befehl 0x40, Modusbyte, Befehlsbyte), dann Pollen. Werte (unverifiziert, aus dem Gedächtnis): Modus 0x4E (8N1, Teiler 16), Befehl 0x37 (Senden/Empfangen an, `DTR`, `RTS` aktiv, Fehler zurücksetzen).
-4. **Baudrate:** fest im FPGA (Generic), nicht vom Lader programmierbar. Das Original-SIO-2 stellt die Rate über Steckbrücken ein (unverifiziert).
-5. **Pufferung:** mindestens eine Hex-Zeile (bei 16-Byte-Datensätzen 43 Zeichen plus CR/LF), also **FIFO mit 64 Byte** (besser 256), `RTS1_N` ab etwa 3/4 gefüllt auf High. Begründung: siehe Risiko A9 (bei 115200 Baud bleiben dem 8080 nur etwa 17 Befehle je Zeichen, Schätzung).
-6. **Quittung je Zeile:** Lader sendet nach jeder gültigen Zeile ein Zeichen (zum Beispiel `.`), bei Prüfsummenfehler `?`. Der Host wartet darauf. Das macht den Upload unabhängig von der Rechengeschwindigkeit des 8080. Durchsatz: eine Zeile mit 16 Byte plus Quittung braucht bei 115200 Baud etwa 4 ms plus USB-Latenz (1 bis 16 ms), ergibt grob 1 bis 4 kB/s (Schätzung). Ein 8-kB-Programm braucht damit einige Sekunden.
-7. **Hex-Formate:** Typ 00 (Daten), Typ 01 (Ende, Startadresse optional per eigener Zeile oder Befehl `G aaaa`). Typen 02, 04, 05 nicht nötig (16-Bit-Adressen).
-8. **Abschalten des Boot-ROM:** Der Lader muss `PHANTOM*` abschalten (Ausgabe an einen Steuerport, noch festzulegen), bevor er in das geladene Programm springt. Beschreibung gehört in die Spezifikation der Boot-ROM-Personality.
-9. **Echo:** Zeichen für Zeichen zurückschicken ist optional (verlangsamt). Empfehlung: kein Echo während des Hex-Ladens, Echo im Terminalmodus.
-10. **Fehlerbits:** Lader prüft `OE`, `FE`, `PE` und meldet `?`, statt Zeichen stillschweigend zu verlieren.
-11. **Zeitverhalten beim Start:** Der Lader meldet sich nach Reset mit einer Textzeile (zum Beispiel `IMSAI>`), damit ein Terminalprogramm sofort sichtbar Lebenszeichen sieht.
+1. **Status query:** query only by polling (`IN status`, bit test, branch). No interrupts needed. Status byte must be stable during a read cycle.
+2. **Reading the data port clears `RxRDY`**, writing resets `TxRDY`. The behaviour matches the 8251 model (unverified).
+3. **Minimum commands:** reset/initialise the interface (on the 8251: three zero bytes, reset command 0x40, mode byte, command byte), then poll. Values (unverified, from memory): mode 0x4E (8N1, divider 16), command 0x37 (transmit/receive on, `DTR`, `RTS` active, reset errors).
+4. **Baud rate:** fixed in the FPGA (generic), not programmable by the loader. The original SIO-2 sets the rate via jumpers (unverified).
+5. **Buffering:** at least one hex line (for 16-byte records 43 characters plus CR/LF), thus **FIFO with 64 bytes** (better 256), `RTS1_N` to high from about 3/4 full. Rationale: see risk A9 (at 115200 baud the 8080 has only about 17 instructions per character left, estimate).
+6. **Acknowledgement per line:** the loader sends one character after each valid line (for example `.`), on checksum error `?`. The host waits for that. This makes the upload independent of the computing speed of the 8080. Throughput: one line with 16 bytes plus acknowledgement needs about 4 ms at 115200 baud plus USB latency (1 to 16 ms), giving roughly 1 to 4 kB/s (estimate). An 8 kB program thus needs a few seconds.
+7. **Hex formats:** type 00 (data), type 01 (end, start address optional via a dedicated line or command `G aaaa`). Types 02, 04, 05 not needed (16-bit addresses).
+8. **Switching off the boot ROM:** the loader must switch off `PHANTOM*` (output to a control port, still to be defined) before it jumps into the loaded program. Description belongs in the specification of the boot-ROM personality.
+9. **Echo:** sending characters back one by one is optional (slows down). Recommendation: no echo during hex loading, echo in terminal mode.
+10. **Error bits:** the loader checks `OE`, `FE`, `PE` and reports `?` instead of silently losing characters.
+11. **Timing at start:** the loader announces itself after reset with a text line (for example `IMSAI>`), so that a terminal program immediately sees a visible sign of life.

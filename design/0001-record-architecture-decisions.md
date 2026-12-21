@@ -23,3 +23,4 @@ Board README files and test plans stay. They describe how the current hardware i
 - New architecturally significant work should add or supersede a record in the same change.
 - A README section that only restates a choice should point at the matching record.
 - The first hardware record in this log is [0002](0002-use-the-db9-rs232-port.md), which selects the DB9 RS-232 port as the host connection of the J5 serial adapter.
+- [0003](0003-write-markdown-documents-in-english.md) requires every markdown document in this repository to be written in English.

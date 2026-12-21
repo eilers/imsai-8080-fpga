@@ -1,494 +1,492 @@
-# Revision 2 des S-100-Client: Entscheidungen und Port-Belegung
+# Revision 2 of the S-100 client: decisions and port assignment
 
-Stand: 20. Dezember 2026. Branch `rev2-s100-bus-client`.
+As of: 20 December 2026. Branch `rev2-s100-bus-client`.
 
-Die Karte wird im Verzeichnis `s100-bus-client` ersetzt. Revision 1 bleibt in der
-Git-Historie erhalten. Die Handbuch-Auszüge stehen in
+The card is replaced in the directory `s100-bus-client`. Revision 1 remains in the
+Git history. The manual excerpts are in
 `s100-bus-client/docs/imsai-personalities.md`.
 
 ---
 
-## 1. Entscheidungen
+## 1. Decisions
 
-Die Entscheidungen aus der Abstimmung:
+The decisions from the consultation:
 
-- **Bauform:** Durchsteck-Bauteile (THT, Through-Hole Technology) sind auf der
-  Bus-Client-Karte ausnahmsweise gestattet. Die Pegelwandler `U5` bis `U16`
-  sitzen im SMD-Gehäuse `TSSOP-20` (SMD, Surface Mounted Device,
-  oberflächenmontiert; TSSOP, Thin Shrink Small Outline Package). Die
-  Abblockkondensatoren `C20` bis `C31` an diesen Bausteinen sind Chip-Bauform
-  `0603`. Der Schutz am Erweiterungsstecker `J5` (IDC-Stecker, Insulation
-  Displacement Connector) verwendet Widerstände `R21` bis `R36` in der
-  Chip-Bauform `0402`, Schutzdioden `D9` bis `D24` im Gehäuse `SOD-523`
-  (kleines Diodengehäuse), Sicherungen `F2` und `F3`
-  in der Chip-Bauform `1206` und Kondensatoren `C32` und `C33` in der
-  Chip-Bauform `0603`. Durchsteck bleiben die Transistoren `TO-92`, die axialen
-  Widerstände, die Widerstandsnetzwerke im SIP-Gehäuse (Single In-line
-  Package, einreihig), die Scheibenkondensatoren, die Elektrolytkondensatoren,
-  die Leuchtdioden, das Schieberegister `74HC595` im `DIP-16` (DIP, Dual
-  In-line Package, doppelreihiges Gehäuse), die Spannungsregler, die Sicherung
-  `F1`, die Steckverbinder und die Prüfpunkte.
-- **Adressbus:** 16 Adressleitungen `A0` bis `A15`. Die Leitungen `A16` bis `A23`
-  und `TMA0*` bis `TMA3*` bleiben unbelegt.
-- **DMA:** Die Karte ist aktiver DMA-Master (DMA, Direct Memory Access,
-  Speicherdirektzugriff) und Slave.
-- **Betriebsarten:** Alle Personalities gleichzeitig auf einer Karte oder je
-  Personality auf einer eigenen Karte.
-- **Erweiterung:** Oberer Stiftstecker (IDC, Insulation Displacement Connector,
-  Flachbandstecker) nur mit `3,3 V`-Signalen, `+5 V`, `+3,3 V` und `0 V`. Keine
-  Spannung von `±16 V`. Pegelwandlung übernehmen die Tochterkarten.
-- **Konfiguration:** Port-Adressen, Interrupt-Verbindungen und
-  Personality-Auswahl liegen im nichtflüchtigen Flash-Speicher des
-  TE0725-Moduls. Programmierung über JTAG (Joint Test Action Group,
-  Programmierschnittstelle).
-- **PIC-8-Zeitgeber:** Takt `PHI` (Pin 24), wie im Handbuch beschrieben.
+- **Form factor:** Through-hole components (THT, Through-Hole Technology) are
+  exceptionally permitted on the bus-client card. The level shifters `U5` to `U16`
+  sit in the SMD package `TSSOP-20` (SMD, Surface Mounted Device,
+  surface-mounted; TSSOP, Thin Shrink Small Outline Package). The
+  decoupling capacitors `C20` to `C31` on these devices are chip form
+  `0603`. The protection at the expansion connector `J5` (IDC connector, Insulation
+  Displacement Connector) uses resistors `R21` to `R36` in
+  chip form `0402`, protection diodes `D9` to `D24` in package `SOD-523`
+  (small diode package), fuses `F2` and `F3`
+  in chip form `1206`, and capacitors `C32` and `C33` in
+  chip form `0603`. Through-hole remain the transistors `TO-92`, the axial
+  resistors, the resistor networks in the SIP package (Single In-line
+  Package, single-row), the disc capacitors, the electrolytic capacitors,
+  the light-emitting diodes, the shift register `74HC595` in `DIP-16` (DIP, Dual
+  In-line Package, dual-row package), the voltage regulators, the fuse
+  `F1`, the connectors, and the test points.
+- **Address bus:** 16 address lines `A0` to `A15`. Lines `A16` to `A23`
+  and `TMA0*` to `TMA3*` remain unassigned.
+- **DMA:** The card is an active DMA master (DMA, Direct Memory Access,
+  direct memory access) and slave.
+- **Operating modes:** All personalities simultaneously on one card, or each
+  personality on its own card.
+- **Expansion:** Upper pin connector (IDC, Insulation Displacement Connector,
+  ribbon-cable connector) only with `3.3 V` signals, `+5 V`, `+3.3 V`, and `0 V`. No
+  voltage of `±16 V`. Level conversion is handled by the daughter cards.
+- **Configuration:** Port addresses, interrupt connections, and
+  personality selection reside in the non-volatile flash memory of the
+  TE0725 module. Programming via JTAG (Joint Test Action Group,
+  programming interface).
+- **PIC-8 timer:** Clock `PHI` (pin 24), as described in the manual.
 
-- **8-fach-DIP-Schalter:** Entfällt. Die Karte hat keinen Schalter mehr. Die
-  Leuchtdioden (LEDs) bleiben als Anzeige erhalten.
+- **8-way DIP switch:** Omitted. The card no longer has a switch. The
+  light-emitting diodes (LEDs) remain as indicators.
 
-Offen, weil aus den Entscheidungen nicht eindeutig ableitbar:
+Open, because it cannot be derived unambiguously from the decisions:
 
-- **Flash-Programmierung im Feld:** Ob eine Änderung der Konfiguration ohne
-  JTAG-Programmiergerät möglich sein soll (zum Beispiel über einen Bus-Port).
-
----
-
-## 2. Quelle der Pin-Belegung
-
-Die Modulpins stammen aus `s100-bus-master-fpga/te0725_s100.xdc`. Das Modul
-(TE0725) und die Stiftleisten `J3` und `J4` sind identisch, daher übernehme ich
-die Zuordnung für alle Signale, die beide Karten gleich nutzen.
-
-**Geklärt:** Das Modul trägt laut Schaltplan `SCH-TE0725-04-21C-1-A.pdf` (Seiten
-7 bis 12) den Baustein `XC7A15T-1CSG324C`. Die Kopfzeile der Master-Constraint-Datei
-(`XC7A35T/100T`) ist falsch und wird im neuen Projekt korrigiert. Geprüft sind
-die Zuordnungen der Stiftleisten zu den Netzen und Bällen:
-
-- Die Stiftleiste `J3` der Karte entspricht dem Modul-Steckverbinder `J2` (Bank 34).
-  Alle Stiftnummern in der Master-Datei stimmen mit dem Schaltplan
-  (`SCH-TE0725-04-21C-1-A.pdf`, Seite 5) überein. Beispiele: Pin 3 ist
-  `B34_L24_N` (Ball `T8`), Pin 29 ist `B34_L12_P` (Ball `T5`, `PHI`).
-- Die Stiftleiste `J4` entspricht dem Modul-Steckverbinder `J1` (Bank 35). Auch
-  hier stimmen alle Stiftnummern der Master-Datei überein. Beispiel: Pin 21 ist
-  `B35_L16_P` (Ball `C2`, `EXP12`).
-- Alle 84 Bank-Zuordnungen (Netz zu Ball, Seiten 10 und 11) stimmen mit der
-  Master-Datei überein.
-- Die Bänke 34 und 35 liegen laut Schaltplan über `0 Ω` auf `3,3 V`. Das bestätigt
-  die Annahme für alle Signale.
+- **Flash programming in the field:** Whether a configuration change without a
+  JTAG programmer should be possible (for example via a bus port).
 
 ---
 
-Die vollständige Constraint-Datei mit dieser Belegung liegt unter
-`s100-bus-client-fpga/te0725_s100_client_rev2.xdc`. Sie enthält 84 Header-Pins
-plus Takt und LED. Alle Ball-Zuordnungen stimmen mit der Master-Datei überein, wo
-sich die Pins überschneiden, und jeder Ball kommt nur einmal vor.
+## 2. Source of the pin assignment
 
-## 3. S-100-Signale und FPGA-Pins
+The module pins come from `s100-bus-master-fpga/te0725_s100.xdc`. The module
+(TE0725) and the pin headers `J3` and `J4` are identical, so I adopt
+the assignment for all signals that both cards use in the same way.
 
-Die Stiftnummern sind die Belegung nach dem Pin-Tausch. Sie stimmen mit Abschnitt 9 und mit `s100-bus-client-fpga/te0725_s100_client_rev2.xdc` überein (XDC, die Pin-Zuweisung für Vivado). Die Signale selbst sind dieselben wie auf der Master-Karte, die Stiftnummern nicht. Die Stiftnummern von vor dem Tausch stehen in der Git-Historie.
+**Clarified:** According to schematic `SCH-TE0725-04-21C-1-A.pdf` (pages
+7 to 12), the module carries the device `XC7A15T-1CSG324C`. The header of the master constraint file
+(`XC7A35T/100T`) is wrong and is corrected in the new project. The
+assignments of the pin headers to the nets and balls are checked:
 
-| FPGA-Signal | Stiftleiste | S-100-Pin | Richtung auf der Karte |
+- Pin header `J3` of the card corresponds to module connector `J2` (bank 34).
+  All pin numbers in the master file match the schematic
+  (`SCH-TE0725-04-21C-1-A.pdf`, page 5). Examples: pin 3 is
+  `B34_L24_N` (ball `T8`), pin 29 is `B34_L12_P` (ball `T5`, `PHI`).
+- Pin header `J4` corresponds to module connector `J1` (bank 35). Here too
+  all pin numbers of the master file match. Example: pin 21 is
+  `B35_L16_P` (ball `C2`, `EXP12`).
+- All 84 bank assignments (net to ball, pages 10 and 11) match the
+  master file.
+- Banks 34 and 35 are, according to the schematic, connected via `0 Ω` to `3.3 V`. This confirms
+  the assumption for all signals.
+
+---
+
+The complete constraint file with this assignment is at
+`s100-bus-client-fpga/te0725_s100_client_rev2.xdc`. It contains 84 header pins
+plus clock and LED. All ball assignments match the master file where
+the pins overlap, and each ball occurs only once.
+
+## 3. S-100 signals and FPGA pins
+
+The pin numbers are the assignment after the pin swap. They match section 9 and `s100-bus-client-fpga/te0725_s100_client_rev2.xdc` (XDC, the pin assignment for Vivado). The signals themselves are the same as on the master card; the pin numbers are not. The pin numbers from before the swap are in the Git history.
+
+| FPGA signal | Pin header | S-100 pin | Direction on the card |
 |---|---|---|---|
-| `F_A0` bis `F_A15` | `J3-21` bis `J3-24`, `J4-32`, `J3-25` bis `J3-27`, `J3-13` bis `J3-20` (`A0` bis `A3`, `A4`, `A5` bis `A7`, `A8` bis `A15`) | Adressleitungen `A0` bis `A15` (S-100-Pinnummern noch zu prüfen) | Eingang (Slave), Ausgang (DMA-Master) |
-| `F_D0` bis `F_D7` | `J3-7`, `J3-8`, `J4-40`, `J3-9`, `J4-38`, `J3-10` bis `J3-12` (`D0` bis `D7`) | Datenbus `DO0` bis `DO7` und `DI0` bis `DI7` | gemeinsam, siehe Abschnitt 5 |
-| `F_PHI` | `J3-29` | 24 | Eingang |
-| `F_pHLDA` | `J3-35` | 26 | Eingang |
-| `F_CLOCK` | `J3-32` | 49 | Eingang |
-| `F_PINTE` | `J3-33` | 28 | Eingang |
-| `F_pSYNC` | `J3-28` | 76 | Eingang (Ausgang über `F_pSYNC_O`, Abschnitt 4) |
-| `F_pDBIN` | `J3-31` | 78 | Eingang (Ausgang über `F_pDBIN_O`, Abschnitt 4) |
-| `F_pWR*` | `J3-34` | 77 | Eingang (Ausgang über `F_pWR_O*`, Abschnitt 4) |
-| `F_sOUT` | `J3-4` | 45 | Eingang und Ausgang |
-| `F_sINP` | `J4-44` | 46 | Eingang und Ausgang |
-| `F_sMEMR` | `J4-42` | 47 | Eingang und Ausgang |
-| `F_sINTA` | `J3-3` | 96 | Eingang |
-| `F_sWO*` | `J4-41` | 97 | Eingang und Ausgang |
-| `F_XRDY` | `J4-16` | 3 | Eingang |
-| `F_MWRT` | `J3-37` | 68 | nur Eingang (den Impuls bildet der CP-A, Abschnitt 8.4) |
-| `F_RDY` | `J4-14` | 72 | Open-Collector (offener Kollektor) |
-| `F_INT*` | `J4-18` | 73 | Open-Collector |
-| `F_HOLD*` | `J4-20` | 74 | Open-Collector |
-| `F_VI0*` bis `F_VI7*` | `J3-48`, `J3-47`, `J3-43`, `J3-41`, `J3-38`, `J3-39`, `J3-42`, `J3-40` | 4 bis 11 | Open-Collector, bidirektional |
-| `F_RESET*` | `J4-22` | 75 | Open-Collector, bidirektional |
-| `F_SLAVE_CLR*` | `J4-24` | 54 | Open-Collector, bidirektional |
-| `F_POC*` | `J4-26` | 99 | Open-Collector, bidirektional |
-| `F_PHANTOM*` | `J3-44` | 67 | Open-Collector, bidirektional |
+| `F_A0` to `F_A15` | `J3-21` to `J3-24`, `J4-32`, `J3-25` to `J3-27`, `J3-13` to `J3-20` (`A0` to `A3`, `A4`, `A5` to `A7`, `A8` to `A15`) | Address lines `A0` to `A15` (S-100 pin numbers still to be checked) | Input (slave), output (DMA master) |
+| `F_D0` to `F_D7` | `J3-7`, `J3-8`, `J4-40`, `J3-9`, `J4-38`, `J3-10` to `J3-12` (`D0` to `D7`) | Data bus `DO0` to `DO7` and `DI0` to `DI7` | shared, see section 5 |
+| `F_PHI` | `J3-29` | 24 | Input |
+| `F_pHLDA` | `J3-35` | 26 | Input |
+| `F_CLOCK` | `J3-32` | 49 | Input |
+| `F_PINTE` | `J3-33` | 28 | Input |
+| `F_pSYNC` | `J3-28` | 76 | Input (output via `F_pSYNC_O`, section 4) |
+| `F_pDBIN` | `J3-31` | 78 | Input (output via `F_pDBIN_O`, section 4) |
+| `F_pWR*` | `J3-34` | 77 | Input (output via `F_pWR_O*`, section 4) |
+| `F_sOUT` | `J3-4` | 45 | Input and output |
+| `F_sINP` | `J4-44` | 46 | Input and output |
+| `F_sMEMR` | `J4-42` | 47 | Input and output |
+| `F_sINTA` | `J3-3` | 96 | Input |
+| `F_sWO*` | `J4-41` | 97 | Input and output |
+| `F_XRDY` | `J4-16` | 3 | Input |
+| `F_MWRT` | `J3-37` | 68 | Input only (the pulse is formed by the CP-A, section 8.4) |
+| `F_RDY` | `J4-14` | 72 | Open collector (an output that can only pull to ground) |
+| `F_INT*` | `J4-18` | 73 | Open collector |
+| `F_HOLD*` | `J4-20` | 74 | Open collector |
+| `F_VI0*` to `F_VI7*` | `J3-48`, `J3-47`, `J3-43`, `J3-41`, `J3-38`, `J3-39`, `J3-42`, `J3-40` | 4 to 11 | Open collector, bidirectional |
+| `F_RESET*` | `J4-22` | 75 | Open collector, bidirectional |
+| `F_SLAVE_CLR*` | `J4-24` | 54 | Open collector, bidirectional |
+| `F_POC*` | `J4-26` | 99 | Open collector, bidirectional |
+| `F_PHANTOM*` | `J3-44` | 67 | Open collector, bidirectional |
 
-Hinweis zur Tabelle: Die S-100-Pinnummern stammen aus der Bezeichnung im
-Handbuch und aus dem Ablauf des IEEE-696-Bus. Die Pinnummern sind vor der
-Schaltplanerstellung gegen den Bus-Standard zu prüfen.
+Note on the table: The S-100 pin numbers come from the designation in the
+manual and from the sequence of the IEEE-696 bus. The pin numbers are to be
+checked against the bus standard before schematic creation.
 
 ---
 
-## 4. Neu belegte Pins
+## 4. Newly assigned pins
 
-Die Stiftnummern sind die Belegung nach dem Pin-Tausch und stimmen mit Abschnitt 9 überein.
+The pin numbers are the assignment after the pin swap and match section 9.
 
-Aus der Master-Zuordnung werden durch die neue Architektur 31 Pins frei. Davon
-belegen die sieben Freigaben der Pegelwandler, `F_DSB*`, `F_CDSB*` und die drei
-Steuerausgänge zusammen 12 Pins, die LEDs 3. Die restlichen 16 gehen an den
-Erweiterungsstecker (12 + 3 + 16 = 31).
+The new architecture frees 31 pins from the master assignment. Of these,
+the seven enables of the level shifters, `F_DSB*`, `F_CDSB*`, and the three
+control outputs together occupy 12 pins, the LEDs 3. The remaining 16 go to the
+expansion connector (12 + 3 + 16 = 31).
 
-| FPGA-Signal | Stiftleiste | Funktion |
+| FPGA signal | Pin header | Function |
 |---|---|---|
-| `F_DSB_DRV` | `J4-29` | Steuerleitung für `ADSB*`, `SDSB*` und `DODSB*` gemeinsam (drei Open-Collector-Schalter). Im übrigen Text `F_DSB*` |
-| `F_CDSB_DRV` | `J4-31` | Steuerleitung für `CDSB*` (ein Open-Collector-Schalter). Getrennt von `F_DSB_DRV` (im übrigen Text `F_CDSB*` und `F_DSB*`), weil `CDSB*` zusammen mit `HOLD*` freigegeben wird, die anderen erst nach `pHLDA` (Abschnitt 8.4, E) |
-| `F_pSYNC_O`, `F_pDBIN_O`, `F_pWR_O*` | `J4-28`, `J4-30`, `J3-36` | Ausgänge für die Steuerleitungen (pSYNC, pDBIN, pWR*). Getrennt von den Eingängen, damit der Empfänger nie gegen den FPGA-Ausgang treibt |
-| `LS_CTL_TX_OE*` | `J3-30` | Freigabe der Sendebausteine für die Steuerleitungen. Wird direkt aus dem rohen `pHLDA` geschaltet (kombinatorischer Pfad, siehe XDC) |
-| `LS_BUS_RX_OE*` | `J4-33` | Freigabe der Empfangsbausteine für Adresse und Status (aktiv niedrig) |
-| `LS_DMA_TX_OE*` | `J4-35` | Freigabe der Sendebausteine für Adresse und Status (DMA-Master) |
-| `LS_DO_RX_OE*` | `J4-34` | Freigabe des Empfangsbausteins für `DO0` bis `DO7` |
-| `LS_DO_TX_OE*` | `J4-36` | Freigabe des Sendebausteins für `DO0` bis `DO7` (DMA-Master) |
-| `LS_DI_RX_OE*` | `J4-37` | Freigabe des Empfangsbausteins für `DI0` bis `DI7` (DMA-Master liest) |
-| `LS_DI_TX_OE*` | `J4-39` | Freigabe des Sendebausteins für `DI0` bis `DI7` (Slave liest) |
-| `UI_SCK` | `J4-43` | Takt des Schieberegisters für die LEDs |
-| `UI_LATCH` | `J4-48` | Übernahme der Bedienungsdaten |
-| `UI_MOSI` | `J4-47` | Daten zu den LEDs |
-| `EXP0` bis `EXP15` | `J4-4`, `J4-8`, `J4-3`, `J4-10`, `J4-12`, `J4-7`, `J4-9`, `J4-11`, `J4-13`, `J4-15`, `J4-17`, `J4-19`, `J4-21`, `J4-23`, `J4-25`, `J4-27` | Erweiterungsstecker J5, 3,3 V (16 Pins, Reihenfolge `EXP0` bis `EXP15`) |
+| `F_DSB_DRV` | `J4-29` | Control line for `ADSB*`, `SDSB*`, and `DODSB*` together (three open-collector switches). In the rest of the text `F_DSB*` |
+| `F_CDSB_DRV` | `J4-31` | Control line for `CDSB*` (one open-collector switch). Separate from `F_DSB_DRV` (in the rest of the text `F_CDSB*` and `F_DSB*`), because `CDSB*` is released together with `HOLD*`, the others only after `pHLDA` (section 8.4, E) |
+| `F_pSYNC_O`, `F_pDBIN_O`, `F_pWR_O*` | `J4-28`, `J4-30`, `J3-36` | Outputs for the control lines (pSYNC, pDBIN, pWR*). Separate from the inputs so that the receiver never drives against the FPGA output |
+| `LS_CTL_TX_OE*` | `J3-30` | Enable of the transmit devices for the control lines. Switched directly from raw `pHLDA` (combinational path, see XDC) |
+| `LS_BUS_RX_OE*` | `J4-33` | Enable of the receive devices for address and status (active low) |
+| `LS_DMA_TX_OE*` | `J4-35` | Enable of the transmit devices for address and status (DMA master) |
+| `LS_DO_RX_OE*` | `J4-34` | Enable of the receive device for `DO0` to `DO7` |
+| `LS_DO_TX_OE*` | `J4-36` | Enable of the transmit device for `DO0` to `DO7` (DMA master) |
+| `LS_DI_RX_OE*` | `J4-37` | Enable of the receive device for `DI0` to `DI7` (DMA master reads) |
+| `LS_DI_TX_OE*` | `J4-39` | Enable of the transmit device for `DI0` to `DI7` (slave reads) |
+| `UI_SCK` | `J4-43` | Clock of the shift register for the LEDs |
+| `UI_LATCH` | `J4-48` | Latch of the operator data |
+| `UI_MOSI` | `J4-47` | Data to the LEDs |
+| `EXP0` to `EXP15` | `J4-4`, `J4-8`, `J4-3`, `J4-10`, `J4-12`, `J4-7`, `J4-9`, `J4-11`, `J4-13`, `J4-15`, `J4-17`, `J4-19`, `J4-21`, `J4-23`, `J4-25`, `J4-27` | Expansion connector J5, 3.3 V (16 pins, order `EXP0` to `EXP15`) |
 
-Die Abbildung von `EXP0` bis `EXP15` auf die Stiftreihe des Erweiterungssteckers J5
-(IDC, Insulation Displacement Connector, Flachbandstecker) steht im Schaltplan
-`s100-bus-client/debug.kicad_sch` und in `s100-j5-serial-adapter/pin-profile.md`.
+The mapping of `EXP0` to `EXP15` onto the pin row of expansion connector J5
+(IDC, Insulation Displacement Connector, ribbon-cable connector) is in schematic
+`s100-bus-client/debug.kicad_sch` and in `s100-j5-serial-adapter/pin-profile.md`.
 
-Pins mit Open-Collector-Ausgang brauchen einen Pull-up auf `+3,3 V` im FPGA
-(`PULLUP true` in der Constraint-Datei) und einen Widerstand am Bus. Die
-Freigabe-Eingänge der Pegelwandler (OE*) brauchen einen Pull-up auf `+3,3 V`,
-damit alle Bausteine beim Laden der Konfiguration abgeschaltet bleiben.
-
----
-
-## 5. Pegelwandlung
-
-Das Schema folgt dem Prinzip aus dem `s100-bus-master`: Empfangsrichtung mit
-`74LVC245A` (3,3 V, fest auf Empfang), Senderichtung mit `74ACT245` (5 V, fest
-auf Senden). Richtung und Freigabe sind je Baustein getrennt.
-
-Kritische Stellen:
-
-- **Gemeinsame FPGA-Pins:** Die Leitungen `F_A0` bis `F_A15`, `F_D0` bis `F_D7`
-  und die Statusleitungen werden von einem Empfangsbaustein (Ausgang) und einem
-  Sendebaustein (Eingang) gleichzeitig berührt. Es darf nie gleichzeitig ein
-  Empfang und ein Senden aktiv sein. Das muss die FPGA-Logik sicherstellen,
-  bevor die Freigabeleitungen geschaltet werden.
-- **Datenleitung:** `F_D0` bis `F_D7` werden von zwei Empfangsbausteinen
-  (`DO` und `DI`) getrieben. Beide dürfen nie gleichzeitig aktiv sein.
-- **Verzögerung:** Beim Wechsel der Richtung muss eine Totzeit eingeplant
-  werden, in der beide Freigaben inaktiv sind.
-- **Steuerleitungen (pSYNC, pDBIN, pWR*):** Eigene Empfänger (`74LVC245A`, immer
-  freigegeben) liefern die Eingänge `F_pSYNC`, `F_pDBIN`, `F_pWR*`. Eigene Sender
-  (`74ACT245`, Freigabe `LS_CTL_TX_OE*`) bekommen die Ausgänge `F_pSYNC_O`,
-  `F_pDBIN_O`, `F_pWR_O*`. Die Sender-Eingänge brauchen Ruhepegel (pSYNC und pDBIN
-  tief, pWR* hoch) für den Fall, dass `LS_CTL_TX_OE*` vor dem FPGA-Ausgang aktiv wird.
-- **Immer freigegebene Empfänger:** `pHLDA`, `PHI`, `RDY` und `XRDY` kommen über
-  Empfänger ohne Abschaltung. Die Zustandsmaschine braucht sie auch in der Übergabe.
-- **Statusleitungen sM1, sHLTA, sINTA, sSTACK:** Die Sender dieser vier Leitungen
-  hängen an `LS_DMA_TX_OE*`. Ihre Eingänge liegen fest auf Masse (`0 V`), die Karte
-  treibt sie im DMA tief. Ohne Treiber läge der Abschluss der Hauptplatine bei etwa
-  2,7 V, das liest eine Karte als „wahr“. Besonders sM1 würde den STOP-Schalter des
-  CP-A beeinflussen. `pHLDA`, Pin 25 und `MWRT` treibt die Karte nie.
+Pins with an open-collector output need a pull-up to `+3.3 V` in the FPGA
+(`PULLUP true` in the constraint file) and a resistor on the bus. The
+enable inputs of the level shifters (OE*) need a pull-up to `+3.3 V`
+so that all devices remain switched off while the configuration is loading.
 
 ---
 
-## 6. Bedienung
+## 5. Level conversion
 
-- Acht Leuchtdioden werden über ein Schieberegister (`74HC595`, DIP-16) angesprochen.
-  Benötigt werden drei FPGA-Pins (`UI_SCK`, `UI_LATCH`, `UI_MOSI`).
-- Der DIP-Schalter und das Eingangs-Schieberegister (`74HC165`) entfallen.
+The scheme follows the principle from `s100-bus-master`: receive direction with
+`74LVC245A` (3.3 V, fixed to receive), transmit direction with `74ACT245` (5 V, fixed
+to transmit). Direction and enable are separate per device.
+
+Critical points:
+
+- **Shared FPGA pins:** Lines `F_A0` to `F_A15`, `F_D0` to `F_D7`,
+  and the status lines are touched at the same time by a receive device (output) and a
+  transmit device (input). Receive and transmit must never be active at the same time.
+  The FPGA logic must ensure this before the enable lines are switched.
+- **Data line:** `F_D0` to `F_D7` are driven by two receive devices
+  (`DO` and `DI`). Both must never be active at the same time.
+- **Delay:** When the direction changes, a dead time must be planned
+  in which both enables are inactive.
+- **Control lines (pSYNC, pDBIN, pWR*):** Dedicated receivers (`74LVC245A`, always
+  enabled) supply the inputs `F_pSYNC`, `F_pDBIN`, `F_pWR*`. Dedicated transmitters
+  (`74ACT245`, enable `LS_CTL_TX_OE*`) receive the outputs `F_pSYNC_O`,
+  `F_pDBIN_O`, `F_pWR_O*`. The transmitter inputs need idle levels (pSYNC and pDBIN
+  low, pWR* high) in case `LS_CTL_TX_OE*` becomes active before the FPGA output.
+- **Always-enabled receivers:** `pHLDA`, `PHI`, `RDY`, and `XRDY` come through
+  receivers without shutdown. The state machine needs them also during the handover.
+- **Status lines sM1, sHLTA, sINTA, sSTACK:** The transmitters of these four lines
+  hang on `LS_DMA_TX_OE*`. Their inputs are tied to ground (`0 V`); the card
+  drives them low in DMA. Without a driver, the motherboard terminator would sit at about
+  2.7 V, which a card reads as “true”. sM1 in particular would affect the STOP switch of the
+  CP-A. The card never drives `pHLDA`, pin 25, and `MWRT`.
 
 ---
 
-## 7. Kritische Prüfung dieser Planung
+## 6. Controls
 
-Nur Fehler, Risiken und ungeprüfte Punkte:
+- Eight light-emitting diodes are addressed via a shift register (`74HC595`, DIP-16).
+  Three FPGA pins are required (`UI_SCK`, `UI_LATCH`, `UI_MOSI`).
+- The DIP switch and the input shift register (`74HC165`) are omitted.
 
-- **Pinnummern des Moduls:** Die Zuordnung stammt aus der Master-Constraint-Datei.
-  Der Baustein ist `XC7A15T-1CSG324C`. Die Kopfzeile der Master-Datei nennt falsch
-  `XC7A35T/100T`. Die Zuordnung der Stiftleisten zu den Balls ist geprüft (Abschnitt 2).
-- **Freie Pins:** Die Rechnung der freien Pins ist nach der Änderung von Abschnitt 4
-  neu zu prüfen (Erweiterung jetzt 16 statt 21 Pins). Die Zuordnung auf konkrete Stiftnummern ist aber meine Auswahl und
-  nicht geprüft: Einige Pins liegen in Bänken mit Taktfähigkeit (`MRCC`, `SRCC`).
-  Das muss mit dem Modul-Datenblatt abgeglichen werden.
-- **JTAG und Flash-Konfiguration:** Auf Wunsch zurückgestellt. Die Konfiguration
-  wird später behandelt.
-- **Richtungswechsel:** Die gemeinsamen Datenleitungen erfordern eine FPGA-Logik,
-  die Richtung und Freigabe verriegelt. Ein Fehler dort führt zu Kurzschlüssen
-  zwischen Ausgängen. Die Logik ist noch nicht geschrieben.
-- **Pegel der Erweiterung:** Die Tochterkarten müssen die Pegel umsetzen. Dazu
-  gibt es noch keine Festlegung, wie die Versorgung (`+5 V`) belastbar ist.
-- **Handbuch-Angaben:** Die Port-Adressen der MIO, PIC-8 und RAM 4A-4 sind im
-  Handbuch teils nur über die Texterkennung belegt (siehe
+---
+
+## 7. Critical review of this planning
+
+Only errors, risks, and unchecked points:
+
+- **Pin numbers of the module:** The assignment comes from the master constraint file.
+  The device is `XC7A15T-1CSG324C`. The header of the master file incorrectly names
+  `XC7A35T/100T`. The assignment of the pin headers to the balls is checked (section 2).
+- **Free pins:** The count of free pins must be checked again after the change to section 4
+  (expansion now 16 instead of 21 pins). The assignment to concrete pin numbers is, however, my choice and
+  not checked: some pins lie in banks with clock capability (`MRCC`, `SRCC`).
+  This must be reconciled with the module datasheet.
+- **JTAG and flash configuration:** Deferred on request. The configuration
+  will be handled later.
+- **Direction change:** The shared data lines require FPGA logic
+  that interlocks direction and enable. An error there leads to shorts
+  between outputs. The logic has not yet been written.
+- **Levels of the expansion:** The daughter cards must convert the levels. There is
+  still no decision on how the supply (`+5 V`) can be loaded.
+- **Manual statements:** The port addresses of the MIO, PIC-8, and RAM 4A-4 are in the
+  manual in part supported only by text recognition (see
   `imsai-personalities.md`).
 
 
 ---
 
-## 8. Timing-Prüfung: Busübergabe und Slave-Lesen
+## 8. Timing check: bus handover and slave read
 
-Stand 10.12.2026. Taktzyklus `tcy` = 500 ns bei 2 MHz (S-100 `CLOCK`, `PHI`).
+As of 10 December 2026. Clock cycle `tcy` = 500 ns at 2 MHz (S-100 `CLOCK`, `PHI`).
 
-### 8.1 Quellenlage der S-100-Werte
+### 8.1 Source situation of the S-100 values
 
-Es gibt zwei verschiedene Textfassungen. Ihre Werte weichen voneinander ab.
+There are two different text versions. Their values differ from each other.
 
-- **Veröffentlichte Norm IEEE 696-1983** (`IEEE_696_1983.pdf`, Scan): Tabelle 8
-  (Lese-/Schreibzyklus, PDF-Seite 34, gedruckt Seite 36) und Tabelle 9
-  (Busübergabe, PDF-Seite 35, gedruckt Seite 37). Übergabezustände: PDF-Seiten 25 und 26.
-- **Entwurfstext** (`ieee696spec.pdf`, 43 Seiten, Abschrift ohne Spalten und ohne
-  Legende): Tabelle 4 (PDF-Seiten 42 und 43) und Tabelle 5 (PDF-Seite 43).
-  Die Werte der Tabelle 5 sind dort nicht lesbar (verstümmelt). Dieselben Zeilen
-  stehen lesbar im Buch „IEEE S-100 Standard“ (`Interfacing-S100.PDF`, PDF-Seite 333,
-  gedruckt Seite 317, Tabelle 5).
+- **Published standard IEEE 696-1983** (`IEEE_696_1983.pdf`, scan): Table 8
+  (read/write cycle, PDF page 34, printed page 36) and Table 9
+  (bus handover, PDF page 35, printed page 37). Handover states: PDF pages 25 and 26.
+- **Draft text** (`ieee696spec.pdf`, 43 pages, transcription without columns and without
+  legend): Table 4 (PDF pages 42 and 43) and Table 5 (PDF page 43).
+  The values of Table 5 are not readable there (garbled). The same rows
+  appear readable in the book “IEEE S-100 Standard” (`Interfacing-S100.PDF`, PDF page 333,
+  printed page 317, Table 5).
 
-| Größe | Norm 1983 (Tab. 8/9) | Entwurf/Buch (Tab. 4/5) | Auslegung |
+| Quantity | Standard 1983 (Tab. 8/9) | Draft/book (Tab. 4/5) | Interpretation |
 |---|---|---|---|
-| pHLDA bis ADSB*, SDSB*, DODSB* tief (`tSET`) | mindestens 0 | mindestens 30 ns | mindestens 30 ns |
-| Beide Master treiben Steuerleitungen (`tOV`) | mindestens 0,4 tcy | mindestens 0,5 tcy | mindestens 0,5 tcy = 250 ns |
-| Haltezeit Adresse, Status, Daten (`tDH`) | 0,2 tcy, gemessen vom Strobe-Ende bis CDSB* steigend | 0,2 tcy | 0,2 tcy = 100 ns |
-| HOLD* steigend bis ADSB*, SDSB*, DODSB* hoch (`tREL`) | höchstens 1,0 tcy | nicht angegeben | höchstens 500 ns |
-| φ steigend bis CDSB* Flanke (`tφCDSB`) | 0 bis 0,3 tcy | nur „relativ zu φ“ | 0 bis 150 ns |
-| Slave-DI aktiv nach pDBIN hoch | 10 bis 70 ns | 10 bis 25 + 0,1 tcy = 75 ns | höchstens 70 ns |
-| Slave-DI hochohmig nach pDBIN tief | höchstens 70 ns | 25 + 0,1 tcy = 75 ns | höchstens 70 ns |
-| Adressen stabil vor pSTVAL* tief (`tAST`) | 70 ns | 70 ns | 70 ns |
-| pSTVAL* tief bis pDBIN hoch (`tSTDB`) | mindestens 20 ns | 20 ns | 20 ns |
+| pHLDA until ADSB*, SDSB*, DODSB* low (`tSET`) | at least 0 | at least 30 ns | at least 30 ns |
+| Both masters drive control lines (`tOV`) | at least 0.4 tcy | at least 0.5 tcy | at least 0.5 tcy = 250 ns |
+| Hold time address, status, data (`tDH`) | 0.2 tcy, measured from strobe end until CDSB* rising | 0.2 tcy | 0.2 tcy = 100 ns |
+| HOLD* rising until ADSB*, SDSB*, DODSB* high (`tREL`) | at most 1.0 tcy | not specified | at most 500 ns |
+| φ rising until CDSB* edge (`tφCDSB`) | 0 to 0.3 tcy | only “relative to φ” | 0 to 150 ns |
+| Slave DI active after pDBIN high | 10 to 70 ns | 10 to 25 + 0.1 tcy = 75 ns | at most 70 ns |
+| Slave DI high-impedance after pDBIN low | at most 70 ns | 25 + 0.1 tcy = 75 ns | at most 70 ns |
+| Addresses stable before pSTVAL* low (`tAST`) | 70 ns | 70 ns | 70 ns |
+| pSTVAL* low until pDBIN high (`tSTDB`) | at least 20 ns | 20 ns | 20 ns |
 
-Pegel in XS I (beide Master treiben sie): `pSYNC` tief, `pSTVAL*` hoch,
-`pDBIN` tief, `pWR*` hoch, `pHLDA` hoch. Das steht im Entwurf auf PDF-Seite 33
-(Abschnitt 2.8.2.3.4) und in der Norm 1983 als Tabelle 7 (PDF-Seite 26).
+Levels in XS I (both masters drive them): `pSYNC` low, `pSTVAL*` high,
+`pDBIN` low, `pWR*` high, `pHLDA` high. This is in the draft on PDF page 33
+(section 2.8.2.3.4) and in the 1983 standard as Table 7 (PDF page 26).
 
-Die Reihenfolge in XS II unterscheidet sich: Die Norm 1983 beginnt mit der
-Freigabe von CDSB* **und** HOLD*, die übrigen Disable-Signale folgen. Der
-Entwurf gibt zuerst CDSB* frei, die übrigen Disable-Signale und HOLD* am Ende.
-Entscheidung: Wir folgen der veröffentlichten Norm 1983. Das deckt sich mit der
-Beschreibung im Wiki von Eilers (XFERI/XFERII: bei der Rückgabe zuerst XFERII*, dann
-HOLD*, zuletzt XFERI*). Die Anpassungen an das Frontpanel CP-A Rev 4 und den eigenen
-Bus-Master stehen in Abschnitt 8.4.
+The order in XS II differs: the 1983 standard begins with the
+release of CDSB* **and** HOLD*; the remaining disable signals follow. The
+draft releases CDSB* first, the remaining disable signals and HOLD* at the end.
+Decision: We follow the published 1983 standard. This matches the
+description in the Eilers wiki (XFERI/XFERII: on return, first XFERII*, then
+HOLD*, last XFERI*). The adaptations to the front panel CP-A Rev 4 and the own
+bus master are in section 8.4.
 
-Abkürzungen: ADSB* = Address Disable, SDSB* = Status Disable, DODSB* = Data Out
-Disable, CDSB* = Control Output Disable (alle aktiv tief); pDBIN = Lesestrobe des
-Masters; pSTVAL* = Status gültig; pSYNC = Beginn eines Buszyklus; pWR* = Schreibstrobe;
-pHLDA = Hold-Bestätigung der CPU; XS I und XS II = Übergabezustände eins und zwei;
-DI = Daten zur CPU (Data In); φ = Systemtakt `PHI`.
+Abbreviations: ADSB* = Address Disable, SDSB* = Status Disable, DODSB* = Data Out
+Disable, CDSB* = Control Output Disable (all active low); pDBIN = read strobe of the
+master; pSTVAL* = status valid; pSYNC = start of a bus cycle; pWR* = write strobe;
+pHLDA = hold acknowledge of the CPU; XS I and XS II = handover states one and two;
+DI = data to the CPU (Data In); φ = system clock `PHI`.
 
-### 8.2 Bauteilwerte
+### 8.2 Component values
 
-| Größe | Wert | Quelle |
+| Quantity | Value | Source |
 |---|---|---|
-| 8080A Datensetzzeit zu φ2 während DBIN | 150 ns | Intel 8080A, Spalte 8080A |
-| 8080A Bus hochohmig nach HOLD | bis 120 ns | Intel 8080A, Spalte 8080A |
-| 74LVC245A Laufzeit `tpd`, 3,3 V | höchstens 6,3 ns | Datenblatt (Angabe Stefan) |
-| 74LVC245A Abschaltzeit, 3,3 V, 85 °C | höchstens 7,5 ns | TI SN74LVC245A |
-| 74ACT245 Freigabe `tPZH`, 5 V, 85 °C | 11 ns (Tabelle ACT) | onsemi 74ACT245 |
-| 74ACT245 Abschaltung `tPHZ`, 5 V, 85 °C | 11 ns (Tabelle ACT) | onsemi 74ACT245 |
-| Artix-7 `-1`: CLK bis OQ / bis TQ | 0,48 ns / 0,56 ns | DS181 v1.22, Tabelle 24 „OSERDES Switching Characteristic“ (von Stefan bestätigt) |
-| Artix-7 `-1`: Ausgangspuffer `LVCMOS33`, Flankensteilheit schnell, 12 mA (`TIOOP`) | 2,93 ns | DS181 v1.22, Tabelle 17 |
-| Artix-7 `-1`: Ausgangspuffer `LVCMOS33`, langsam, 8 mA | 3,90 ns | DS181 v1.22, Tabelle 17 |
-| Artix-7 `-1`, XC7A15T: Takteingang bis Ausgangspin (`TICKOF`, Standard `SSTL15` schnell) | 6,61 ns | DS181 v1.22, Tabellen 39 und 40 |
-| Artix-7: `TIOOP` für `SSTL15` schnell | 1,45 ns | DS181 v1.22, Tabelle 17 |
+| 8080A data setup time to φ2 during DBIN | 150 ns | Intel 8080A, column 8080A |
+| 8080A bus high-impedance after HOLD | up to 120 ns | Intel 8080A, column 8080A |
+| 74LVC245A propagation delay `tpd`, 3.3 V | at most 6.3 ns | Datasheet (statement by Stefan) |
+| 74LVC245A disable time, 3.3 V, 85 °C | at most 7.5 ns | TI SN74LVC245A |
+| 74ACT245 enable `tPZH`, 5 V, 85 °C | 11 ns (ACT table) | onsemi 74ACT245 |
+| 74ACT245 disable `tPHZ`, 5 V, 85 °C | 11 ns (ACT table) | onsemi 74ACT245 |
+| Artix-7 `-1`: CLK to OQ / to TQ | 0.48 ns / 0.56 ns | DS181 v1.22, Table 24 “OSERDES Switching Characteristic” (confirmed by Stefan) |
+| Artix-7 `-1`: output buffer `LVCMOS33`, slew rate fast, 12 mA (`TIOOP`) | 2.93 ns | DS181 v1.22, Table 17 |
+| Artix-7 `-1`: output buffer `LVCMOS33`, slow, 8 mA | 3.90 ns | DS181 v1.22, Table 17 |
+| Artix-7 `-1`, XC7A15T: clock input to output pin (`TICKOF`, standard `SSTL15` fast) | 6.61 ns | DS181 v1.22, Tables 39 and 40 |
+| Artix-7: `TIOOP` for `SSTL15` fast | 1.45 ns | DS181 v1.22, Table 17 |
 
-Abweichung zur Angabe vom 10.12.2026 (von Stefan als Verwechslung der Tabelle bestätigt): Stefan nannte für den 74ACT245 `tPZH` = 9 ns
-und `tPHZ` = 10 ns. Im selben Datenblatt stehen diese Werte in der Tabelle für den
-Typ **AC**. In der Tabelle für den Typ **ACT** (5 V, −40 bis 85 °C) stehen 11 ns
-und 11 ns. Das Bauteil ist der ACT-Typ, weil sein Eingang die 3,3-V-Pegel des FPGA
-annimmt. Gerechnet wird mit den ACT-Werten. Mit 9 ns wären die Ergebnisse unten
-2 ns besser.
+Deviation from the statement of 10 December 2026 (confirmed by Stefan as a mix-up of the table): Stefan named for the 74ACT245 `tPZH` = 9 ns
+and `tPHZ` = 10 ns. In the same datasheet these values are in the table for type
+**AC**. In the table for type **ACT** (5 V, −40 to 85 °C) they are 11 ns
+and 11 ns. The device is the ACT type because its input accepts the 3.3 V levels of the FPGA.
+Calculation uses the ACT values. With 9 ns the results below would be
+2 ns better.
 
-Die Artix-7-Werte 0,48 ns und 0,56 ns gehören zum Ausgangs-Serialisierer (OSERDES) und
-gelten nur für dessen Register. Der Ausgangspuffer und der Taktbaum sind darin nicht
-enthalten. Für den Weg vom Takteingang des FPGA bis zum Pin gilt `TICKOF` aus den
-Tabellen 39 und 40 (6,61 ns, gemessen mit `SSTL15`), korrigiert um den Unterschied der
-Ausgangspuffer: 6,61 + (2,93 − 1,45) = **8,09 ns** für `LVCMOS33`, schnell, 12 mA.
-Mit der langsamen Flanke (8 mA) wären es 9,06 ns. Das Datenblatt ist die Version 1.22
-(Farnell-Kopie). Eine neuere Version kann abweichen und muss gegengeprüft werden.
+The Artix-7 values 0.48 ns and 0.56 ns belong to the output serializer (OSERDES) and
+apply only to its register. The output buffer and the clock tree are not
+included. For the path from the FPGA clock input to the pin, `TICKOF` from
+Tables 39 and 40 applies (6.61 ns, measured with `SSTL15`), corrected by the difference of the
+output buffers: 6.61 + (2.93 − 1.45) = **8.09 ns** for `LVCMOS33`, fast, 12 mA.
+With the slow edge (8 mA) it would be 9.06 ns. The datasheet is version 1.22
+(Farnell copy). A newer version may differ and must be cross-checked.
 
-### 8.3 Befunde
+### 8.3 Findings
 
-1. **Fehler im Controller (`s100_client_bus_control.vhdl`, Commit `8cd2bd4`).**
-   Der Controller schaltet ADSB*, SDSB*, DODSB* und CDSB* gleichzeitig. Die Norm
-   verlangt zuerst ADSB*, SDSB* und DODSB* mit den Steuerleitungen auf den Pegeln
-   aus XS I, danach nach mindestens 0,5 tcy CDSB*. Die Flanken von CDSB* sind
-   außerdem an φ gebunden (0 bis 0,3 tcy nach φ steigend). Die Rückgabe läuft in
-   der Reihenfolge der Norm 1983. Der Controller treibt keine Steuerleitungen
-   und hat keinen Takteingang für φ. Status: offen, Korrektur im Bus-Interface.
+1. **Error in the controller (`s100_client_bus_control.vhdl`, commit `8cd2bd4`).**
+   The controller switches ADSB*, SDSB*, DODSB*, and CDSB* at the same time. The standard
+   requires first ADSB*, SDSB*, and DODSB* with the control lines at the levels
+   from XS I, then after at least 0.5 tcy CDSB*. The edges of CDSB* are
+   also tied to φ (0 to 0.3 tcy after φ rising). The return runs in
+   the order of the 1983 standard. The controller drives no control lines
+   and has no clock input for φ. Status: open, correction in the bus interface.
 
-2. **Slave-Lesen über den Zustandsautomaten ist zu langsam.** Kette bis zum Treiben
-   von DI: 6,3 ns (74LVC245A) + 30 ns (Synchronisierer und Zustandswechsel) + 20 ns
-   (zwei Totzeit-Takte) + 8,09 ns (Takt bis Pin, `LVCMOS33` schnell) + 11 ns
-   (74ACT245) = **75,4 ns** gegenüber 70 ns (Norm 1983). Die Grenze wird um 5,4 ns
-   überschritten. Auch der Entwurfswert von 75 ns wird knapp verfehlt.
-   Abschalten: 6,3 + 30 + 8,09 + 11 = 55,4 ns, das passt (Reserve 14,6 ns).
-   Konsequenz: Die DI-Freigabe wird direkt aus pDBIN gesteuert. Der Zustand
-   „Lesen vorbereitet“ wird aus der Adresse gesetzt, die 70 ns vor pSTVAL* stabil ist.
-   Kette dann: 6,3 + Weg von Pin zu Pin im FPGA + 11 ns. Der Ausgangspuffer allein
-   braucht 2,93 ns. Eingangspuffer und Leitungsführung sind nicht aus dem Datenblatt
-   belegt und mit 3 bis 5 ns geschätzt. Das ergibt etwa 23 bis 25 ns.
+2. **Slave read via the state machine is too slow.** Chain until driving
+   DI: 6.3 ns (74LVC245A) + 30 ns (synchronizer and state change) + 20 ns
+   (two dead-time clocks) + 8.09 ns (clock to pin, `LVCMOS33` fast) + 11 ns
+   (74ACT245) = **75.4 ns** against 70 ns (1983 standard). The limit is exceeded by 5.4 ns.
+   The draft value of 75 ns is also narrowly missed.
+   Disable: 6.3 + 30 + 8.09 + 11 = 55.4 ns, which fits (margin 14.6 ns).
+   Consequence: The DI enable is controlled directly from pDBIN. The state
+   “read prepared” is set from the address, which is stable 70 ns before pSTVAL*.
+   Chain then: 6.3 + pin-to-pin path in the FPGA + 11 ns. The output buffer alone
+   needs 2.93 ns. Input buffer and routing are not supported from the datasheet
+   and are estimated at 3 to 5 ns. This yields about 23 to 25 ns.
 
-3. **Abstand pHLDA bis DSB.** Die kürzeste Kette im Controller beträgt rund 20 ns.
-   Das erfüllt die Norm 1983 (mindestens 0), aber nicht den Entwurf und das Buch
-   (30 ns). Auslegung nach dem strengeren Wert: DSB erst setzen, wenn pHLDA am
-   FPGA-Pin mindestens 40 ns stabil anliegt (Wartezustand).
+3. **Interval pHLDA to DSB.** The shortest chain in the controller is about 20 ns.
+   This meets the 1983 standard (at least 0), but not the draft and the book
+   (30 ns). Interpretation according to the stricter value: set DSB only when pHLDA at the
+   FPGA pin has been stable for at least 40 ns (wait state).
 
-4. **Haltezeit.** Nach dem Ende des Strobes (pWR* oder pDBIN) müssen Adresse,
-   Status und Daten noch 0,2 tcy = 100 ns gültig bleiben, bevor CDSB* steigt. Der
-   Controller beendet den Zyklus bisher anhand eines Anforderungspegels und nicht
-   anhand des Strobe-Endes. Das muss gekoppelt werden.
+4. **Hold time.** After the end of the strobe (pWR* or pDBIN), address,
+   status, and data must remain valid for another 0.2 tcy = 100 ns before CDSB* rises. The
+   controller so far ends the cycle based on a request level and not
+   based on the strobe end. This must be coupled.
 
-5. **Vivado-Kodierung.** Auf diesem Rechner ist kein Vivado installiert. Das Attribut
-   `fsm_encoding` muss im Synthesebericht geprüft werden.
+5. **Vivado encoding.** Vivado is not installed on this machine. The attribute
+   `fsm_encoding` must be checked in the synthesis report.
 
-6. **Ausgangspuffer des FPGA.** Gewählt wird `LVCMOS33` mit `SLEW FAST` und
-   `DRIVE 12` für alle Ausgänge, die den 74ACT245 oder den 74LVC245A treiben
-   (Zeit 2,93 ns statt 3,90 ns bei langsam). Das ist noch nicht in die XDC-Datei
-   eingetragen. Schnelle Flanken erhöhen das Übersprechen auf dem Modul. Das ist bei
-   den Pegelwandlern von 3,3 V zu prüfen.
+6. **Output buffer of the FPGA.** `LVCMOS33` with `SLEW FAST` and
+   `DRIVE 12` is chosen for all outputs that drive the 74ACT245 or the 74LVC245A
+   (time 2.93 ns instead of 3.90 ns when slow). This is not yet entered in the XDC file.
+   Fast edges increase crosstalk on the module. This is to be checked at
+   the level shifters from 3.3 V.
 
-7. **Der Controller erfüllt die Regeln aus Abschnitt 8.4 nicht.** Behoben mit
-   `s100_client_bus_control.vhdl` (Stand 10.12.2026), siehe 8.5.
+7. **The controller does not meet the rules from section 8.4.** Fixed with
+   `s100_client_bus_control.vhdl` (as of 10 December 2026), see 8.5.
 
-### 8.4 Verträglichkeit mit dem Frontpanel CP-A Rev 4 und dem eigenen Bus-Master
+### 8.4 Compatibility with the front panel CP-A Rev 4 and the own bus master
 
-„TP-A Rev 4“ lese ich als das IMSAI-Frontpanel CP-A Rev 4 (Bedienfeld; im Repository
-`imsai_cp-a/`). Quellen: Netzliste des Schaltplans `imsai_cp-a/imsai_cp-a.kicad_sch`
-(mit `kicad-cli` exportiert), `s100-bus-master/MANUAL.md` und
-`s100-bus-master-fpga/s100_master.vhdl` (Bus-Master, Gegenstelle für unsere Karte).
+I read “TP-A Rev 4” as the IMSAI front panel CP-A Rev 4 (control panel; in the repository
+`imsai_cp-a/`). Sources: netlist of schematic `imsai_cp-a/imsai_cp-a.kicad_sch`
+(exported with `kicad-cli`), `s100-bus-master/MANUAL.md`, and
+`s100-bus-master-fpga/s100_master.vhdl` (bus master, counterpart for our card).
 
-**Was die Gegenstelle tatsächlich tut**
+**What the counterpart actually does**
 
-1. Der CP-A hat keinen Anschluss an ADSB*, SDSB*, DODSB* oder CDSB*. Im Schaltplan gibt
-   es dafür keine Netze. Er sieht nur Pegel auf pSYNC, pDBIN, pWR*, sOUT, sINP, DO5,
-   PHI2, POC* und die Adressen A8 bis A15.
-2. **Der CP-A erzeugt MWRT (Memory Write, Speicherschreiben) selbst.** Aus der
-   Netzliste: Gatter U25 (74LS00) bildet `WR_OR_DEP = pWR* aktiv ODER DEPOSIT` und
-   `MWRT = WR_OR_DEP UND NICHT sOUT`. Der Treiber U24 (74LS367) hat seine Freigabe
-   dauerhaft an Masse. Folgen:
-   - Jeder tiefe Impuls auf pWR*, auch ein Störimpuls beim Bus-Wechsel, schreibt in den
-     Speicher, solange sOUT tief ist.
-   - MWRT endet erst nach der Laufzeit von drei Bauteilen (zwei NAND-Stufen und der
-     Treiber) nach dem Ende von pWR*. Die Haltezeit von Adresse und Daten nach pWR*
-     muss diese Laufzeit plus die Haltezeit der Speicherkarte überdecken. Die
-     Laufzeiten der 74LS-Bausteine sind noch nicht aus dem Datenblatt belegt.
-3. Der STOP-Schalter wartet auf pSYNC hoch und DO5 hoch (Befehlsholzyklus) und zieht
-   dann XRDY tief. DO5 ist im 8080-Statuswort das Bit M1.
-4. Der Bus-Master (`s100_master.vhdl`, Zeilen 257 bis 274, 371 und 397):
-   - Er nimmt HOLD* nach Lesart des Codes nur im Zustand `ST_IDLE`, also zwischen zwei
-     Zyklen, an und setzt pHLDA mit der steigenden Flanke von PHI. Hält der CP-A ihn über XRDY in
-     einem Wartezustand, wird HOLD* nicht bedient, bis RUN gedrückt wird.
-   - Mit pHLDA zugleich schaltet er **alle** Treiber ab: Adresse, Status und Strobes
-     (`bus_enable`) und Datenausgabe (`do_enable`). Er schaltet sie auch ab, wenn
-     ADSB*, SDSB* oder CDSB* (alle drei für `bus_enable`) beziehungsweise DODSB*
-     (für `do_enable`) tief sind. Die Strobes sind also nicht getrennt abschaltbar:
-     Die Platine hat für Adresse, Status und Strobes eine gemeinsame Freigabe
-     (`LS_BUS_OE*`, MANUAL.md Zeilen 289 bis 291).
-   - pHLDA, PHI, CLOCK, PWAIT und PINTE bleiben getrieben.
-   - Sobald er HOLD* hoch sieht (zwei Flip-Flops, dann steigende PHI-Flanke), nimmt er
-     pHLDA zurück und treibt wieder, sofern keine Disable-Leitung tief ist.
-5. Die IMSAI-Belegung weicht von der Norm ab (MANUAL.md, Tabelle „The lines an IMSAI
-   uses differently“): Pin 25 ist Φ1, nicht pSTVAL*. MWRT (Pin 68) kommt vom CP-A. Die
-   Pins 20, 21, 53, 70 und 71 treibt der CP-A.
+1. The CP-A has no connection to ADSB*, SDSB*, DODSB*, or CDSB*. In the schematic there
+   are no nets for this. It sees only levels on pSYNC, pDBIN, pWR*, sOUT, sINP, DO5,
+   PHI2, POC*, and addresses A8 to A15.
+2. **The CP-A generates MWRT (Memory Write) itself.** From the
+   netlist: gate U25 (74LS00) forms `WR_OR_DEP = pWR* active OR DEPOSIT` and
+   `MWRT = WR_OR_DEP AND NOT sOUT`. Driver U24 (74LS367) has its enable
+   permanently at ground. Consequences:
+   - Every low pulse on pWR*, including a glitch during a bus change, writes to
+     memory as long as sOUT is low.
+   - MWRT ends only after the propagation delay of three devices (two NAND stages and the
+     driver) after the end of pWR*. The hold time of address and data after pWR*
+     must cover this delay plus the hold time of the memory card. The
+     propagation delays of the 74LS devices are not yet supported from the datasheet.
+3. The STOP switch waits for pSYNC high and DO5 high (instruction-fetch cycle) and then
+   pulls XRDY low. DO5 is bit M1 in the 8080 status word.
+4. The bus master (`s100_master.vhdl`, lines 257 to 274, 371, and 397):
+   - It accepts HOLD*, as the code reads, only in state `ST_IDLE`, that is between two
+     cycles, and sets pHLDA on the rising edge of PHI. If the CP-A holds it via XRDY in
+     a wait state, HOLD* is not served until RUN is pressed.
+   - With pHLDA at the same time it switches **all** drivers off: address, status, and strobes
+     (`bus_enable`) and data output (`do_enable`). It also switches them off when
+     ADSB*, SDSB*, or CDSB* (all three for `bus_enable`) or DODSB*
+     (for `do_enable`) are low. The strobes are therefore not separately switchable:
+     the board has one shared enable for address, status, and strobes
+     (`LS_BUS_OE*`, MANUAL.md lines 289 to 291).
+   - pHLDA, PHI, CLOCK, PWAIT, and PINTE remain driven.
+   - As soon as it sees HOLD* high (two flip-flops, then rising PHI edge), it takes
+     pHLDA back and drives again, provided no disable line is low.
+5. The IMSAI assignment differs from the standard (MANUAL.md, table “The lines an IMSAI
+   uses differently”): pin 25 is Φ1, not pSTVAL*. MWRT (pin 68) comes from the CP-A. The
+   pins 20, 21, 53, 70, and 71 are driven by the CP-A.
 
-**Daraus abgeleitete Auslegung (zu bestätigen)**
+**Interpretation derived from this (to be confirmed)**
 
-A. **Nie treiben:** pHLDA (Eingang, bleibt so), Pin 25, MWRT (Pin 68), die Pins 20, 21,
-   53, 70, 71. `F_MWRT` ist in Abschnitt 3 deshalb ein reiner Eingang
-   (vorher „Eingang und Ausgang“) (Ausgang nur mit Steckbrücke, wie beim Master `JP1`).
+A. **Never drive:** pHLDA (input, remains so), pin 25, MWRT (pin 68), pins 20, 21,
+   53, 70, 71. `F_MWRT` is therefore a pure input in section 3
+   (previously “input and output”) (output only with a jumper, as on the master `JP1`).
 
-B. **Schreiben im DMA:** Die Karte treibt pWR* und hält sOUT tief. Den
-   Speicherschreibimpuls bildet der CP-A. Die Haltezeit nach pWR* (100 ns, Zeile
-   `tDH` in 8.1) gilt als Mindestwert. Sie ist zu erhöhen, falls die Summe der
-   Laufzeiten im CP-A größer ist. Das ist noch nachzurechnen.
+B. **Write in DMA:** The card drives pWR* and holds sOUT low. The
+   memory-write pulse is formed by the CP-A. The hold time after pWR* (100 ns, row
+   `tDH` in 8.1) applies as a minimum. It is to be increased if the sum of the
+   delays in the CP-A is larger. This still has to be recalculated.
 
-C. **Statuswort:** Im DMA-Zyklus legt die Karte während pSYNC dasselbe 8080-Statuswort
-   auf DO0 bis DO7 wie der Master (Tabelle in MANUAL.md). Das Bit DO5 (M1) bleibt
-   0. Sonst hält der STOP-Schalter des CP-A den DMA-Zyklus an. Die Statusleitungen
-   sM1 (Pin 44), sHLTA (Pin 48), sINTA (Pin 96) und sSTACK (Pin 98) treibt die Karte im
-   DMA tief (Abschnitt 5). Ohne Treiber zieht der Abschluss der Hauptplatine sie in der
-   Übergabe auf etwa 2,7 V, das ist „wahr“.
+C. **Status word:** In the DMA cycle the card places the same 8080 status word
+   on DO0 to DO7 during pSYNC as the master (table in MANUAL.md). Bit DO5 (M1) remains
+   0. Otherwise the STOP switch of the CP-A holds the DMA cycle. The status lines
+   sM1 (pin 44), sHLTA (pin 48), sINTA (pin 96), and sSTACK (pin 98) are driven low by the card in
+   DMA (section 5). Without a driver, the motherboard terminator pulls them during the
+   handover to about 2.7 V, which is “true”.
 
-D. **XS I (Übernahme):** Mit diesem Master gibt es keine Überlappung der Steuerleitungen:
-   Er schaltet sie mit pHLDA gleichzeitig mit Adresse und Status ab. Die Karte
-   schaltet die Steuerleitungen direkt aus dem rohen pHLDA frei (ohne Zustandsautomat,
-   `LS_CTL_TX_OE*`) mit vorbelegten Ruhepegeln (pSYNC tief, pDBIN tief, pWR* hoch).
-   Die Lücke beträgt etwa 20 ns (Schätzung: Der Master schaltet etwa 19 ns nach dem
-   pHLDA-Wechsel ab, unsere Treiber sind etwa 40 ns danach aktiv: 16 ns pHLDA zum Bus,
-   6,3 ns 74LVC245A, etwa 5 ns FPGA, 11 ns 74ACT245). Die Simulation zeigt 22 ns.
-   Ob der Abschluss (270 Ω nach 2,7 V) in dieser Zeit pSYNC oder pDBIN über die
-   Schaltschwelle hebt, hängt von der Leitungskapazität ab. Das ist mit dem Oszilloskop
-   zu messen. Die Lücke betrifft nur pSYNC und pDBIN. pWR* bleibt in der Lücke hoch und
-   löst keinen MWRT aus.
+D. **XS I (takeover):** With this master there is no overlap of the control lines:
+   it switches them off with pHLDA at the same time as address and status. The card
+   enables the control lines directly from raw pHLDA (without a state machine,
+   `LS_CTL_TX_OE*`) with preset idle levels (pSYNC low, pDBIN low, pWR* high).
+   The gap is about 20 ns (estimate: the master switches off about 19 ns after the
+   pHLDA change, our drivers are active about 40 ns later: 16 ns pHLDA to the bus,
+   6.3 ns 74LVC245A, about 5 ns FPGA, 11 ns 74ACT245). The simulation shows 22 ns.
+   Whether the terminator (270 Ω to 2.7 V) raises pSYNC or pDBIN above the
+   switching threshold in this time depends on the line capacitance. This is to be measured with the oscilloscope.
+   The gap affects only pSYNC and pDBIN. pWR* stays high in the gap and
+   does not trigger MWRT.
 
-E. **XS I und XS II, Reihenfolge (so im VHDL umgesetzt):**
-   XS I: HOLD* tief. Nach pHLDA (zwei Flip-Flops) 40 ns später ADSB*, SDSB* und DODSB*
-   tief (`F_DSB*`). Nach 250 ns Überlappung auf die nächste steigende PHI-Flanke
-   warten, dann CDSB* tief (`F_CDSB*`) und die Adress-, Status- und DO-Treiber
-   freigeben.
+E. **XS I and XS II, order (implemented this way in VHDL):**
+   XS I: HOLD* low. After pHLDA (two flip-flops) 40 ns later ADSB*, SDSB*, and DODSB*
+   low (`F_DSB*`). After 250 ns overlap wait for the next rising PHI edge,
+   then CDSB* low (`F_CDSB*`) and enable the address, status, and DO drivers.
    XS II:
-   1. Strobe-Ende, danach 100 ns Haltezeit (`C_STROBE_HOLD`, auch bei Reset).
-   2. Eigene Adresse-, Status- und DO-Treiber abschalten und 30 ns warten. Der Master
-      treibt frühestens etwa 30 ns (Schätzung) nach HOLD* hoch wieder.
-   3. HOLD* und CDSB* gemeinsam freigeben (Beginn XS II nach Norm 1983).
-   4. Warten, bis pHLDA tief ist (höchstens 450 ns). ADSB*, SDSB* und DODSB* bleiben
-      bis dahin tief. Sie halten den Master vom Bus fern.
-   5. ADSB*, SDSB* und DODSB* freigeben. Eigene Steuerleitungen noch 30 ns nach
-      pHLDA tief treiben (`C_CTL_HOLD`), dann abschalten (Ende XS II). In diesen
-      30 ns treiben beide Seiten die Ruhepegel (pSYNC tief, pDBIN tief, pWR* hoch)
-      gleichzeitig, das ist ein Gleichlauf ohne Kurzschluss. Eine längere Zeit
-      (zuerst 100 ns) führte in der Simulation zu Konflikten, wenn der Master spät
-      antwortet.
-   Diese Folge erfüllt die Norm 1983, das Wiki und den Master. Sie vermeidet, dass beide
-   Seiten Adresse oder Status treiben.
+   1. Strobe end, then 100 ns hold time (`C_STROBE_HOLD`, also on reset).
+   2. Switch off own address, status, and DO drivers and wait 30 ns. The master
+      drives again at the earliest about 30 ns (estimate) after HOLD* high.
+   3. Release HOLD* and CDSB* together (start of XS II according to the 1983 standard).
+   4. Wait until pHLDA is low (at most 450 ns). ADSB*, SDSB*, and DODSB* remain
+      low until then. They keep the master off the bus.
+   5. Release ADSB*, SDSB*, and DODSB*. Drive own control lines for another 30 ns after
+      pHLDA low (`C_CTL_HOLD`), then switch off (end of XS II). In these
+      30 ns both sides drive the idle levels (pSYNC low, pDBIN low, pWR* high)
+      at the same time; this is lockstep without a short circuit. A longer time
+      (first 100 ns) led in the simulation to conflicts when the master
+      answers late.
+   This sequence meets the 1983 standard, the wiki, and the master. It avoids both
+   sides driving address or status.
 
-F. **HOLD* ohne Antwort:** Wurde HOLD* gesetzt, hält die Karte es, bis der Master
-   antwortet (wegen pSYNC und pDBIN: Zurücknehmen von HOLD* nach einer späten
-   Antwort ließe beide Leitungen schwimmen, das hat die Reset-Reihe in der Simulation
-   gefunden). Erst nach `C_TIMEOUT` (100 µs) bricht die Karte ab (`O_ABORT`). Im
-   STOP-Zustand des CP-A kann die Wartezeit länger sein. Die Persönlichkeit
-   (RAM, PIC-8, MIO) muss „wartet auf Freigabe“ sehen.
+F. **HOLD* without a reply:** If HOLD* was asserted, the card holds it until the master
+   replies (because of pSYNC and pDBIN: releasing HOLD* after a late
+   reply would leave both lines floating; the reset series in the simulation
+   found this). Only after `C_TIMEOUT` (100 µs) does the card abort (`O_ABORT`). In
+   the STOP state of the CP-A the wait can be longer. The personality
+   (RAM, PIC-8, MIO) must see “waiting for grant”.
 
-G. **Reset im Zyklus:** Ein Reset während des Schreibimpulses schaltet die Treiber erst
-   nach dem Strobe-Ende und der Haltezeit ab (`O_X2_HOLD`). Sonst käme ein Impuls
-   mit falscher Adresse oder falschen Daten in den Speicher (CP-A bildet MWRT aus
-   jedem pWR*).
+G. **Reset in the cycle:** A reset during the write pulse switches the drivers off only
+   after the strobe end and the hold time (`O_X2_HOLD`). Otherwise a pulse
+   with the wrong address or wrong data would enter memory (the CP-A forms MWRT from
+   every pWR*).
 
-### 8.5 Stand der Umsetzung und Nachweise
+### 8.5 Implementation status and evidence
 
-Dateien in `s100-bus-client-fpga/`: `s100_client_bus_control.vhdl` (Übergabe),
-`s100_client_dma_cycle.vhdl` (Zyklus: Statuswort 82h lesen, 00h schreiben, sMEMR,
-sWO*, sOUT und sINP tief, M1 = 0), `s100_client_bus_interface.vhdl` (Pin-Ebene),
-`tb_s100_client_dma.vhdl` (Testumgebung mit Modell des Masters, des CP-A-Gatters
-für MWRT, einer Speicherkarte und der Pegelwandler), `simulate_bus_control.sh`.
-Der Test läuft mit pHLDA 0, 200 und 400 ns nach der PHI-Flanke und mit Resets an
-65 Zeitpunkten in XS I und XS II. 16 Mutanten (absichtlich eingebaute Fehler) werden
-alle erkannt.
+Files in `s100-bus-client-fpga/`: `s100_client_bus_control.vhdl` (handover),
+`s100_client_dma_cycle.vhdl` (cycle: status word 82h read, 00h write, sMEMR,
+sWO*, sOUT, and sINP low, M1 = 0), `s100_client_bus_interface.vhdl` (pin level),
+`tb_s100_client_dma.vhdl` (testbench with a model of the master, of the CP-A gate
+for MWRT, of a memory card, and of the level shifters), `simulate_bus_control.sh`.
+The test runs with pHLDA 0, 200, and 400 ns after the PHI edge and with resets at
+65 instants in XS I and XS II. 16 mutants (deliberately inserted faults) are
+all detected.
 
-Nicht nachgewiesen (nur Simulation mit geschätzten Zeiten):
-- Echte Laufzeiten im FPGA (Pad-Verzögerung, Zustandskodierung von Vivado,
-  `set_max_delay` in der XDC sind Planungswerte).
-- Die Lücke aus D am eingebauten Master (Oszilloskop).
-- Laufzeiten von 74LS00 und 74LS367 im CP-A (nur geschätzt 40 ns).
-- Die Lücken-Annahme des Abschlusses der Hauptplatine.
+Not demonstrated (simulation only, with estimated times):
+- Real delays in the FPGA (pad delay, Vivado state encoding,
+  `set_max_delay` in the XDC are planning values).
+- The gap from D on the installed master (oscilloscope).
+- Propagation delays of 74LS00 and 74LS367 in the CP-A (estimated only, 40 ns).
+- The gap assumption of the motherboard terminator.
 
-Abkürzungen: A/S/DO = Adresse, Status und Datenausgabe (Data Out); DMA = Direct Memory
-Access (Speicherzugriff ohne Prozessor); NAND = Und-Gatter mit invertiertem Ausgang;
-OSERDES = Ausgangs-Serialisierer im FPGA; XDC = Datei mit Pin- und Pegelzuordnung für
-Vivado; STOP, RUN = Schalter am CP-A; XRDY = Wartesignal des Frontpanels (Pin 3).
+Abbreviations: A/S/DO = address, status, and data output (Data Out); DMA = Direct Memory
+Access (memory access without the processor); NAND = AND gate with inverted output;
+OSERDES = output serializer in the FPGA; XDC = file with pin and level assignment for
+Vivado; STOP, RUN = switches on the CP-A; XRDY = wait signal of the front panel (pin 3).
 
-**Offene Prüfpunkte für Stefan**
+**Open check points for Stefan**
 
-1. Erledigt: Es gibt noch keine Speicherkarte. Das Statuswort auf DO ist für den CP-A
-   nötig (M1 = 0) und bleibt (C).
-2. Lampen und andere Karten am Bus, die sM1, sHLTA oder sSTACK auswerten. Die Karte
-   treibt diese Leitungen im DMA tief (Abschnitt 5).
-3. Oszilloskop-Messung der Lücke aus D am eingebauten Master.
-4. Laufzeiten 74LS00 und 74LS367 aus den Datenblättern für B (Haltezeit 100 ns
-   Strobe-Ende, siehe E.1).
-5. Der Erweiterungsstecker hat nur noch 16 statt 21 Pins (Abschnitt 4).
+1. Done: There is still no memory card. The status word on DO is needed for the CP-A
+   (M1 = 0) and remains (C).
+2. Lamps and other cards on the bus that evaluate sM1, sHLTA, or sSTACK. The card
+   drives these lines low in DMA (section 5).
+3. Oscilloscope measurement of the gap from D on the installed master.
+4. Propagation delays of 74LS00 and 74LS367 from the datasheets for B (hold time 100 ns
+   strobe end, see E.1).
+5. The expansion connector now has only 16 instead of 21 pins (section 4).
 
-## 9. Pin-Zuordnung nach dem Pin-Tausch (aktuell)
+## 9. Pin assignment after the pin swap (current)
 
-Die Tabellen in den Abschnitten 3 und 4 nennen dieselben Stiftnummern in Kurzform. Die folgende Tabelle ist die vollständige Zuordnung. Sie entspricht der Datei `s100-bus-client-fpga/te0725_s100_client_rev2.xdc` (Constraint-Datei des FPGA, XDC) und dem Schaltplan `s100-bus-client/fpga.kicad_sch`. Die Umbelegung sorgt dafür, dass die Signale, die zu einem Pegelwandler gehören, auf Stiftplätzen der Stiftleiste liegen, die möglichst nah bei diesem Pegelwandler liegen. Die Takte `F_PHI`, `F_CLOCK` und `F_PINTE` sind davon ausgenommen, weil sie auf Takteingängen (MRCC und SRCC) liegen müssen.
+The tables in sections 3 and 4 name the same pin numbers in short form. The following table is the complete assignment. It corresponds to file `s100-bus-client-fpga/te0725_s100_client_rev2.xdc` (constraint file of the FPGA, XDC) and schematic `s100-bus-client/fpga.kicad_sch`. The reassignment ensures that the signals that belong to one level shifter lie on pin positions of the pin header that are as close as possible to that level shifter. Clocks `F_PHI`, `F_CLOCK`, and `F_PINTE` are exempt from this, because they must lie on clock inputs (MRCC and SRCC).
 
-Hinweis: `Ball` ist die Bezeichnung des Anschlusspunkts am FPGA. `B34` und `B35` sind die Bänke des FPGA. Beide arbeiten mit 3,3 V.
+Note: `Ball` is the designation of the connection point on the FPGA. `B34` and `B35` are the banks of the FPGA. Both operate at 3.3 V.
 
-| FPGA-Port (XDC) | Netz im Schaltplan | Stiftleiste | Ball | Bank-Pin | Anmerkung |
+| FPGA port (XDC) | Net in the schematic | Pin header | Ball | Bank pin | Note |
 |---|---|---|---|---|---|
 | `f_sinta` | `F_sINTA` | `J3-3` | `T8` | `B34_L24_N` | sINTA |
 | `f_sout` | `F_sOUT` | `J3-4` | `R8` | `B34_L24_P` | sOUT |
@@ -574,4 +572,3 @@ Hinweis: `Ball` ist die Bezeichnung des Anschlusspunkts am FPGA. `B34` und `B35`
 | `f_sinp` | `F_sINP` | `J4-44` | `F6` | `B35_L19_N` | sINP |
 | `ui_mosi` | `UI_MOSI` | `J4-47` | `C7` | `B35_L4_N` |  |
 | `ui_latch` | `UI_LATCH` | `J4-48` | `D8` | `B35_L4_P` |  |
-
