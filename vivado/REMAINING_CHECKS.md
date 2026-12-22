@@ -100,8 +100,8 @@ changed.
 | Build | CDC-1 Critical | CDC-2 Warning | CDC-3 Info |
 |---|---|---|---|
 | Master | 8 (`f_d[7:0]` into `d_r_reg`) | 8 synchronizers without `ASYNC_REG` | 1 (`f_ssw_dsb_n`) |
-| Default client | 26 (`f_a[15:0]`, `f_d[7:0]`, `f_pinte`, `f_poc_n` into `led_byte_reg`) | 1 (`f_phlda`) | 11 |
-| SIO-2 client | 26, same set as the default client | 3 (`exp[5]`/`dsr_m`, `exp[1]`/`rxd_m`, `f_phlda`) | 11 |
+| Default client | 26 (`f_a[15:0]` into `gen_ram.u_ram/a_q_reg`, `f_d[7:0]` into `gen_ram.u_ram/d_q_reg`, `f_pinte` into `led_byte_reg[0]`, `f_poc_n` into `led_byte_reg[5]`) | 1 (`f_phlda`) | 11 |
+| SIO-2 client | 26 (`f_a[15:0]` into `gen_ram.u_ram/a_q_reg`, `f_d[7:0]` into `gen_ram.u_ram/d_q_reg`, `f_pinte` into `led_byte_reg[0]`, `f_poc_n` into `led_byte_reg[5]`) | 3 (`exp[5]`/`dsr_m`, `exp[1]`/`rxd_m`, `f_phlda`) | 11 |
 | SIO-2 plus boot ROM | 51 | 4 | 6 |
 
 The SIO-2 USART chain `cts_m`/`cts_s` is absent because synthesis removed it:
