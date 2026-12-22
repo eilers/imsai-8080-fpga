@@ -4,8 +4,8 @@ Test of vivado/parse_timing_reports.py on hand-made SYNTHETIC reports.
 
 The two .rpt files next to this test were written by hand in the layout of
 Vivado report_timing output. They were NOT produced by Vivado and their numbers
-are invented. The test only shows that the parser reads that layout and does the
-arithmetic as documented; it says nothing about real Vivado output.
+are invented. The measured-value test uses the committed data-pad minimum and
+maximum. The clock test uses Vivado 2022.2 Hold and Setup path types.
 
 Run:  python3 vivado/test/test_parse_timing_reports.py
 """
@@ -20,12 +20,44 @@ HERE = Path(__file__).resolve().parent
 PARSER = HERE.parent / "parse_timing_reports.py"
 COMMITTED = HERE.parents[1] / "sim" / "models" / "fpga_pad_delays_pkg.vhdl"
 
+MEASURED = {
+    "MASTER_IBUF": "constant MASTER_IBUF : mmm_t := (mn => 0.231 ns, tp => 0.8695 ns, mx => 1.508 ns);",
+    "MASTER_OBUF": "constant MASTER_OBUF : mmm_t := (mn => 1.212 ns, tp => 2.4635 ns, mx => 3.715 ns);",
+    "CLIENT_IBUF": "constant CLIENT_IBUF : mmm_t := (mn => 0.224 ns, tp => 0.8715 ns, mx => 1.519 ns);",
+    "CLIENT_OBUF": "constant CLIENT_OBUF : mmm_t := (mn => 1.219 ns, tp => 2.497 ns, mx => 3.775 ns);",
+}
+
 
 def run(*args):
     return subprocess.run([sys.executable, str(PARSER), *args], capture_output=True, text=True)
 
 
+def pad_report(ibuf_min, ibuf_max, obuf_min, obuf_max):
+    return f"""
+Slack (MET) :             1.000ns
+  Source:                 f_pdbin
+  Destination:            ls_di_tx_oe_n
+  Path Type:              Setup (Max at Slow Process Corner)
+  Data Path Delay:        4.000ns
+    M4                   IBUF (Prop_ibuf_I_O)         {ibuf_max:.3f}     {ibuf_max:.3f} r  f_pdbin_IBUF_inst/O
+    E5                   OBUF (Prop_obuf_I_O)         {obuf_max:.3f}     {obuf_max:.3f} r  ls_di_tx_oe_n_OBUF_inst/O
+
+Slack (MET) :             1.000ns
+  Source:                 f_pdbin
+  Destination:            ls_di_tx_oe_n
+  Path Type:              Hold (Min at Fast Process Corner)
+  Data Path Delay:        2.000ns
+    M4                   IBUF (Prop_ibuf_I_O)         {ibuf_min:.3f}     {ibuf_min:.3f} r  f_pdbin_IBUF_inst/O
+    E5                   OBUF (Prop_obuf_I_O)         {obuf_min:.3f}     {obuf_min:.3f} r  ls_di_tx_oe_n_OBUF_inst/O
+"""
+
+
 class ParserTest(unittest.TestCase):
+    def test_committed_package_holds_measured_values(self):
+        text = COMMITTED.read_text()
+        for line in MEASURED.values():
+            self.assertIn(line, text)
+
     def test_synthetic_reports(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "pkg.vhdl"
@@ -52,14 +84,37 @@ class ParserTest(unittest.TestCase):
             r = run("--client", str(empty), "--master", str(empty), "--out", str(Path(tmp) / "x.vhdl"))
             self.assertNotEqual(r.returncode, 0)
 
-    def test_placeholder_still_writes_datasheet_values(self):
+    def test_placeholder_does_not_overwrite_measured_package(self):
+        before = COMMITTED.read_text()
+        bare = run("--placeholder")
+        self.assertNotEqual(bare.returncode, 0, bare.stdout)
+        self.assertEqual(COMMITTED.read_text(), before)
+        onto_measured = run("--placeholder", "--out", str(COMMITTED))
+        self.assertNotEqual(onto_measured.returncode, 0, onto_measured.stdout)
+        self.assertEqual(COMMITTED.read_text(), before)
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "pkg.vhdl"
             r = run("--placeholder", "--out", str(out))
             self.assertEqual(r.returncode, 0, r.stderr)
             text = out.read_text()
         self.assertIn("MASTER_IBUF : mmm_t := (mn => 0.500 ns, tp => 1.000 ns, mx => 1.410 ns);", text)
-        self.assertNotEqual(text, COMMITTED.read_text())
+        self.assertEqual(COMMITTED.read_text(), before)
+
+    def test_measured_typical_is_the_unrounded_mean(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            master = Path(tmp) / "master.rpt"
+            client = Path(tmp) / "client.rpt"
+            master.write_text(pad_report(0.231, 1.508, 1.212, 3.715))
+            client.write_text(pad_report(0.224, 1.519, 1.219, 3.775))
+            out = Path(tmp) / "pkg.vhdl"
+            r = run("--client", str(client), "--master", str(master), "--out", str(out))
+            self.assertEqual(r.returncode, 0, r.stderr)
+            text = out.read_text()
+        for line in MEASURED.values():
+            self.assertIn(line, text)
+        self.assertNotIn("tp => 0.870 ns", text)
+        self.assertNotIn("tp => 2.463 ns", text)
+        self.assertNotIn("tp => 0.871 ns", text)
 
     def test_setup_and_hold_path_types(self):
         report = """
@@ -90,26 +145,29 @@ Slack (MET) :             1.000ns
         self.assertIn("CLIENT_OBUF : mmm_t := (mn => 1.300 ns, tp => 2.400 ns, mx => 3.500 ns);", text)
         self.assertIn("typical is the mean and was not measured", text)
 
-    def test_clock_pin_ibuf_is_excluded(self):
+    def test_clock_pin_ibuf_on_hold_and_setup_is_excluded(self):
+        # Clock maximum 1.500 ns is larger than the data-pad maximum 1.200 ns.
+        # A leak of either the clock minimum or the clock maximum changes the
+        # written input-buffer delay.
         report = """
 Slack (MET) :             1.000ns
   Source:                 clk_100mhz
   Destination:            count_reg[0]/D
-  Path Type:              Min at Fast Process Corner
+  Path Type:              Hold (Min at Fast Process Corner)
   Data Path Delay:        0.400ns
     P17                  IBUF (Prop_ibuf_I_O)         0.246     0.246 r  clk_100mhz_IBUF_inst/O
 
 Slack (MET) :             1.000ns
   Source:                 clk_100mhz
   Destination:            count_reg[0]/D
-  Path Type:              Max at Slow Process Corner
-  Data Path Delay:        0.800ns
-    P17                  IBUF (Prop_ibuf_I_O)         0.900     0.900 r  clk_100mhz_IBUF_inst/O
+  Path Type:              Setup (Max at Slow Process Corner)
+  Data Path Delay:        1.800ns
+    P17                  IBUF (Prop_ibuf_I_O)         1.500     1.500 r  clk_100mhz_IBUF_inst/O
 
 Slack (MET) :             1.000ns
   Source:                 f_pdbin
   Destination:            ls_di_tx_oe_n
-  Path Type:              Min at Fast Process Corner
+  Path Type:              Hold (Min at Fast Process Corner)
   Data Path Delay:        2.000ns
     M4                   IBUF (Prop_ibuf_I_O)         0.400     0.400 r  f_pdbin_IBUF_inst/O
     E5                   OBUF (Prop_obuf_I_O)         1.300     1.700 r  ls_di_tx_oe_n_OBUF_inst/O
@@ -117,7 +175,7 @@ Slack (MET) :             1.000ns
 Slack (MET) :             1.000ns
   Source:                 f_pdbin
   Destination:            ls_di_tx_oe_n
-  Path Type:              Max at Slow Process Corner
+  Path Type:              Setup (Max at Slow Process Corner)
   Data Path Delay:        4.000ns
     M4                   IBUF (Prop_ibuf_I_O)         1.200     1.200 r  f_pdbin_IBUF_inst/O
     E5                   OBUF (Prop_obuf_I_O)         3.400     4.600 r  ls_di_tx_oe_n_OBUF_inst/O
@@ -129,9 +187,9 @@ Slack (MET) :             1.000ns
             r = run("--client", str(rpt), "--master", str(rpt), "--out", str(out))
             self.assertEqual(r.returncode, 0, r.stderr)
             text = out.read_text()
-        # 0.246 ns is the clock IBUF minimum and must not become the data-pad minimum.
         self.assertIn("CLIENT_IBUF : mmm_t := (mn => 0.400 ns, tp => 0.800 ns, mx => 1.200 ns);", text)
         self.assertNotIn("0.246 ns", text)
+        self.assertNotIn("1.500 ns", text)
 
 
 if __name__ == "__main__":

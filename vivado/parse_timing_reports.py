@@ -9,9 +9,10 @@ data-pad delays and was written by hand, not by this parser.
 
 Two ways to produce it:
 
-  --placeholder
+  --placeholder --out FILE
       Write the package with conservative placeholder values (assumptions, not
-      measurements).
+      measurements). --out is required. The committed measured package is not
+      overwritten.
 
   --client CLIENT.rpt --master MASTER.rpt
       Parse `report_timing` output written by vivado/timing_reports.tcl (the
@@ -180,7 +181,15 @@ def triple(mn: Optional[float], mx: Optional[float], what: str) -> Tuple[float, 
 
 
 def ns(v: float) -> str:
-    return f"{v:.3f} ns"
+    """Write a delay without rounding the arithmetic mean to three decimals."""
+    text = f"{v:.6f}".rstrip("0")
+    if text.endswith("."):
+        text += "000"
+    else:
+        whole, frac = text.split(".")
+        if len(frac) < 3:
+            text = f"{whole}.{frac.ljust(3, '0')}"
+    return f"{text} ns"
 
 
 def render(
@@ -225,12 +234,20 @@ def main() -> int:
     ap.add_argument("--placeholder", action="store_true", help="write the placeholder package")
     ap.add_argument("--client", type=Path, help="client report_timing file")
     ap.add_argument("--master", type=Path, help="master report_timing file")
-    ap.add_argument("--out", type=Path, default=DEFAULT_OUT, help=f"output file (default {DEFAULT_OUT})")
+    ap.add_argument("--out", type=Path, default=None, help=f"output file (report run default {DEFAULT_OUT})")
     ap.add_argument("--verbose", action="store_true", help="print every parsed path")
     args = ap.parse_args()
 
     if args.placeholder == bool(args.client or args.master):
         ap.error("use either --placeholder or both --client and --master")
+
+    if args.placeholder:
+        if args.out is None:
+            ap.error("--placeholder requires --out; the committed measured package is not overwritten")
+        if args.out.resolve() == DEFAULT_OUT.resolve():
+            ap.error("--placeholder must not overwrite the measured package; pass a different --out")
+    elif args.out is None:
+        args.out = DEFAULT_OUT
 
     values: Dict[str, Dict[str, Tuple[float, float, float]]] = {}
     comments: Optional[Dict[str, str]] = None

@@ -56,11 +56,14 @@ Part: `xc7a15tcsg324-1` (XC7A15T-1CSG324C on the Trenz TE0725). The tops are
 `timing_reports.tcl` are the VHDL files the co-simulation compiles; the old
 `s100_client_ram.vhdl` and the testbenches are not read.
 
-`parse_timing_reports.py --placeholder` writes the datasheet placeholder
-package. The committed `sim/models/fpga_pad_delays_pkg.vhdl` holds the measured
-data-pad delays. `python3 vivado/test/test_parse_timing_reports.py` checks the
-parser, including Setup and Hold path types and the exclusion of the clock-pin
-input buffer.
+`python3 vivado/parse_timing_reports.py --placeholder --out FILE` writes the
+datasheet placeholder package to `FILE`. The command refuses to write
+`sim/models/fpga_pad_delays_pkg.vhdl`, which holds the measured data-pad
+delays. A report run writes typical as the unrounded arithmetic mean of the
+minimum and the maximum. `python3 vivado/test/test_parse_timing_reports.py`
+checks the committed measured values, that typical is not rounded to three
+decimals, that `--placeholder` leaves the measured package unchanged, and that
+a clock-pin input buffer on Setup and Hold paths is left out.
 
 ## What to check on the first real run
 
