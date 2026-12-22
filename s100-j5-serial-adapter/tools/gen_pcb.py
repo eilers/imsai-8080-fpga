@@ -234,6 +234,8 @@ def build():
         fp.SetPath(pcbnew.KIID_PATH('/' + c['uuid']))
         if 'dnp' in c['props']:
             fp.SetDNP(True)
+        # Keep mounting holes and test pads in the bill of materials, matching the schematic.
+        # Leave the library exclude-from-position-file flag: those footprints are not pick-and-place parts.
         fp.SetAttributes(fp.GetAttributes() & ~pcbnew.FP_EXCLUDE_FROM_BOM)
         if c['fields'].get('Datasheet'):
             fp.GetField('Datasheet').SetText(c['fields']['Datasheet'])

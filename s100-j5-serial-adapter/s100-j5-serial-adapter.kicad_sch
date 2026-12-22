@@ -26801,7 +26801,7 @@
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
-		(in_pos_files yes)
+		(in_pos_files no)
 		(dnp no)
 		(uuid "544ea6b3-c758-5dc2-9b2b-7eae9a628cee")
 		(property "Reference" "TP1"
@@ -26983,7 +26983,7 @@
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
-		(in_pos_files yes)
+		(in_pos_files no)
 		(dnp no)
 		(uuid "5b2e1bdb-35c6-58eb-b596-6326f4fb2cd5")
 		(property "Reference" "TP2"
@@ -27165,7 +27165,7 @@
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
-		(in_pos_files yes)
+		(in_pos_files no)
 		(dnp no)
 		(uuid "a8748069-0aa6-5e76-b7de-d5883e179ab9")
 		(property "Reference" "TP3"
@@ -27294,7 +27294,7 @@
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
-		(in_pos_files yes)
+		(in_pos_files no)
 		(dnp no)
 		(uuid "83319432-ad5f-53e7-b724-04d1c354a347")
 		(property "Reference" "TP4"
@@ -27423,7 +27423,7 @@
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
-		(in_pos_files yes)
+		(in_pos_files no)
 		(dnp no)
 		(uuid "d4b010d5-cf8f-5205-8691-1a1ee337ca03")
 		(property "Reference" "TP5"
@@ -27552,7 +27552,7 @@
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
-		(in_pos_files yes)
+		(in_pos_files no)
 		(dnp no)
 		(uuid "55f39ec9-ad5a-5788-934d-a5eecf443d03")
 		(property "Reference" "TP6"
@@ -27681,7 +27681,7 @@
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
-		(in_pos_files yes)
+		(in_pos_files no)
 		(dnp no)
 		(uuid "24eef613-7c93-54e5-bd1e-a455b8c65820")
 		(property "Reference" "TP7"
@@ -27810,7 +27810,7 @@
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
-		(in_pos_files yes)
+		(in_pos_files no)
 		(dnp no)
 		(uuid "36e9b6b5-e0f0-5a87-a57a-f2ca4dffaedf")
 		(property "Reference" "H1"
@@ -27900,7 +27900,7 @@
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
-		(in_pos_files yes)
+		(in_pos_files no)
 		(dnp no)
 		(uuid "ddc31dc9-37d2-5441-8e44-da7a92737d69")
 		(property "Reference" "H2"
@@ -27990,7 +27990,7 @@
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
-		(in_pos_files yes)
+		(in_pos_files no)
 		(dnp no)
 		(uuid "7a78fa87-49dc-51ee-a016-2145a88573c9")
 		(property "Reference" "H3"
@@ -28080,7 +28080,7 @@
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
-		(in_pos_files yes)
+		(in_pos_files no)
 		(dnp no)
 		(uuid "2c8d4c82-00d9-5410-9047-55ad4f78d665")
 		(property "Reference" "H4"

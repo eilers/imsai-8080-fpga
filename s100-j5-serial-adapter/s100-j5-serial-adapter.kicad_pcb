@@ -101,7 +101,7 @@
 		(descr "Capacitor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf, https://docs.google.com/spreadsheets/d/1BsfQQcO9C6DZCsRaXUlFlo91Tg2WpOkGARC1WS5S8t0/edit?usp=sharing), generated with kicad-footprint-generator")
 		(tags "capacitor")
 		(property "Reference" "C8"
-			(at -2.665 -1.5 0)
+			(at -2.75 0 0)
 			(layer "F.SilkS")
 			(uuid "e67c1447-0a0c-4a3b-9d15-eb4e2fd1e515")
 			(effects
@@ -152,10 +152,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "C_*")
 		(path "/e75b0ea2-58ef-522d-bd55-0795bb1b2da9")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -275,6 +285,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "CP_VP")
+			(pintype "passive")
 			(uuid "3d451cdf-6e2a-45e1-9b7f-64e6ee8e2f07")
 		)
 		(pad "2" smd roundrect
@@ -283,6 +294,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "0V")
+			(pintype "passive")
 			(zone_connect 2)
 			(uuid "d56c914b-6016-472b-a19e-595fac96e17c")
 		)
@@ -306,7 +318,7 @@
 		(descr "Capacitor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf, https://docs.google.com/spreadsheets/d/1BsfQQcO9C6DZCsRaXUlFlo91Tg2WpOkGARC1WS5S8t0/edit?usp=sharing), generated with kicad-footprint-generator")
 		(tags "capacitor")
 		(property "Reference" "C7"
-			(at -2.665 -1.5 0)
+			(at -2.75 0 0)
 			(layer "F.SilkS")
 			(uuid "c90a8e47-eecc-4f5c-b5f5-2c10a82e9468")
 			(effects
@@ -357,10 +369,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "C_*")
 		(path "/c32efe95-ccf9-5ea4-a8f4-ceb7bbc8e62c")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -480,6 +502,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "CP_C2P")
+			(pintype "passive")
 			(uuid "0e8b861d-83af-4340-9497-b077b0c7ef72")
 		)
 		(pad "2" smd roundrect
@@ -488,6 +511,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "CP_C2N")
+			(pintype "passive")
 			(uuid "46f3d7de-8f0f-451e-af92-4aa5e3121d33")
 		)
 		(embedded_fonts no)
@@ -510,7 +534,7 @@
 		(descr "Through hole IDC box header, 2x20, 2.54mm pitch, DIN 41651 / IEC 60603-13, double rows, https://docs.google.com/spreadsheets/d/16SsEcesNF15N3Lb4niX7dcUr-NY5_MFPQhobNuNppn4/edit#gid=0")
 		(tags "Through hole vertical IDC box header THT 2x20 2.54mm double row")
 		(property "Reference" "J1"
-			(at 2.77 -7.845 0)
+			(at -4.5 -1.87 0)
 			(layer "F.SilkS")
 			(uuid "82852c5b-37ac-48ad-89e8-fffa27fc460e")
 			(effects
@@ -561,10 +585,23 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "Connector*:*_2x??_*")
 		(path "/45acbaff-d1d8-5b70-bc10-e94ebec563a8")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "3" "5" "7" "9" "11" "13" "15" "17" "19" "21" "23" "25" "27"
+					"29" "31" "33" "35" "37" "39" "2" "4" "6" "8" "10" "12" "14" "16" "18"
+					"20" "22" "24" "26" "28" "30" "32" "34" "36" "38" "40"
+				)
+			)
+		)
 		(attr through_hole)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -906,6 +943,8 @@
 			(remove_unused_layers no)
 			(roundrect_rratio 0.147059)
 			(net "unconnected-(J1-Pin_1-Pad1)")
+			(pinfunction "Pin_1_1")
+			(pintype "passive+no_connect")
 			(uuid "c30622f5-0d5f-42b6-a88d-5798c37161b1")
 		)
 		(pad "2" thru_hole circle
@@ -915,6 +954,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "0V")
+			(pinfunction "Pin_2_2")
+			(pintype "passive")
 			(uuid "11088e80-662c-49c6-bf1c-54425672defa")
 		)
 		(pad "3" thru_hole circle
@@ -924,6 +965,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "+3V3_J5")
+			(pinfunction "Pin_3_3")
+			(pintype "passive")
 			(uuid "bf9aa71e-ef61-49cb-8c8e-c819d4af27ec")
 		)
 		(pad "4" thru_hole circle
@@ -933,6 +976,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "0V")
+			(pinfunction "Pin_4_4")
+			(pintype "passive")
 			(uuid "17598e20-8948-4b98-b0cd-5bf55545bd9d")
 		)
 		(pad "5" thru_hole circle
@@ -942,6 +987,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "TXD1")
+			(pinfunction "Pin_5_5")
+			(pintype "passive")
 			(uuid "4438dfb4-d874-4893-b214-71e38b6a651b")
 		)
 		(pad "6" thru_hole circle
@@ -951,6 +998,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "0V")
+			(pinfunction "Pin_6_6")
+			(pintype "passive")
 			(uuid "f253b13e-acf9-4480-b6d2-2a1c7703024f")
 		)
 		(pad "7" thru_hole circle
@@ -960,6 +1009,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "RXD1")
+			(pinfunction "Pin_7_7")
+			(pintype "passive")
 			(uuid "de48f0d6-cf02-4ba8-9d1a-e5a85e7d8dce")
 		)
 		(pad "8" thru_hole circle
@@ -969,6 +1020,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "0V")
+			(pinfunction "Pin_8_8")
+			(pintype "passive")
 			(uuid "3fbc4311-1e45-4e67-9e4c-a2e0db0a154b")
 		)
 		(pad "9" thru_hole circle
@@ -978,6 +1031,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "RTS1*")
+			(pinfunction "Pin_9_9")
+			(pintype "passive")
 			(uuid "e5eecd95-cae8-4256-8a56-dbf1a995f08e")
 		)
 		(pad "10" thru_hole circle
@@ -987,6 +1042,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "0V")
+			(pinfunction "Pin_10_10")
+			(pintype "passive")
 			(uuid "32ffdb80-ff21-4ec1-8c0a-a5a9bcf4c3ad")
 		)
 		(pad "11" thru_hole circle
@@ -996,6 +1053,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "CTS1*")
+			(pinfunction "Pin_11_11")
+			(pintype "passive")
 			(uuid "45f68cf1-f64a-43a6-95f5-364d4d0d5265")
 		)
 		(pad "12" thru_hole circle
@@ -1005,6 +1064,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "0V")
+			(pinfunction "Pin_12_12")
+			(pintype "passive")
 			(uuid "bcc86b61-6eeb-4e7b-b109-909e746a75a9")
 		)
 		(pad "13" thru_hole circle
@@ -1014,6 +1075,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "unconnected-(J1-Pin_13-Pad13)")
+			(pinfunction "Pin_13_13")
+			(pintype "passive+no_connect")
 			(uuid "f4528a61-8d1f-4c76-b1bc-9258ecd4c5b8")
 		)
 		(pad "14" thru_hole circle
@@ -1023,6 +1086,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "0V")
+			(pinfunction "Pin_14_14")
+			(pintype "passive")
 			(uuid "d849e1e5-c198-45aa-8e89-aa405b5151c7")
 		)
 		(pad "15" thru_hole circle
@@ -1032,6 +1097,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "DSR1*")
+			(pinfunction "Pin_15_15")
+			(pintype "passive")
 			(uuid "8b3f81c5-69cd-4ddf-a739-eac302ba845b")
 		)
 		(pad "16" thru_hole circle
@@ -1041,6 +1108,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "0V")
+			(pinfunction "Pin_16_16")
+			(pintype "passive")
 			(uuid "aeae78c7-ab43-45bd-aae6-13f36a8cd5c0")
 		)
 		(pad "17" thru_hole circle
@@ -1050,6 +1119,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "ADP_OE*")
+			(pinfunction "Pin_17_17")
+			(pintype "passive")
 			(uuid "dca5d0e1-0f39-4ecf-a1a6-4482e83d5049")
 		)
 		(pad "18" thru_hole circle
@@ -1059,6 +1130,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "0V")
+			(pinfunction "Pin_18_18")
+			(pintype "passive")
 			(uuid "56e0f140-b454-42b3-99d2-a6362cc094b2")
 		)
 		(pad "19" thru_hole circle
@@ -1068,6 +1141,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "ADP_INT*")
+			(pinfunction "Pin_19_19")
+			(pintype "passive")
 			(uuid "95095d13-dc21-46c5-b64c-ecaf9f3aa3fe")
 		)
 		(pad "20" thru_hole circle
@@ -1077,6 +1152,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "0V")
+			(pinfunction "Pin_20_20")
+			(pintype "passive")
 			(uuid "f0131c29-d97e-4d76-8fdd-1895573ff78b")
 		)
 		(pad "21" thru_hole circle
@@ -1086,6 +1163,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "SCL")
+			(pinfunction "Pin_21_21")
+			(pintype "passive")
 			(uuid "201cd1dd-bdad-47ba-a475-c48fe22cbbd6")
 		)
 		(pad "22" thru_hole circle
@@ -1095,6 +1174,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "0V")
+			(pinfunction "Pin_22_22")
+			(pintype "passive")
 			(uuid "8b3b3b78-0baf-4ac4-96d2-8a5cb9d5d886")
 		)
 		(pad "23" thru_hole circle
@@ -1104,6 +1185,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "SDA")
+			(pinfunction "Pin_23_23")
+			(pintype "passive")
 			(uuid "652bd678-f361-4b10-8261-ce0a6c0a02af")
 		)
 		(pad "24" thru_hole circle
@@ -1113,6 +1196,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "0V")
+			(pinfunction "Pin_24_24")
+			(pintype "passive")
 			(uuid "c8e25ec9-d32a-4230-91d9-9d708e203e49")
 		)
 		(pad "25" thru_hole circle
@@ -1122,6 +1207,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "LED_TX")
+			(pinfunction "Pin_25_25")
+			(pintype "passive")
 			(uuid "60560790-a066-4686-8984-16efcde22ed9")
 		)
 		(pad "26" thru_hole circle
@@ -1131,6 +1218,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "0V")
+			(pinfunction "Pin_26_26")
+			(pintype "passive")
 			(uuid "23733cda-4b7e-4cb7-b7c8-fb6d0fc9016d")
 		)
 		(pad "27" thru_hole circle
@@ -1140,6 +1229,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "LED_RX")
+			(pinfunction "Pin_27_27")
+			(pintype "passive")
 			(uuid "4264fca6-6586-4be4-84a9-366e2524d743")
 		)
 		(pad "28" thru_hole circle
@@ -1149,6 +1240,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "0V")
+			(pinfunction "Pin_28_28")
+			(pintype "passive")
 			(uuid "9e292ff6-b1da-4cf2-a829-32c682f8b04f")
 		)
 		(pad "29" thru_hole circle
@@ -1158,6 +1251,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "TXD2")
+			(pinfunction "Pin_29_29")
+			(pintype "passive")
 			(uuid "f091d42e-c7e9-4e1b-91c4-2e3d65e5028f")
 		)
 		(pad "30" thru_hole circle
@@ -1167,6 +1262,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "0V")
+			(pinfunction "Pin_30_30")
+			(pintype "passive")
 			(uuid "65873e7b-1b05-4d28-929e-694d2a00161d")
 		)
 		(pad "31" thru_hole circle
@@ -1176,6 +1273,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "RXD2")
+			(pinfunction "Pin_31_31")
+			(pintype "passive")
 			(uuid "908b25c9-1310-4e5a-9d55-3d0e7af058fd")
 		)
 		(pad "32" thru_hole circle
@@ -1185,6 +1284,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "0V")
+			(pinfunction "Pin_32_32")
+			(pintype "passive")
 			(uuid "9a6f94c1-a055-4f8a-aa53-e04b97a169c2")
 		)
 		(pad "33" thru_hole circle
@@ -1194,6 +1295,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "RTS2*")
+			(pinfunction "Pin_33_33")
+			(pintype "passive")
 			(uuid "6bc43d0b-ff9f-476a-bf62-1513d70230d3")
 		)
 		(pad "34" thru_hole circle
@@ -1203,6 +1306,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "0V")
+			(pinfunction "Pin_34_34")
+			(pintype "passive")
 			(uuid "32fa9308-3a8b-476c-95b2-dc41f2c4a182")
 		)
 		(pad "35" thru_hole circle
@@ -1212,6 +1317,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "CTS2*")
+			(pinfunction "Pin_35_35")
+			(pintype "passive")
 			(uuid "3f9d7f2d-2ee5-4f88-857d-a14bbcc0b7ff")
 		)
 		(pad "36" thru_hole circle
@@ -1221,6 +1328,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "0V")
+			(pinfunction "Pin_36_36")
+			(pintype "passive")
 			(uuid "b1f3c356-9511-4889-9951-edeb069293fb")
 		)
 		(pad "37" thru_hole circle
@@ -1230,6 +1339,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "0V")
+			(pinfunction "Pin_37_37")
+			(pintype "passive")
 			(uuid "3e6d429b-3d79-4f5e-987a-d2edc52ba581")
 		)
 		(pad "38" thru_hole circle
@@ -1239,6 +1350,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "0V")
+			(pinfunction "Pin_38_38")
+			(pintype "passive")
 			(uuid "9de516f6-de00-4157-a50c-5582a461f1f3")
 		)
 		(pad "39" thru_hole circle
@@ -1248,6 +1361,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "0V")
+			(pinfunction "Pin_39_39")
+			(pintype "passive")
 			(uuid "d4ea42fc-7b4c-44fb-a6ab-bd8486b7f47f")
 		)
 		(pad "40" thru_hole circle
@@ -1257,6 +1372,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "0V")
+			(pinfunction "Pin_40_40")
+			(pintype "passive")
 			(zone_connect 2)
 			(uuid "817fa637-2198-4cd1-b7a8-089c9b74b429")
 		)
@@ -1280,7 +1397,7 @@
 		(descr "Resistor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
 		(tags "resistor")
 		(property "Reference" "R46"
-			(at 2.325 0 0)
+			(at 2.25 0 0)
 			(layer "F.SilkS")
 			(uuid "0065204c-051b-452a-aa19-8c2f9a3b6b7e")
 			(effects
@@ -1331,10 +1448,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "R_*")
 		(path "/9443bd68-516c-5c2f-87cf-b0b18c98e8c3")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -1454,6 +1581,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "+3V3_J5")
+			(pintype "passive")
 			(uuid "58daba39-a3c0-4b07-9eed-69d976d8e100")
 		)
 		(pad "2" smd roundrect
@@ -1462,6 +1590,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "TXD2_F")
+			(pintype "passive")
 			(uuid "d08d39d1-d924-46de-b08e-a0eda516b378")
 		)
 		(embedded_fonts no)
@@ -1484,8 +1613,8 @@
 		(descr "Resistor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
 		(tags "resistor")
 		(property "Reference" "R37"
-			(at 0 0 0)
-			(layer "F.Fab")
+			(at -2.25 0 0)
+			(layer "F.SilkS")
 			(uuid "3956aad4-cabc-4177-bc9a-097e75ecd301")
 			(effects
 				(font
@@ -1495,7 +1624,7 @@
 			)
 		)
 		(property "Value" "47k"
-			(at 0 1.65 90)
+			(at 2 0 0)
 			(layer "F.Fab")
 			(uuid "41fe0299-4e0b-491f-89a3-46171e3c3ffd")
 			(effects
@@ -1535,10 +1664,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "R_*")
 		(path "/db7bdccf-a8a9-5322-b45f-a3ab8bb1ac2b")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -1658,6 +1797,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "+3V3_J5")
+			(pintype "passive")
 			(uuid "f83fe25e-99a1-482b-8a76-944f706d3d7d")
 		)
 		(pad "2" smd roundrect
@@ -1666,6 +1806,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "CTS2_H*")
+			(pintype "passive")
 			(uuid "de677e50-470e-47dd-aaa7-06eec6013f53")
 		)
 		(embedded_fonts no)
@@ -1739,10 +1880,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "C_*")
 		(path "/0b94ff52-15f0-50f6-83ea-ef130df20b7b")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -1862,6 +2013,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "+3V3_J5")
+			(pintype "passive")
 			(uuid "1c3f627b-c12d-4036-ab1a-7289c25f8e46")
 		)
 		(pad "2" smd roundrect
@@ -1870,6 +2022,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "0V")
+			(pintype "passive")
 			(zone_connect 2)
 			(uuid "06fac436-df0a-4b92-ada4-dbd3748398a9")
 		)
@@ -1893,7 +2046,7 @@
 		(descr "Resistor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
 		(tags "resistor")
 		(property "Reference" "R18"
-			(at 2.325 -2 0)
+			(at -2.4 0.02 0)
 			(layer "F.SilkS")
 			(uuid "7cecd5b3-b7f8-4528-933a-91f365b663d2")
 			(effects
@@ -1944,10 +2097,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "R_*")
 		(path "/087ad582-d1ab-5b4d-a7bb-9290b3a97fd4")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -2067,6 +2230,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "+3V3_J5")
+			(pintype "passive")
 			(uuid "8cd72631-f6dd-4d4f-be91-d30a721f241c")
 		)
 		(pad "2" smd roundrect
@@ -2075,6 +2239,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "ADP_INT*")
+			(pintype "passive")
 			(uuid "1e164978-94f6-4038-86bc-4a590c008109")
 		)
 		(embedded_fonts no)
@@ -2097,7 +2262,7 @@
 		(descr "9-pin D-Sub connector, horizontal/angled (90 deg), THT-mount, female, pitch 2.77x2.84mm, pin-PCB-offset 4.9399999999999995mm, distance of mounting holes 25mm, distance of mounting holes to PCB edge 7.4799999999999995mm, see https://disti-assets.s3.amazonaws.com/tonar/files/datasheets/16730.pdf")
 		(tags "9-pin D-Sub connector horizontal angled 90deg THT female pitch 2.77x2.84mm pin-PCB-offset 4.9399999999999995mm mounting-holes-distance 25mm mounting-hole-offset 25mm")
 		(property "Reference" "J4"
-			(at -6.55 -3.995 0)
+			(at -3.33 -3.95 0)
 			(layer "F.SilkS")
 			(uuid "23658ebf-d738-4ad7-912e-69a42c6e66b9")
 			(effects
@@ -2148,10 +2313,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "DSUB*Female*")
 		(path "/95e7ca7d-6aa9-522c-b74a-ac723701848b")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "6" "2" "7" "3" "8" "4" "9" "5" "0")
+			)
+		)
 		(attr through_hole)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -2534,6 +2709,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "0V")
+			(pinfunction "PAD_0")
+			(pintype "passive")
 			(uuid "eda8ef2b-ad6c-485c-99cf-a94b1a9241a5")
 		)
 		(pad "0" thru_hole circle
@@ -2543,6 +2720,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "0V")
+			(pinfunction "PAD_0")
+			(pintype "passive")
 			(uuid "59941cb4-abe0-49b8-a53b-795f21bafa2d")
 		)
 		(pad "1" thru_hole rect
@@ -2552,6 +2731,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "unconnected-(J4-Pad1)")
+			(pinfunction "1_1")
+			(pintype "passive+no_connect")
 			(uuid "76bb26fd-62de-48bd-be95-53eeed153ac7")
 		)
 		(pad "2" thru_hole circle
@@ -2561,6 +2742,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "RS_TXD")
+			(pinfunction "2_2")
+			(pintype "passive")
 			(uuid "94f4fae9-8dda-4549-87cc-a2ba51f0e929")
 		)
 		(pad "3" thru_hole circle
@@ -2570,6 +2753,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "RS_RXD")
+			(pinfunction "3_3")
+			(pintype "passive")
 			(uuid "f49edb43-b913-49f1-a27a-a9834f2eca29")
 		)
 		(pad "4" thru_hole circle
@@ -2579,6 +2764,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "unconnected-(J4-Pad4)")
+			(pinfunction "4_4")
+			(pintype "passive+no_connect")
 			(uuid "fc250824-9702-4863-9304-2e0de8521eb0")
 		)
 		(pad "5" thru_hole circle
@@ -2588,6 +2775,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "0V")
+			(pinfunction "5_5")
+			(pintype "passive")
 			(uuid "f2645a22-bd80-4082-98fe-65b9d4099a74")
 		)
 		(pad "6" thru_hole circle
@@ -2597,6 +2786,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "unconnected-(J4-Pad6)")
+			(pinfunction "6_6")
+			(pintype "passive+no_connect")
 			(uuid "9e49cd3e-4f16-4930-9226-d7123fbd5051")
 		)
 		(pad "7" thru_hole circle
@@ -2606,6 +2797,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "RS_CTS")
+			(pinfunction "7_7")
+			(pintype "passive")
 			(uuid "4abf6c26-d4b6-43f9-8ecf-60aeff6db394")
 		)
 		(pad "8" thru_hole circle
@@ -2615,6 +2808,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "RS_RTS")
+			(pinfunction "8_8")
+			(pintype "passive")
 			(uuid "47b96703-45b2-4918-aed1-9ee7e7094860")
 		)
 		(pad "9" thru_hole circle
@@ -2624,6 +2819,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "unconnected-(J4-Pad9)")
+			(pinfunction "9_9")
+			(pintype "passive+no_connect")
 			(uuid "11c99c9a-e62c-486c-b501-6c85f4e9bca7")
 		)
 		(embedded_fonts no)
@@ -2697,10 +2894,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "DIP*W7.62mm* SOIC*3.9x4.9mm* TSSOP*4.4x3mm*P0.65mm* DFN*3x2mm*P0.5mm*")
 		(path "/13b319ac-1a6b-5602-bfdf-0d9a7ef0c15f")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2" "3" "8" "4" "5" "6" "7")
+			)
+		)
 		(attr through_hole)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -2872,6 +3079,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "0V")
+			(pinfunction "A0_1")
+			(pintype "input")
 			(zone_connect 2)
 			(uuid "2b728889-0b98-4a7c-8630-9cc7224cbe17")
 		)
@@ -2882,6 +3091,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "0V")
+			(pinfunction "A1_2")
+			(pintype "input")
 			(uuid "610f7246-f588-4a63-a967-b8b5431ef68e")
 		)
 		(pad "3" thru_hole oval
@@ -2891,6 +3102,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "0V")
+			(pinfunction "A2_3")
+			(pintype "input")
 			(uuid "29efd883-0378-4b38-94e0-3b45d207e0d8")
 		)
 		(pad "4" thru_hole oval
@@ -2900,6 +3113,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "0V")
+			(pinfunction "GND_4")
+			(pintype "power_in")
 			(uuid "dd112d51-fbcb-4ce1-8c86-1351abf9ece7")
 		)
 		(pad "5" thru_hole oval
@@ -2909,6 +3124,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "SDA_U")
+			(pinfunction "SDA_5")
+			(pintype "bidirectional")
 			(uuid "957fa145-3b5e-40e2-80c9-c48e77a2cd84")
 		)
 		(pad "6" thru_hole oval
@@ -2918,6 +3135,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "SCL_U")
+			(pinfunction "SCL_6")
+			(pintype "input")
 			(uuid "820c96fe-9ec4-4beb-9d64-a8ece09f7c88")
 		)
 		(pad "7" thru_hole oval
@@ -2927,6 +3146,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "WP")
+			(pinfunction "WP_7")
+			(pintype "input")
 			(uuid "27934e34-9982-4eed-b1fd-edbd7156837e")
 		)
 		(pad "8" thru_hole oval
@@ -2936,6 +3157,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "+3V3_J5")
+			(pinfunction "VCC_8")
+			(pintype "power_in")
 			(uuid "ad3a9f43-1531-4851-a798-a0ed5c4d8f4d")
 		)
 		(embedded_fonts no)
@@ -2958,7 +3181,7 @@
 		(descr "CP, Radial series, Radial, pin pitch=2.00mm, , diameter=5mm, Electrolytic Capacitor")
 		(tags "CP Radial series Radial pin pitch 2.00mm  diameter 5mm Electrolytic Capacitor")
 		(property "Reference" "C1"
-			(at -0.998746 -3.892491 0)
+			(at -2.75 -0.25 0)
 			(layer "F.SilkS")
 			(uuid "9dc30c43-a1dd-48e1-9b7f-c704826c8ead")
 			(effects
@@ -3009,10 +3232,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "CP_*")
 		(path "/538b2d98-13f3-5ed6-b819-0d4291113073")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr through_hole)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -4276,6 +4509,7 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "+3V3_J5")
+			(pintype "passive")
 			(uuid "56df1943-98e4-4cb6-beb5-2e293cbe64c2")
 		)
 		(pad "2" thru_hole circle
@@ -4285,6 +4519,7 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "0V")
+			(pintype "passive")
 			(uuid "5d3c60f0-aa5c-4427-a7ea-79fcda4a450f")
 		)
 		(embedded_fonts no)
@@ -4307,7 +4542,7 @@
 		(descr "Capacitor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf, https://docs.google.com/spreadsheets/d/1BsfQQcO9C6DZCsRaXUlFlo91Tg2WpOkGARC1WS5S8t0/edit?usp=sharing), generated with kicad-footprint-generator")
 		(tags "capacitor")
 		(property "Reference" "C6"
-			(at -2 -1.625 0)
+			(at -2.75 0 0)
 			(layer "F.SilkS")
 			(uuid "eb5b2ebb-9e4a-4c45-8f02-0b525ec85513")
 			(effects
@@ -4358,10 +4593,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "C_*")
 		(path "/2698e659-d40e-5782-9806-6472ab6266f0")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -4481,6 +4726,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "CP_C1P")
+			(pintype "passive")
 			(uuid "aa616536-5d58-4e4b-b1af-084bd7bdcfe2")
 		)
 		(pad "2" smd roundrect
@@ -4489,6 +4735,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "CP_C1N")
+			(pintype "passive")
 			(uuid "2eabaaeb-cd9f-4bb2-a79e-7fa0f35bd05a")
 		)
 		(embedded_fonts no)
@@ -4511,7 +4758,7 @@
 		(descr "Resistor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
 		(tags "resistor")
 		(property "Reference" "R26"
-			(at 2.325 1 0)
+			(at 2.4 0.06 0)
 			(layer "F.SilkS")
 			(uuid "e7101ef0-f23a-445c-95b7-0a878fd8eb96")
 			(effects
@@ -4562,10 +4809,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "R_*")
 		(path "/4cdffcf4-52ef-5ee5-bb82-2cfdc9f1b4c2")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -4685,6 +4942,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "SDA")
+			(pintype "passive")
 			(uuid "2ea4503d-8fc7-4c93-9f99-705bc8728302")
 		)
 		(pad "2" smd roundrect
@@ -4693,6 +4951,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "SDA_U")
+			(pintype "passive")
 			(uuid "c2e0f342-279d-4442-ac30-8f9bbdbdc191")
 		)
 		(embedded_fonts no)
@@ -4715,7 +4974,7 @@
 		(descr "Resistor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
 		(tags "resistor")
 		(property "Reference" "R51"
-			(at 2.325 -2 0)
+			(at 2.325 0 0)
 			(layer "F.SilkS")
 			(uuid "152cd80c-6465-4bbd-a967-f82e89492bc7")
 			(effects
@@ -4766,10 +5025,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "R_*")
 		(path "/df3d4241-b0ea-5e97-b29d-6b34ba20073d")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd dnp)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -4889,6 +5158,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "HOST2_RTS*")
+			(pintype "passive")
 			(uuid "762339cb-3302-482b-9da3-25d398860c0f")
 		)
 		(pad "2" smd roundrect
@@ -4897,6 +5167,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "CTS2_H*")
+			(pintype "passive")
 			(uuid "bd34a612-0e88-4c22-92b2-3b7c8eb22987")
 		)
 		(embedded_fonts no)
@@ -4970,10 +5241,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "R_*")
 		(path "/86a5c403-3cf7-5657-90b7-5e23f5dc4993")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -5093,6 +5374,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "+3V3_J5")
+			(pintype "passive")
 			(uuid "019173ef-2c27-4d64-b78a-e5ed532acb25")
 		)
 		(pad "2" smd roundrect
@@ -5101,6 +5383,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "SCL_U")
+			(pintype "passive")
 			(uuid "0dc6908e-207f-4518-ae3d-9ee62340b667")
 		)
 		(embedded_fonts no)
@@ -5123,7 +5406,7 @@
 		(descr "Resistor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
 		(tags "resistor")
 		(property "Reference" "R8"
-			(at 2.325 -2 0)
+			(at -2.4 0.03 0)
 			(layer "F.SilkS")
 			(uuid "225d9033-61b9-42ed-8ea9-0823629f1cdc")
 			(effects
@@ -5174,10 +5457,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "R_*")
 		(path "/8820b64b-79b8-5370-ba27-f72312b1a19e")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -5297,6 +5590,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "RXD2_F")
+			(pintype "passive")
 			(uuid "c6ce1e89-8179-4328-a807-f22e820bb842")
 		)
 		(pad "2" smd roundrect
@@ -5305,6 +5599,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "RXD2")
+			(pintype "passive")
 			(uuid "c7741e00-7761-4a74-ae5e-cf77b7c43345")
 		)
 		(embedded_fonts no)
@@ -5327,7 +5622,7 @@
 		(descr "Resistor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
 		(tags "resistor")
 		(property "Reference" "R19"
-			(at -2.325 -1 0)
+			(at 2.25 0 0)
 			(layer "F.SilkS")
 			(uuid "4c13424a-a5ad-468d-99b5-c443bd36408d")
 			(effects
@@ -5378,10 +5673,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "R_*")
 		(path "/091cde54-7008-5bab-b7bb-0ddbee7f2ec6")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -5501,6 +5806,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "+3V3_J5")
+			(pintype "passive")
 			(uuid "17914c43-1973-4826-9928-55e07a99fbb6")
 		)
 		(pad "2" smd roundrect
@@ -5509,6 +5815,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "HOST_RXD")
+			(pintype "passive")
 			(uuid "4000d428-e4bb-4edb-bd22-3b166377df61")
 		)
 		(embedded_fonts no)
@@ -5582,10 +5889,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "C_*")
 		(path "/b62bc134-85eb-50c0-8207-c15e1c06251a")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -5705,6 +6022,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "+3V3_J5")
+			(pintype "passive")
 			(uuid "3e7a6696-ea60-4fb7-8d96-798fd8565816")
 		)
 		(pad "2" smd roundrect
@@ -5713,6 +6031,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "0V")
+			(pintype "passive")
 			(zone_connect 2)
 			(uuid "26202c3d-da82-4f16-b305-4e209e77d0a1")
 		)
@@ -5736,7 +6055,7 @@
 		(descr "Through hole straight socket strip, 1x06, 2.54mm pitch, single row (from Kicad 4.0.7), script generated")
 		(tags "Through hole socket strip THT 1x06 2.54mm single row")
 		(property "Reference" "J3"
-			(at -2.025 15.195 0)
+			(at 0 15.5 0)
 			(layer "F.SilkS")
 			(uuid "5579c1e3-bbb3-4643-88e9-293ad809abd6")
 			(effects
@@ -5747,7 +6066,7 @@
 			)
 		)
 		(property "Value" "CH2 UART (DNP)"
-			(at 0 15.47 0)
+			(at 1.75 17 0)
 			(layer "F.Fab")
 			(uuid "7ed7095d-b4ef-4e09-b86a-51e126ce6663")
 			(effects
@@ -5787,10 +6106,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "Connector*:*_1x??_*")
 		(path "/5e2554eb-32ad-54c9-bb04-3cc8e1d3ccae")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2" "3" "4" "5" "6")
+			)
+		)
 		(attr through_hole dnp)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -5961,6 +6290,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "0V")
+			(pinfunction "Pin_1_1")
+			(pintype "passive")
 			(uuid "939d5ca5-2d79-4254-b236-1783e9c2df67")
 		)
 		(pad "2" thru_hole oval
@@ -5970,6 +6301,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "HOST2_CTS*")
+			(pinfunction "Pin_2_2")
+			(pintype "passive")
 			(uuid "9f2eaebe-d791-48d6-ac5d-3cc576285c0b")
 		)
 		(pad "3" thru_hole oval
@@ -5979,6 +6312,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "unconnected-(J3-Pin_3-Pad3)")
+			(pinfunction "Pin_3_3")
+			(pintype "passive+no_connect")
 			(uuid "a48a03f7-330e-4f98-9f24-1dc6abbaff5f")
 		)
 		(pad "4" thru_hole oval
@@ -5988,6 +6323,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "HOST2_TXD")
+			(pinfunction "Pin_4_4")
+			(pintype "passive")
 			(uuid "0f9be75a-7920-4cb6-82e8-3627f3f67b7c")
 		)
 		(pad "5" thru_hole oval
@@ -5997,6 +6334,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "HOST2_RXD")
+			(pinfunction "Pin_5_5")
+			(pintype "passive")
 			(uuid "444dde4d-111a-44b4-b257-dec7723d49cf")
 		)
 		(pad "6" thru_hole oval
@@ -6006,6 +6345,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "HOST2_RTS*")
+			(pinfunction "Pin_6_6")
+			(pintype "passive")
 			(uuid "1c17e8ec-eb0e-4c2f-a3ad-37bd69cabea6")
 		)
 		(embedded_fonts no)
@@ -6028,7 +6369,7 @@
 		(descr "THT pad as test Point, diameter 2.0mm, hole diameter 1.0mm")
 		(tags "test point THT pad")
 		(property "Reference" "TP1"
-			(at -2.822438 1 0)
+			(at 0 -1.75 0)
 			(layer "F.SilkS")
 			(uuid "febac69a-b780-46ee-b53d-fc944c2003e3")
 			(effects
@@ -6079,10 +6420,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "Pin* Test*")
 		(path "/544ea6b3-c758-5dc2-9b2b-7eae9a628cee")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1")
+			)
+		)
 		(attr exclude_from_pos_files)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_circle
@@ -6108,7 +6459,7 @@
 			(uuid "1b395fcc-3abb-41cc-bdd5-c7658fe3d141")
 		)
 		(fp_text user "${REFERENCE}"
-			(at 0 -2 0)
+			(at 0 -2.25 0)
 			(layer "F.Fab")
 			(uuid "e8d9ddfd-f60a-4dc0-b70b-6895d94b17d5")
 			(effects
@@ -6125,6 +6476,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "0V")
+			(pinfunction "1_1")
+			(pintype "passive")
 			(uuid "c5aec54f-8bfa-4acb-aeb6-0388b891b2ca")
 		)
 		(embedded_fonts no)
@@ -6136,7 +6489,7 @@
 		(descr "Resistor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
 		(tags "resistor")
 		(property "Reference" "R42"
-			(at -4.125 -2 0)
+			(at -2.5 0 0)
 			(layer "F.SilkS")
 			(uuid "fa463ce9-6f23-4a55-a3cc-48195a495abb")
 			(effects
@@ -6187,10 +6540,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "R_*")
 		(path "/b696172d-2c93-5380-8bf2-2ba4eafb68a6")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -6310,6 +6673,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "RS_R1OUT")
+			(pintype "passive")
 			(uuid "0b0b16d1-40ee-4321-8f5f-ea279d75b6f1")
 		)
 		(pad "2" smd roundrect
@@ -6318,6 +6682,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "RXD1_H")
+			(pintype "passive")
 			(uuid "21e74e41-1f74-4e06-8bdf-8aa021abd161")
 		)
 		(embedded_fonts no)
@@ -6391,10 +6756,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "R_*")
 		(path "/c1196518-2ac0-5876-9d48-b690e02a383a")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -6514,6 +6889,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "+3V3_J5")
+			(pintype "passive")
 			(uuid "45f26573-fadc-4b31-a3e9-42bb3325f6c4")
 		)
 		(pad "2" smd roundrect
@@ -6522,6 +6898,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "LED_PWR_A")
+			(pintype "passive")
 			(uuid "a7980bb4-583b-4b56-b57b-f7805ab776dc")
 		)
 		(embedded_fonts no)
@@ -6595,10 +6972,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "MountingHole*")
 		(path "/ddc31dc9-37d2-5441-8e44-da7a92737d69")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins)
+			)
+		)
 		(attr exclude_from_pos_files)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_circle
@@ -6650,7 +7037,7 @@
 		(descr "Resistor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
 		(tags "resistor")
 		(property "Reference" "R53"
-			(at 3.005 -0.5 0)
+			(at -3 0.25 0)
 			(layer "F.SilkS")
 			(uuid "308ea57e-70a4-412f-aeb4-1f5ce11b268c")
 			(effects
@@ -6701,10 +7088,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "R_*")
 		(path "/470ca093-8fb5-58a8-8f5c-fa049436c05d")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -6824,6 +7221,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "+3V3_J5")
+			(pintype "passive")
 			(uuid "660c9fa2-0787-4738-a085-c38e206a825a")
 		)
 		(pad "2" smd roundrect
@@ -6832,6 +7230,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "WP")
+			(pintype "passive")
 			(uuid "d6de70c8-a87d-4153-a983-51c3ab474ea3")
 		)
 		(embedded_fonts no)
@@ -6854,7 +7253,7 @@
 		(descr "Resistor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
 		(tags "resistor")
 		(property "Reference" "R52"
-			(at -2 1.595 0)
+			(at -3 0 0)
 			(layer "F.SilkS")
 			(uuid "ee3229d5-7707-47d1-919b-778d1474856c")
 			(effects
@@ -6905,10 +7304,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "R_*")
 		(path "/3b0213b2-22bb-5e35-8963-c4451cfbbf30")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd dnp)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -7028,6 +7437,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "0V")
+			(pintype "passive")
 			(zone_connect 2)
 			(uuid "863f076a-8094-4676-8af3-d46648adf2c9")
 		)
@@ -7037,6 +7447,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "WP")
+			(pintype "passive")
 			(uuid "0bdfe302-d9f4-4f34-9a0d-049603a25407")
 		)
 		(embedded_fonts no)
@@ -7110,10 +7521,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "MountingHole*")
 		(path "/36e9b6b5-e0f0-5a87-a57a-f2ca4dffaedf")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins)
+			)
+		)
 		(attr exclude_from_pos_files)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_circle
@@ -7165,7 +7586,7 @@
 		(descr "SOT-143 https://www.nxp.com/docs/en/package-information/SOT143B.pdf")
 		(tags "SOT-143")
 		(property "Reference" "D7"
-			(at -2 2.345 0)
+			(at 2.4 0 0)
 			(layer "F.SilkS")
 			(uuid "4d94dabb-cbed-4595-a4a7-357a230f64d9")
 			(effects
@@ -7176,7 +7597,7 @@
 			)
 		)
 		(property "Value" "PRTR5V0U2X"
-			(at -0.28 2.48 0)
+			(at 2.9 2.48 0)
 			(layer "F.Fab")
 			(uuid "845c8cf8-ccdf-4dcf-9f66-7805a52aa353")
 			(effects
@@ -7216,10 +7637,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "SOT?143*")
 		(path "/410a0c64-2f0b-531e-89c8-da2ca237ca36")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "2" "4" "1" "3")
+			)
+		)
 		(attr smd dnp)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -7361,6 +7792,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "0V")
+			(pinfunction "GND_1")
+			(pintype "passive")
 			(zone_connect 2)
 			(uuid "3ca3e4f1-f839-47e9-87bd-99055d027e15")
 		)
@@ -7370,6 +7803,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "HOST2_CTS*")
+			(pinfunction "I/O1_2")
+			(pintype "passive")
 			(uuid "c473fb97-1321-4a44-95a5-66db29f160ed")
 		)
 		(pad "3" smd roundrect
@@ -7378,6 +7813,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "HOST2_TXD")
+			(pinfunction "I/O2_3")
+			(pintype "passive")
 			(uuid "df6cf5ad-4ccc-4d8c-abae-98cece1f64b6")
 		)
 		(pad "4" smd roundrect
@@ -7386,6 +7823,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "unconnected-(D7-VCC-Pad4)")
+			(pinfunction "VCC_4")
+			(pintype "passive+no_connect")
 			(uuid "65f3636c-72c4-4dbb-9a09-688e28a00967")
 		)
 		(embedded_fonts no)
@@ -7408,7 +7847,7 @@
 		(descr "Resistor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
 		(tags "resistor")
 		(property "Reference" "R33"
-			(at -2.325 1 0)
+			(at -2.25 0 0)
 			(layer "F.SilkS")
 			(uuid "1a4d0dcb-254b-4d54-9e17-69dbfa5adc64")
 			(effects
@@ -7419,7 +7858,7 @@
 			)
 		)
 		(property "Value" "47k"
-			(at 0 1.65 90)
+			(at 2 0 0)
 			(layer "F.Fab")
 			(uuid "d78ca3f7-9b9d-41ff-9e27-a8bd84109478")
 			(effects
@@ -7459,10 +7898,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "R_*")
 		(path "/3f25eb47-c3a9-5d19-9b99-7cac92c07947")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -7582,6 +8031,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "+3V3_J5")
+			(pintype "passive")
 			(uuid "a9f544a3-e157-47f4-b38b-5133b511d0f9")
 		)
 		(pad "2" smd roundrect
@@ -7590,6 +8040,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "RXD1_H")
+			(pintype "passive")
 			(uuid "e0c76bef-f32b-4be9-8a74-dd4df0c65d39")
 		)
 		(embedded_fonts no)
@@ -7612,7 +8063,7 @@
 		(descr "Resistor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
 		(tags "resistor")
 		(property "Reference" "R6"
-			(at 2.325 -2 0)
+			(at -2.4 -0.07 0)
 			(layer "F.SilkS")
 			(uuid "12b9c38a-ae6a-4307-9765-258004bfb3c8")
 			(effects
@@ -7663,10 +8114,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "R_*")
 		(path "/51741d2b-8cfc-5e08-8fad-ab667665f47f")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -7786,6 +8247,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "CTS1_F*")
+			(pintype "passive")
 			(uuid "569cd770-8919-486d-a1cc-406c81577d08")
 		)
 		(pad "2" smd roundrect
@@ -7794,6 +8256,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "CTS1*")
+			(pintype "passive")
 			(uuid "4d626502-ebf7-4784-8a23-6b1ec7cf7c27")
 		)
 		(embedded_fonts no)
@@ -7816,8 +8279,8 @@
 		(descr "Resistor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
 		(tags "resistor")
 		(property "Reference" "R38"
-			(at 0 0 0)
-			(layer "F.Fab")
+			(at 2.25 0 0)
+			(layer "F.SilkS")
 			(uuid "408f171d-6ffa-4866-9b49-dc0a7d6618d4")
 			(effects
 				(font
@@ -7867,10 +8330,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "R_*")
 		(path "/d3743395-ce18-5d45-974c-7ce1d3fc3db4")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -7990,6 +8463,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "+3V3_J5")
+			(pintype "passive")
 			(uuid "b9642049-a4bc-4d60-9079-dfca5ca2d10b")
 		)
 		(pad "2" smd roundrect
@@ -7998,6 +8472,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "TXD1_F")
+			(pintype "passive")
 			(uuid "e6c40ab0-7274-4552-9120-d0b7b6f3781e")
 		)
 		(embedded_fonts no)
@@ -8020,7 +8495,7 @@
 		(descr "Resistor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
 		(tags "resistor")
 		(property "Reference" "R50"
-			(at 2.325 -2 0)
+			(at 2.325 0 0)
 			(layer "F.SilkS")
 			(uuid "ff982127-1100-463c-82fc-76663bf53d8b")
 			(effects
@@ -8071,10 +8546,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "R_*")
 		(path "/4ef1729d-2e2c-55da-8a53-ae0b3ae0703f")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd dnp)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -8194,6 +8679,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "HOST2_TXD")
+			(pintype "passive")
 			(uuid "d5b6825f-6c63-4061-8580-1668b18e5435")
 		)
 		(pad "2" smd roundrect
@@ -8202,6 +8688,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "RXD2_H")
+			(pintype "passive")
 			(uuid "cb3e393b-50fb-42cf-bf32-d1e99e7e4ed1")
 		)
 		(embedded_fonts no)
@@ -8224,7 +8711,7 @@
 		(descr "THT pad as test Point, diameter 2.0mm, hole diameter 1.0mm")
 		(tags "test point THT pad")
 		(property "Reference" "TP7"
-			(at 2.824998 -1.5 0)
+			(at 0 2.25 0)
 			(layer "F.SilkS")
 			(uuid "f40db609-745a-439a-91a8-9b4767d4df26")
 			(effects
@@ -8275,10 +8762,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "Pin* Test*")
 		(path "/24eef613-7c93-54e5-bd1e-a455b8c65820")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1")
+			)
+		)
 		(attr exclude_from_pos_files)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_circle
@@ -8321,6 +8818,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "BUF_OE*")
+			(pinfunction "1_1")
+			(pintype "passive")
 			(uuid "9f2485aa-69e5-4554-9569-74bb7ebfb167")
 		)
 		(embedded_fonts no)
@@ -8383,10 +8882,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "R_*")
 		(path "/1e99014e-805d-5585-bad8-bbfceb5e8b10")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -8506,6 +9015,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "+3V3_J5")
+			(pintype "passive")
 			(uuid "8ee933de-977a-4628-b436-64c80f7e68b2")
 		)
 		(pad "2" smd roundrect
@@ -8514,6 +9024,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "SDA_U")
+			(pintype "passive")
 			(uuid "bfc9ffd7-5113-47c6-9e71-60e439ca4cd2")
 		)
 		(embedded_fonts no)
@@ -8536,7 +9047,7 @@
 		(descr "Capacitor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf, https://docs.google.com/spreadsheets/d/1BsfQQcO9C6DZCsRaXUlFlo91Tg2WpOkGARC1WS5S8t0/edit?usp=sharing), generated with kicad-footprint-generator")
 		(tags "capacitor")
 		(property "Reference" "C3"
-			(at -1.5 2.125 0)
+			(at 2.5 0.05 0)
 			(layer "F.SilkS")
 			(uuid "0797bb2a-31dc-4bae-83e9-2187f5e69b39")
 			(effects
@@ -8587,10 +9098,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "C_*")
 		(path "/f36d20e0-c113-5f95-9839-e42cf6a3eaf2")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -8710,6 +9231,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "+3V3_J5")
+			(pintype "passive")
 			(uuid "a980ecd2-0bc5-48f3-a20a-97702c402c6c")
 		)
 		(pad "2" smd roundrect
@@ -8718,6 +9240,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "0V")
+			(pintype "passive")
 			(zone_connect 2)
 			(uuid "94db4a8a-4b47-41f6-96de-3e66f961ef78")
 		)
@@ -8741,7 +9264,7 @@
 		(descr "Resistor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
 		(tags "resistor")
 		(property "Reference" "R11"
-			(at -2.325 -1.5 0)
+			(at -2.5 0 0)
 			(layer "F.SilkS")
 			(uuid "22ade56a-745f-44fc-b96c-41474dae87b0")
 			(effects
@@ -8792,10 +9315,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "R_*")
 		(path "/1398f0eb-25e4-54a6-8b9c-abf07a7895c6")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -8915,6 +9448,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "RTS1_H*")
+			(pintype "passive")
 			(uuid "1d5f49c7-c0f6-4f37-96c0-7c01654b31ef")
 		)
 		(pad "2" smd roundrect
@@ -8923,6 +9457,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "HOST_CTS*")
+			(pintype "passive")
 			(uuid "eb6266f4-2251-4f08-b233-ba8d445661ed")
 		)
 		(embedded_fonts no)
@@ -8945,7 +9480,7 @@
 		(descr "Resistor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
 		(tags "resistor")
 		(property "Reference" "R3"
-			(at -2.325 1.5 0)
+			(at 2.4 -0.07 0)
 			(layer "F.SilkS")
 			(uuid "508fffac-ed1c-4764-855e-17a82aeaf549")
 			(effects
@@ -8996,10 +9531,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "R_*")
 		(path "/8c7410e6-36d8-5580-8ac3-f2624917be81")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -9119,6 +9664,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "TXD2")
+			(pintype "passive")
 			(uuid "27853ed4-60dc-4146-ac40-7e4792c1cc70")
 		)
 		(pad "2" smd roundrect
@@ -9127,6 +9673,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "TXD2_F")
+			(pintype "passive")
 			(uuid "724e64a0-2961-44f8-8a41-f458cb7b8d6d")
 		)
 		(embedded_fonts no)
@@ -9200,10 +9747,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "Jumper* TestPoint*2Pads* TestPoint*Bridge*")
 		(path "/1cf7762e-e67e-57e1-8e49-4141c72913d7")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr through_hole)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -9374,6 +9931,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "VCC_D")
+			(pinfunction "A_1")
+			(pintype "passive")
 			(uuid "7daaf3b6-bf24-402d-906b-45ddbf075b12")
 		)
 		(pad "2" thru_hole oval
@@ -9383,6 +9942,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "VCC_HOST")
+			(pinfunction "B_2")
+			(pintype "passive")
 			(uuid "269cc08f-14e1-4fbb-8c84-e89e926c07d8")
 		)
 		(embedded_fonts no)
@@ -9405,7 +9966,7 @@
 		(descr "Resistor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
 		(tags "resistor")
 		(property "Reference" "R47"
-			(at 2.325 0.5 0)
+			(at 2.25 0 0)
 			(layer "F.SilkS")
 			(uuid "eb44ac4c-6f3d-4a84-a9f2-2df97a01824a")
 			(effects
@@ -9456,10 +10017,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "R_*")
 		(path "/bbe938ff-aa3f-5008-9b53-f84568b49613")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -9579,6 +10150,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "+3V3_J5")
+			(pintype "passive")
 			(uuid "db436db7-28f6-4f31-a90e-b65bced68257")
 		)
 		(pad "2" smd roundrect
@@ -9587,6 +10159,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "RTS2_F*")
+			(pintype "passive")
 			(uuid "abd5561c-c90b-48e6-82ee-8f802b139f30")
 		)
 		(embedded_fonts no)
@@ -9660,10 +10233,22 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "DIP?20*")
 		(path "/b7dffc65-8d0d-572e-a9cb-c4875264e9a5")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "2" "3" "4" "5" "6" "7" "8" "9" "1" "19" "20" "10" "18" "17" "16"
+					"15" "14" "13" "12" "11"
+				)
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -9865,6 +10450,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "0V")
+			(pinfunction "A->B_1")
+			(pintype "input")
 			(zone_connect 2)
 			(uuid "5d8422b9-bad9-4ff0-a8df-641bc2c14f46")
 		)
@@ -9874,6 +10461,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "CTS2_F*")
+			(pinfunction "A0_2")
+			(pintype "tri_state")
 			(uuid "9ba49c1c-27fc-45d0-8e73-6985bfff0bc6")
 		)
 		(pad "3" smd roundrect
@@ -9882,6 +10471,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "RXD2_F")
+			(pinfunction "A1_3")
+			(pintype "tri_state")
 			(uuid "58119b63-de52-4024-85c8-823096e557fd")
 		)
 		(pad "4" smd roundrect
@@ -9890,6 +10481,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "DSR1_F*")
+			(pinfunction "A2_4")
+			(pintype "tri_state")
 			(uuid "038d4314-9a03-493e-9172-9b6b52392dfd")
 		)
 		(pad "5" smd roundrect
@@ -9898,6 +10491,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "CTS1_F*")
+			(pinfunction "A3_5")
+			(pintype "tri_state")
 			(uuid "1a024464-151a-4791-b041-1d5435e882aa")
 		)
 		(pad "6" smd roundrect
@@ -9906,6 +10501,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "RXD1_F")
+			(pinfunction "A4_6")
+			(pintype "tri_state")
 			(uuid "9d6f0b32-d033-4b4f-b64f-c0a289b4644e")
 		)
 		(pad "7" smd roundrect
@@ -9914,6 +10511,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "unconnected-(U2-A5-Pad7)")
+			(pinfunction "A5_7")
+			(pintype "tri_state+no_connect")
 			(uuid "421782ab-d8b0-4f8d-b522-e3126c3719c9")
 		)
 		(pad "8" smd roundrect
@@ -9922,6 +10521,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "unconnected-(U2-A6-Pad8)")
+			(pinfunction "A6_8")
+			(pintype "tri_state+no_connect")
 			(uuid "3c0b2124-ccff-4447-8634-d3bf26d48aaf")
 		)
 		(pad "9" smd roundrect
@@ -9930,6 +10531,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "unconnected-(U2-A7-Pad9)")
+			(pinfunction "A7_9")
+			(pintype "tri_state+no_connect")
 			(uuid "8eeb2627-2c7e-47b6-958a-f438398e759d")
 		)
 		(pad "10" smd roundrect
@@ -9938,6 +10541,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "0V")
+			(pinfunction "GND_10")
+			(pintype "power_in")
 			(zone_connect 2)
 			(uuid "24d975ee-74c6-4f9c-b7e6-9462da570f55")
 		)
@@ -9947,6 +10552,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "0V")
+			(pinfunction "B7_11")
+			(pintype "tri_state")
 			(zone_connect 2)
 			(uuid "759f66c7-b83e-49fe-9815-2a5ffe1f051a")
 		)
@@ -9956,6 +10563,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "0V")
+			(pinfunction "B6_12")
+			(pintype "tri_state")
 			(zone_connect 2)
 			(uuid "3ee163ef-fe1f-4fe8-ba46-ffe954e17d97")
 		)
@@ -9965,6 +10574,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "0V")
+			(pinfunction "B5_13")
+			(pintype "tri_state")
 			(zone_connect 2)
 			(uuid "f1be4637-9e9e-4f4b-ba3e-9529b717b946")
 		)
@@ -9974,6 +10585,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "RXD1_H")
+			(pinfunction "B4_14")
+			(pintype "tri_state")
 			(uuid "01b9da31-a06c-4eed-9f16-afaabaae9383")
 		)
 		(pad "15" smd roundrect
@@ -9982,6 +10595,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "CTS1_H*")
+			(pinfunction "B3_15")
+			(pintype "tri_state")
 			(uuid "1c376cbc-7a04-4135-8fc9-10161ee59b23")
 		)
 		(pad "16" smd roundrect
@@ -9990,6 +10605,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "DSR1_H*")
+			(pinfunction "B2_16")
+			(pintype "tri_state")
 			(uuid "a0f6d3be-f554-4a01-a901-6ad1ce69beb1")
 		)
 		(pad "17" smd roundrect
@@ -9998,6 +10615,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "RXD2_H")
+			(pinfunction "B1_17")
+			(pintype "tri_state")
 			(uuid "e3623d68-c846-4723-acbe-8872d433c5af")
 		)
 		(pad "18" smd roundrect
@@ -10006,6 +10625,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "CTS2_H*")
+			(pinfunction "B0_18")
+			(pintype "tri_state")
 			(uuid "adf4ff95-2674-4e9b-9630-5eb0d9309fdb")
 		)
 		(pad "19" smd roundrect
@@ -10014,6 +10635,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "BUF_OE*")
+			(pinfunction "CE_19")
+			(pintype "input")
 			(uuid "6dc59f79-7dce-4b0a-9551-d92a19292dca")
 		)
 		(pad "20" smd roundrect
@@ -10022,6 +10645,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "+3V3_J5")
+			(pinfunction "VCC_20")
+			(pintype "power_in")
 			(uuid "e973b057-39b4-4211-b641-bcfd3ba6a628")
 		)
 		(embedded_fonts no)
@@ -10044,7 +10669,7 @@
 		(descr "LED, diameter 3.0mm, 2 pins")
 		(tags "LED diameter 3.0mm 2 pins")
 		(property "Reference" "D4"
-			(at 1.775 3.395 0)
+			(at -1.85 -2 0)
 			(layer "F.SilkS")
 			(uuid "4366a206-94bf-434b-8474-19160918322f")
 			(effects
@@ -10095,10 +10720,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "LED* LED_SMD:* LED_THT:*")
 		(path "/65c76c88-54bb-5f49-922e-37413a22501f")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr through_hole)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -10244,6 +10879,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "0V")
+			(pinfunction "K_1")
+			(pintype "passive")
 			(zone_connect 2)
 			(uuid "df7718ed-8fca-4c0c-b29b-7a6740bf5037")
 		)
@@ -10254,6 +10891,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "LED_PWR_A")
+			(pinfunction "A_2")
+			(pintype "passive")
 			(uuid "07af855d-4e17-4b53-ba6d-28bae65eda55")
 		)
 		(embedded_fonts no)
@@ -10276,8 +10915,8 @@
 		(descr "Resistor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
 		(tags "resistor")
 		(property "Reference" "R44"
-			(at 0 0 0)
-			(layer "F.Fab")
+			(at -2.5 0 0)
+			(layer "F.SilkS")
 			(uuid "8441f202-6541-4469-8168-28bcb2edd8e1")
 			(effects
 				(font
@@ -10327,10 +10966,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "R_*")
 		(path "/50d0c140-16e8-5d5f-892d-cfea4087c928")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd dnp)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -10450,6 +11099,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "HOST_P6_S")
+			(pintype "passive")
 			(uuid "d9a33b77-3d2c-47b9-952d-68b080a57b78")
 		)
 		(pad "2" smd roundrect
@@ -10458,6 +11108,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "DSR1_H*")
+			(pintype "passive")
 			(uuid "72f93e51-1852-4189-a3a1-90ec4448fcad")
 		)
 		(embedded_fonts no)
@@ -10480,8 +11131,8 @@
 		(descr "Resistor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
 		(tags "resistor")
 		(property "Reference" "R39"
-			(at 0 0 0)
-			(layer "F.Fab")
+			(at 2.25 0 0)
+			(layer "F.SilkS")
 			(uuid "6c8067d0-c032-4854-a9f7-0903c71a78a9")
 			(effects
 				(font
@@ -10531,10 +11182,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "R_*")
 		(path "/01a663ee-ce65-5f58-901b-ad3805174a28")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -10654,6 +11315,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "+3V3_J5")
+			(pintype "passive")
 			(uuid "c23559dd-06cc-4668-a8a6-1f4aff4fbffe")
 		)
 		(pad "2" smd roundrect
@@ -10662,6 +11324,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "RTS1_F*")
+			(pintype "passive")
 			(uuid "c12cf49c-10c9-4a71-8638-1d83ba7289ec")
 		)
 		(embedded_fonts no)
@@ -10684,7 +11347,7 @@
 		(descr "Resistor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
 		(tags "resistor")
 		(property "Reference" "R9"
-			(at 2.325 -2 0)
+			(at -2.4 -0.05 0)
 			(layer "F.SilkS")
 			(uuid "adb02d2f-cf60-4527-88c7-1225af341e71")
 			(effects
@@ -10735,10 +11398,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "R_*")
 		(path "/5fb8c6b0-cafa-5e14-9c5e-21cab8b55d85")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -10858,6 +11531,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "CTS2_F*")
+			(pintype "passive")
 			(uuid "bce05aa5-a2ee-4106-b455-361ab5bf23ce")
 		)
 		(pad "2" smd roundrect
@@ -10866,6 +11540,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "CTS2*")
+			(pintype "passive")
 			(uuid "9296c3c1-baa1-49ab-a5b0-2727800a20c5")
 		)
 		(embedded_fonts no)
@@ -10888,7 +11563,7 @@
 		(descr "Resistor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
 		(tags "resistor")
 		(property "Reference" "R20"
-			(at -2.325 2 0)
+			(at 2.4 -0.15 0)
 			(layer "F.SilkS")
 			(uuid "1969e8d7-bda3-4b17-a75f-c82a52a4282a")
 			(effects
@@ -10939,10 +11614,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "R_*")
 		(path "/f288031a-59e9-5a4a-ba99-62bfe5e5c3b2")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -11062,6 +11747,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "LED_TX")
+			(pintype "passive")
 			(uuid "571e4bdd-3624-4119-866f-730c7866ff7c")
 		)
 		(pad "2" smd roundrect
@@ -11070,6 +11756,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "LED_TX_A")
+			(pintype "passive")
 			(uuid "0e5aa298-c24c-4827-89d7-e3f211cd3565")
 		)
 		(embedded_fonts no)
@@ -11092,8 +11779,8 @@
 		(descr "Resistor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
 		(tags "resistor")
 		(property "Reference" "R35"
-			(at 0 0 0)
-			(layer "F.Fab")
+			(at -2.25 0 0)
+			(layer "F.SilkS")
 			(uuid "e4d27422-4e22-47cc-b891-eee6b662b981")
 			(effects
 				(font
@@ -11103,7 +11790,7 @@
 			)
 		)
 		(property "Value" "47k"
-			(at 0 1.65 90)
+			(at 2 0 0)
 			(layer "F.Fab")
 			(uuid "2370201b-1dea-4839-99cd-bfd743f48d6f")
 			(effects
@@ -11143,10 +11830,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "R_*")
 		(path "/1f63601d-6a33-52b4-810b-7f6882e9d5a9")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -11266,6 +11963,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "+3V3_J5")
+			(pintype "passive")
 			(uuid "64ed6a0b-1ae7-430c-b258-0c6ba1f814d3")
 		)
 		(pad "2" smd roundrect
@@ -11274,6 +11972,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "DSR1_H*")
+			(pintype "passive")
 			(uuid "c08efa79-9bef-4073-a0c4-37f8cd046b2a")
 		)
 		(embedded_fonts no)
@@ -11296,7 +11995,7 @@
 		(descr "Resistor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
 		(tags "resistor")
 		(property "Reference" "R2"
-			(at -2.325 2 0)
+			(at 2.4 0.03 0)
 			(layer "F.SilkS")
 			(uuid "62361c13-80c5-4ecc-8bcb-a26afca3c185")
 			(effects
@@ -11347,10 +12046,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "R_*")
 		(path "/7ee2d30e-86f3-53a8-ad9c-a454aae8fe13")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -11470,6 +12179,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "RTS1*")
+			(pintype "passive")
 			(uuid "bdb772b3-b387-4b7a-88d9-520895bf9906")
 		)
 		(pad "2" smd roundrect
@@ -11478,6 +12188,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "RTS1_F*")
+			(pintype "passive")
 			(uuid "132b5e39-9377-4a92-9471-92da2057b132")
 		)
 		(embedded_fonts no)
@@ -11500,7 +12211,7 @@
 		(descr "THT pad as test Point, diameter 2.0mm, hole diameter 1.0mm")
 		(tags "test point THT pad")
 		(property "Reference" "TP2"
-			(at 2.824998 1 0)
+			(at 0.05 -1.75 0)
 			(layer "F.SilkS")
 			(uuid "b109e80b-d8cd-4b87-970d-91f2c5228509")
 			(effects
@@ -11551,10 +12262,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "Pin* Test*")
 		(path "/5b2e1bdb-35c6-58eb-b596-6326f4fb2cd5")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1")
+			)
+		)
 		(attr exclude_from_pos_files)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_circle
@@ -11597,6 +12318,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "+3V3_J5")
+			(pinfunction "1_1")
+			(pintype "passive")
 			(uuid "81ec4e37-4132-40b6-bd39-34c64e0f0b48")
 		)
 		(embedded_fonts no)
@@ -11608,8 +12331,8 @@
 		(descr "Resistor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
 		(tags "resistor")
 		(property "Reference" "R48"
-			(at 0 0 0)
-			(layer "F.Fab")
+			(at -2.5 0 0)
+			(layer "F.SilkS")
 			(uuid "f92b1fe7-7dfe-4d65-8277-d25d5b0cb51c")
 			(effects
 				(font
@@ -11659,10 +12382,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "R_*")
 		(path "/50908bdd-e2f9-5515-9d4b-eceeb00700c2")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd dnp)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -11782,6 +12515,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "TXD2_H")
+			(pintype "passive")
 			(uuid "b4eba8b7-bd84-4c2d-87bf-344202850844")
 		)
 		(pad "2" smd roundrect
@@ -11790,6 +12524,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "HOST2_RXD")
+			(pintype "passive")
 			(uuid "afe587b9-1962-4de6-8f78-1b166b2c15e1")
 		)
 		(embedded_fonts no)
@@ -11812,7 +12547,7 @@
 		(descr "LED, diameter 3.0mm, 2 pins")
 		(tags "LED diameter 3.0mm 2 pins")
 		(property "Reference" "D2"
-			(at 4.665 -1 0)
+			(at -1.35 -1.75 0)
 			(layer "F.SilkS")
 			(uuid "7ca5c96b-91c8-4460-998b-adc05eef9630")
 			(effects
@@ -11863,10 +12598,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "LED* LED_SMD:* LED_THT:*")
 		(path "/da09b8cd-fec9-5eec-82b2-f0841b6213a6")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr through_hole)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -12012,6 +12757,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "0V")
+			(pinfunction "K_1")
+			(pintype "passive")
 			(uuid "890486b6-39ab-433f-a002-5658722244be")
 		)
 		(pad "2" thru_hole circle
@@ -12021,6 +12768,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "LED_TX_A")
+			(pinfunction "A_2")
+			(pintype "passive")
 			(uuid "1000b257-cd6c-4404-8a91-c2bc3f9e0f59")
 		)
 		(embedded_fonts no)
@@ -12094,10 +12843,22 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "SOIC*P1.27mm* DIP*W7.62mm* TSSOP*4.4x5mm*P0.65mm*")
 		(path "/ea2a70d1-db3b-5faf-8983-2a20172067b9")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "3" "11" "10" "12" "9" "16" "15" "4" "5" "2" "6" "14" "7" "13"
+					"8"
+				)
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -12259,6 +13020,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "CP_C1P")
+			(pinfunction "C1+_1")
+			(pintype "passive")
 			(uuid "d17f0ee0-37f3-4f56-bd92-a5f486c91422")
 		)
 		(pad "2" smd roundrect
@@ -12267,6 +13030,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "CP_VP")
+			(pinfunction "VS+_2")
+			(pintype "power_out")
 			(uuid "08dd5bdd-bbfd-4a61-8f54-b076db3cf120")
 		)
 		(pad "3" smd roundrect
@@ -12275,6 +13040,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "CP_C1N")
+			(pinfunction "C1-_3")
+			(pintype "passive")
 			(uuid "3eaf1bd5-4cc7-4798-8bfe-6f72a9d776de")
 		)
 		(pad "4" smd roundrect
@@ -12283,6 +13050,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "CP_C2P")
+			(pinfunction "C2+_4")
+			(pintype "passive")
 			(uuid "a7d71500-54b4-468a-ad88-f584512f4380")
 		)
 		(pad "5" smd roundrect
@@ -12291,6 +13060,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "CP_C2N")
+			(pinfunction "C2-_5")
+			(pintype "passive")
 			(uuid "aa5f155b-dfc8-4da4-ad34-f4a365491ede")
 		)
 		(pad "6" smd roundrect
@@ -12299,6 +13070,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "CP_VN")
+			(pinfunction "VS-_6")
+			(pintype "power_out")
 			(uuid "806466ab-197a-437a-b933-c5cf99775647")
 		)
 		(pad "7" smd roundrect
@@ -12307,6 +13080,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "RS_RTS")
+			(pinfunction "T2OUT_7")
+			(pintype "output")
 			(uuid "cf24bb81-8108-4ec8-8ea5-cbed00d819c5")
 		)
 		(pad "8" smd roundrect
@@ -12315,6 +13090,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "RS_CTS")
+			(pinfunction "R2IN_8")
+			(pintype "input")
 			(uuid "f0f71d41-d3aa-48b4-b115-de401f879807")
 		)
 		(pad "9" smd roundrect
@@ -12323,6 +13100,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "RS_R2OUT")
+			(pinfunction "R2OUT_9")
+			(pintype "output")
 			(uuid "956ead2f-09ee-42fa-a07e-c43039f532be")
 		)
 		(pad "10" smd roundrect
@@ -12331,6 +13110,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "RTS1_H*")
+			(pinfunction "T2IN_10")
+			(pintype "input")
 			(uuid "c9fff1b0-65e9-42b2-95d3-ab3bae3b5f77")
 		)
 		(pad "11" smd roundrect
@@ -12339,6 +13120,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "TXD1_H")
+			(pinfunction "T1IN_11")
+			(pintype "input")
 			(uuid "85ffb89f-36d0-456d-946c-6e6492ef8c00")
 		)
 		(pad "12" smd roundrect
@@ -12347,6 +13130,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "RS_R1OUT")
+			(pinfunction "R1OUT_12")
+			(pintype "output")
 			(uuid "d3a7cf69-3fb4-4bb3-8490-3a3c5bdc7607")
 		)
 		(pad "13" smd roundrect
@@ -12355,6 +13140,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "RS_RXD")
+			(pinfunction "R1IN_13")
+			(pintype "input")
 			(uuid "4057567b-84d0-4ed3-adeb-a4b40ce1d982")
 		)
 		(pad "14" smd roundrect
@@ -12363,6 +13150,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "RS_TXD")
+			(pinfunction "T1OUT_14")
+			(pintype "output")
 			(uuid "d3bbed0d-4a2b-4bb0-9cb6-4acf86d87fdc")
 		)
 		(pad "15" smd roundrect
@@ -12371,6 +13160,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "0V")
+			(pinfunction "GND_15")
+			(pintype "power_in")
 			(zone_connect 2)
 			(uuid "711da27c-6a7e-4ded-a1a5-1ef52e44cded")
 		)
@@ -12380,6 +13171,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "+3V3_J5")
+			(pinfunction "VCC_16")
+			(pintype "power_in")
 			(uuid "01c9c0d6-ea3b-423e-9f27-97330be33e92")
 		)
 		(embedded_fonts no)
@@ -12453,10 +13246,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "MountingHole*")
 		(path "/7a78fa87-49dc-51ee-a016-2145a88573c9")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins)
+			)
+		)
 		(attr exclude_from_pos_files)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_circle
@@ -12508,7 +13311,7 @@
 		(descr "Resistor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
 		(tags "resistor")
 		(property "Reference" "R49"
-			(at 1.5 2.275 0)
+			(at -2.5 0 0)
 			(layer "F.SilkS")
 			(uuid "defa2510-c18f-4030-8bd3-722e3b3a7ef3")
 			(effects
@@ -12559,10 +13362,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "R_*")
 		(path "/55e98942-c384-5503-b952-a9643aaec089")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd dnp)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -12682,6 +13495,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "RTS2_H*")
+			(pintype "passive")
 			(uuid "bfb0d992-6f24-4116-b637-3116e66a8431")
 		)
 		(pad "2" smd roundrect
@@ -12690,6 +13504,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "HOST2_CTS*")
+			(pintype "passive")
 			(uuid "1a4439c4-96e2-46c3-a7e3-6efdc24131f4")
 		)
 		(embedded_fonts no)
@@ -12712,7 +13527,7 @@
 		(descr "THT pad as test Point, diameter 2.0mm, hole diameter 1.0mm")
 		(tags "test point THT pad")
 		(property "Reference" "TP4"
-			(at 2.824998 0.5 0)
+			(at 0 -2 0)
 			(layer "F.SilkS")
 			(uuid "2e0172dc-9a1c-41dc-82a2-f631808ee6e5")
 			(effects
@@ -12763,10 +13578,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "Pin* Test*")
 		(path "/83319432-ad5f-53e7-b724-04d1c354a347")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1")
+			)
+		)
 		(attr exclude_from_pos_files)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_circle
@@ -12809,6 +13634,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "RXD1")
+			(pinfunction "1_1")
+			(pintype "passive")
 			(uuid "f68a3874-ab40-4eca-be01-8af951f10521")
 		)
 		(embedded_fonts no)
@@ -12820,7 +13647,7 @@
 		(descr "Resistor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
 		(tags "resistor")
 		(property "Reference" "R21"
-			(at -2.325 1.5 0)
+			(at 2.4 -0.11 0)
 			(layer "F.SilkS")
 			(uuid "d5114cc9-ff13-4bab-b7e0-55a423d7b467")
 			(effects
@@ -12871,10 +13698,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "R_*")
 		(path "/0e9815ea-6a77-5f85-a9d1-393e53ed83a5")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -12994,6 +13831,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "LED_RX")
+			(pintype "passive")
 			(uuid "fe993030-b5b6-4d5d-a3aa-f0212691e7fc")
 		)
 		(pad "2" smd roundrect
@@ -13002,6 +13840,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "LED_RX_A")
+			(pintype "passive")
 			(uuid "e0bc1dbc-c43b-4696-925b-221290f4e2d5")
 		)
 		(embedded_fonts no)
@@ -13075,10 +13914,22 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "DIP?20*")
 		(path "/4df8ea82-3d53-5656-bb15-69e738ba1458")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "2" "3" "4" "5" "6" "7" "8" "9" "1" "19" "20" "10" "18" "17" "16"
+					"15" "14" "13" "12" "11"
+				)
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -13280,6 +14131,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "0V")
+			(pinfunction "A->B_1")
+			(pintype "input")
 			(zone_connect 2)
 			(uuid "cc8de84d-b0a3-4b87-9721-d7bdbe321ff8")
 		)
@@ -13289,6 +14142,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "TXD1_H")
+			(pinfunction "A0_2")
+			(pintype "tri_state")
 			(uuid "2da4ca32-6401-40c7-b7c7-f142296ff7f1")
 		)
 		(pad "3" smd roundrect
@@ -13297,6 +14152,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "RTS1_H*")
+			(pinfunction "A1_3")
+			(pintype "tri_state")
 			(uuid "d965ba92-f849-4c08-b524-90b7a7d82d8b")
 		)
 		(pad "4" smd roundrect
@@ -13305,6 +14162,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "TXD2_H")
+			(pinfunction "A2_4")
+			(pintype "tri_state")
 			(uuid "c3dcfda1-d4b7-4e3e-963d-295732c26102")
 		)
 		(pad "5" smd roundrect
@@ -13313,6 +14172,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "RTS2_H*")
+			(pinfunction "A3_5")
+			(pintype "tri_state")
 			(uuid "0fd7c645-9cad-41d6-b4d5-8d653a578b66")
 		)
 		(pad "6" smd roundrect
@@ -13321,6 +14182,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "unconnected-(U1-A4-Pad6)")
+			(pinfunction "A4_6")
+			(pintype "tri_state+no_connect")
 			(uuid "808523a8-2a1c-4bb5-ae71-4c6e2a5fa328")
 		)
 		(pad "7" smd roundrect
@@ -13329,6 +14192,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "unconnected-(U1-A5-Pad7)")
+			(pinfunction "A5_7")
+			(pintype "tri_state+no_connect")
 			(uuid "8e02eb40-a770-4b8d-879c-de13cbabf6d1")
 		)
 		(pad "8" smd roundrect
@@ -13337,6 +14202,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "unconnected-(U1-A6-Pad8)")
+			(pinfunction "A6_8")
+			(pintype "tri_state+no_connect")
 			(uuid "82b57730-01ac-48a5-9440-171f8b45adb2")
 		)
 		(pad "9" smd roundrect
@@ -13345,6 +14212,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "unconnected-(U1-A7-Pad9)")
+			(pinfunction "A7_9")
+			(pintype "tri_state+no_connect")
 			(uuid "07fc648a-1a30-49d2-87b9-46eb17f5640f")
 		)
 		(pad "10" smd roundrect
@@ -13353,6 +14222,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "0V")
+			(pinfunction "GND_10")
+			(pintype "power_in")
 			(zone_connect 2)
 			(uuid "3799e06f-ae4d-45ab-8a2e-2b894a6f9736")
 		)
@@ -13362,6 +14233,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "0V")
+			(pinfunction "B7_11")
+			(pintype "tri_state")
 			(zone_connect 2)
 			(uuid "dcb31bc1-9082-489c-81ce-66b16d4a5a7c")
 		)
@@ -13371,6 +14244,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "0V")
+			(pinfunction "B6_12")
+			(pintype "tri_state")
 			(zone_connect 2)
 			(uuid "998adeb1-76f5-4eac-8043-d28553582919")
 		)
@@ -13380,6 +14255,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "0V")
+			(pinfunction "B5_13")
+			(pintype "tri_state")
 			(zone_connect 2)
 			(uuid "ed90c7f6-7d3e-4e87-9e3c-737107851ec0")
 		)
@@ -13389,6 +14266,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "0V")
+			(pinfunction "B4_14")
+			(pintype "tri_state")
 			(zone_connect 2)
 			(uuid "529b9b00-d7b4-4f6c-b3c8-b7bcb80b899a")
 		)
@@ -13398,6 +14277,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "RTS2_F*")
+			(pinfunction "B3_15")
+			(pintype "tri_state")
 			(uuid "1e5381cd-4f89-48ca-a504-4c7fee22d710")
 		)
 		(pad "16" smd roundrect
@@ -13406,6 +14287,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "TXD2_F")
+			(pinfunction "B2_16")
+			(pintype "tri_state")
 			(uuid "fdfc3bc6-bd4f-4ef0-af6c-5babd2713c18")
 		)
 		(pad "17" smd roundrect
@@ -13414,6 +14297,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "RTS1_F*")
+			(pinfunction "B1_17")
+			(pintype "tri_state")
 			(uuid "85f87b01-25e4-4619-8b80-f900560391ee")
 		)
 		(pad "18" smd roundrect
@@ -13422,6 +14307,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "TXD1_F")
+			(pinfunction "B0_18")
+			(pintype "tri_state")
 			(uuid "1fddd150-90a5-4901-8b4c-49ed63d1d1b9")
 		)
 		(pad "19" smd roundrect
@@ -13430,6 +14317,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "BUF_OE*")
+			(pinfunction "CE_19")
+			(pintype "input")
 			(uuid "23e56cce-121f-4279-b6f4-65849ab94b3b")
 		)
 		(pad "20" smd roundrect
@@ -13438,6 +14327,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "+3V3_J5")
+			(pinfunction "VCC_20")
+			(pintype "power_in")
 			(uuid "9c53f14f-0a71-4e65-9618-3510908c9fad")
 		)
 		(embedded_fonts no)
@@ -13460,7 +14351,7 @@
 		(descr "Resistor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
 		(tags "resistor")
 		(property "Reference" "R32"
-			(at 2.325 -2 0)
+			(at 2.25 0 0)
 			(layer "F.SilkS")
 			(uuid "0f004344-85df-4249-b3af-1470d2254477")
 			(effects
@@ -13511,10 +14402,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "R_*")
 		(path "/6ee914d2-23ea-5691-b7ee-8322467ecf07")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -13634,6 +14535,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "+3V3_J5")
+			(pintype "passive")
 			(uuid "aa95edd4-17b0-4e7a-9bf3-4fb381cb351f")
 		)
 		(pad "2" smd roundrect
@@ -13642,6 +14544,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "HOST_CTS*")
+			(pintype "passive")
 			(uuid "604f1456-c53d-4801-98b3-5cf7de36814f")
 		)
 		(embedded_fonts no)
@@ -13715,10 +14618,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "MountingHole*")
 		(path "/2c8d4c82-00d9-5410-9047-55ad4f78d665")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins)
+			)
+		)
 		(attr exclude_from_pos_files)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_circle
@@ -13821,10 +14734,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "TO-???* *_Diode_* *SingleDiode* D_*")
 		(path "/e875ed13-51c1-5487-bd17-6cf8dd85ca77")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr through_hole)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -14087,6 +15010,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "VCC_D")
+			(pinfunction "K_1")
+			(pintype "passive")
 			(uuid "b2f1503d-8a1b-40c9-a092-39d118fd460a")
 		)
 		(pad "2" thru_hole oval
@@ -14096,6 +15021,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "+3V3_J5")
+			(pinfunction "A_2")
+			(pintype "passive")
 			(uuid "60b36558-6064-4d21-981c-460bd150ec41")
 		)
 		(embedded_fonts no)
@@ -14118,7 +15045,7 @@
 		(descr "THT pad as test Point, diameter 2.0mm, hole diameter 1.0mm")
 		(tags "test point THT pad")
 		(property "Reference" "TP3"
-			(at -1.49872 -2.647553 0)
+			(at 0 -2 0)
 			(layer "F.SilkS")
 			(uuid "4e752502-ab8f-4782-b6da-5967d21174f8")
 			(effects
@@ -14169,10 +15096,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "Pin* Test*")
 		(path "/a8748069-0aa6-5e76-b7de-d5883e179ab9")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1")
+			)
+		)
 		(attr exclude_from_pos_files)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_circle
@@ -14215,6 +15152,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "TXD1")
+			(pinfunction "1_1")
+			(pintype "passive")
 			(uuid "5e05caf8-4a09-4ff6-aa9d-e587d3a66e1d")
 		)
 		(embedded_fonts no)
@@ -14226,7 +15165,7 @@
 		(descr "Resistor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
 		(tags "resistor")
 		(property "Reference" "R17"
-			(at -2.325 -1.5 0)
+			(at -2.5 0 0)
 			(layer "F.SilkS")
 			(uuid "2d222cbe-979f-4abb-b7a2-3321a46cc64b")
 			(effects
@@ -14277,10 +15216,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "R_*")
 		(path "/406ef1bf-cc02-5f6d-952a-b2bd21053bdd")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -14400,6 +15349,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "+3V3_J5")
+			(pintype "passive")
 			(uuid "9a7b7272-2a81-4f5a-a032-6697a1d6d441")
 		)
 		(pad "2" smd roundrect
@@ -14408,6 +15358,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "DSR1_F*")
+			(pintype "passive")
 			(uuid "a71a287e-f8ff-420d-be28-1506a4384e0e")
 		)
 		(embedded_fonts no)
@@ -14430,7 +15381,7 @@
 		(descr "Resistor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
 		(tags "resistor")
 		(property "Reference" "R16"
-			(at -2.325 -2 0)
+			(at -2.5 -0.25 0)
 			(layer "F.SilkS")
 			(uuid "7540ac7b-3d92-4494-88d5-bad20b4b7b57")
 			(effects
@@ -14481,10 +15432,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "R_*")
 		(path "/af5c91cf-072d-5c7c-9f1b-be045eb70aa4")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -14604,6 +15565,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "+3V3_J5")
+			(pintype "passive")
 			(uuid "d3a3f5e4-6645-4347-ac5f-f3a4e98efffc")
 		)
 		(pad "2" smd roundrect
@@ -14612,6 +15574,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "CTS1_F*")
+			(pintype "passive")
 			(uuid "27850646-bc86-42ac-b243-0d5a49aaeb97")
 		)
 		(embedded_fonts no)
@@ -14634,7 +15597,7 @@
 		(descr "Resistor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
 		(tags "resistor")
 		(property "Reference" "R45"
-			(at -2.325 1 0)
+			(at -2.5 0 0)
 			(layer "F.SilkS")
 			(uuid "59d422e5-87e5-4390-ac8e-d1cb1a3cab5a")
 			(effects
@@ -14685,10 +15648,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "R_*")
 		(path "/f848fa0a-56ac-5f5f-93fa-a14df63d407e")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd dnp)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -14808,6 +15781,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "HOST_P6_S")
+			(pintype "passive")
 			(uuid "3e17e6c2-9f75-42cd-95a7-dc67930d5129")
 		)
 		(pad "2" smd roundrect
@@ -14816,6 +15790,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "CTS1_H*")
+			(pintype "passive")
 			(uuid "4d3587b9-54da-43e2-8488-90c5f53518ad")
 		)
 		(embedded_fonts no)
@@ -14838,7 +15813,7 @@
 		(descr "SOT-143 https://www.nxp.com/docs/en/package-information/SOT143B.pdf")
 		(tags "SOT-143")
 		(property "Reference" "D6"
-			(at -2 2.345 0)
+			(at 0.05 2.5 0)
 			(layer "F.SilkS")
 			(uuid "74f98f7a-106a-440f-beb4-ea897b2600dd")
 			(effects
@@ -14889,10 +15864,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "SOT?143*")
 		(path "/5f79fbd6-d3e7-5a9f-9f34-a305facbb97a")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "2" "4" "1" "3")
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -15034,6 +16019,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "0V")
+			(pinfunction "GND_1")
+			(pintype "passive")
 			(zone_connect 2)
 			(uuid "dc79afb4-27cf-42ca-a3df-7f2367aea61c")
 		)
@@ -15043,6 +16030,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "HOST_RXD")
+			(pinfunction "I/O1_2")
+			(pintype "passive")
 			(uuid "0f588ede-1bc7-4961-ac99-a9887382c85f")
 		)
 		(pad "3" smd roundrect
@@ -15051,6 +16040,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "HOST_P6")
+			(pinfunction "I/O2_3")
+			(pintype "passive")
 			(uuid "7b4be799-c177-4aca-8aee-e208e87bd9e0")
 		)
 		(pad "4" smd roundrect
@@ -15059,6 +16050,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "unconnected-(D6-VCC-Pad4)")
+			(pinfunction "VCC_4")
+			(pintype "passive+no_connect")
 			(uuid "3a1d75aa-191a-43d9-9cd5-25fcc9f05502")
 		)
 		(embedded_fonts no)
@@ -15081,7 +16074,7 @@
 		(descr "Resistor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
 		(tags "resistor")
 		(property "Reference" "R5"
-			(at 2.325 -2 0)
+			(at -2.4 0.01 0)
 			(layer "F.SilkS")
 			(uuid "29da21e0-91d1-4481-8b6f-4762fc294650")
 			(effects
@@ -15132,10 +16125,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "R_*")
 		(path "/9dc38655-5c73-5f3a-a12e-4ffce581e9f3")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -15255,6 +16258,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "RXD1_F")
+			(pintype "passive")
 			(uuid "56969e91-2b61-453f-81fd-c7e088208af9")
 		)
 		(pad "2" smd roundrect
@@ -15263,6 +16267,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "RXD1")
+			(pintype "passive")
 			(uuid "7e88c8f8-0c60-4257-b8ca-6282e8924c6d")
 		)
 		(embedded_fonts no)
@@ -15285,7 +16290,7 @@
 		(descr "Capacitor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf, https://docs.google.com/spreadsheets/d/1BsfQQcO9C6DZCsRaXUlFlo91Tg2WpOkGARC1WS5S8t0/edit?usp=sharing), generated with kicad-footprint-generator")
 		(tags "capacitor")
 		(property "Reference" "C9"
-			(at -2 1.625 0)
+			(at -2.75 0 0)
 			(layer "F.SilkS")
 			(uuid "55c3cacc-a7d4-4bbb-9e6f-5ea26c174db7")
 			(effects
@@ -15336,10 +16341,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "C_*")
 		(path "/914d9594-804d-5407-a1aa-c6f362bb0ca1")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -15459,6 +16474,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "CP_VN")
+			(pintype "passive")
 			(uuid "49fa583d-4cba-403c-ae9f-15431531745b")
 		)
 		(pad "2" smd roundrect
@@ -15467,6 +16483,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "0V")
+			(pintype "passive")
 			(zone_connect 2)
 			(uuid "68e95736-3a25-4258-84e8-09409a036578")
 		)
@@ -15490,7 +16507,7 @@
 		(descr "Capacitor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf, https://docs.google.com/spreadsheets/d/1BsfQQcO9C6DZCsRaXUlFlo91Tg2WpOkGARC1WS5S8t0/edit?usp=sharing), generated with kicad-footprint-generator")
 		(tags "capacitor")
 		(property "Reference" "C10"
-			(at 2.345 -1.5 0)
+			(at 2.345 0 0)
 			(layer "F.SilkS")
 			(uuid "3d6caa1e-e3bd-4043-9d7b-ae24b392c757")
 			(effects
@@ -15501,7 +16518,7 @@
 			)
 		)
 		(property "Value" "100n"
-			(at 0 1.68 90)
+			(at 0 -1.5 270)
 			(layer "F.Fab")
 			(uuid "3a9ce8fe-bc16-46f3-a609-1d482500c14a")
 			(effects
@@ -15541,10 +16558,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "C_*")
 		(path "/fc4d7cd6-adf3-5f48-a4a1-0bff376d0923")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -15664,6 +16691,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "+3V3_J5")
+			(pintype "passive")
 			(uuid "6bb80fa0-de36-43e7-bb1f-7bc79ee741fc")
 		)
 		(pad "2" smd roundrect
@@ -15672,6 +16700,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "0V")
+			(pintype "passive")
 			(zone_connect 2)
 			(uuid "7667a340-e0ac-424b-b004-01016a5f5b97")
 		)
@@ -15695,7 +16724,7 @@
 		(descr "Resistor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
 		(tags "resistor")
 		(property "Reference" "R36"
-			(at -2.325 0.5 0)
+			(at -2.25 0 0)
 			(layer "F.SilkS")
 			(uuid "afbc7714-e343-48e9-9fab-df66001a97eb")
 			(effects
@@ -15706,7 +16735,7 @@
 			)
 		)
 		(property "Value" "47k"
-			(at 0 1.65 90)
+			(at 2 0 0)
 			(layer "F.Fab")
 			(uuid "4b3ef7e4-2137-4342-89f9-431020840813")
 			(effects
@@ -15746,10 +16775,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "R_*")
 		(path "/b9ee415e-67e6-5131-b491-a244621f6ec6")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -15869,6 +16908,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "+3V3_J5")
+			(pintype "passive")
 			(uuid "779811d2-c611-42dc-8d9a-e143cef7d5b2")
 		)
 		(pad "2" smd roundrect
@@ -15877,6 +16917,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "RXD2_H")
+			(pintype "passive")
 			(uuid "a55ed17d-045c-477b-bd15-b74490a45c8d")
 		)
 		(embedded_fonts no)
@@ -15899,7 +16940,7 @@
 		(descr "THT pad as test Point, diameter 2.0mm, hole diameter 1.0mm")
 		(tags "test point THT pad")
 		(property "Reference" "TP6"
-			(at 2.824998 -1.5 0)
+			(at 0 2.25 0)
 			(layer "F.SilkS")
 			(uuid "bec9078e-4be8-435e-ba10-bb64f278cf33")
 			(effects
@@ -15950,10 +16991,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "Pin* Test*")
 		(path "/55f39ec9-ad5a-5788-934d-a5eecf443d03")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1")
+			)
+		)
 		(attr exclude_from_pos_files)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_circle
@@ -15996,6 +17047,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "SDA")
+			(pinfunction "1_1")
+			(pintype "passive")
 			(uuid "305ad1c4-96d4-4ff2-87cc-c3f0ca544989")
 		)
 		(embedded_fonts no)
@@ -16058,10 +17111,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "Connector*:*_1x??_*")
 		(path "/a094b54d-063a-5fb4-92d8-05422cf1d224")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2" "3" "4" "5" "6")
+			)
+		)
 		(attr through_hole)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -16232,6 +17295,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "0V")
+			(pinfunction "Pin_1_1")
+			(pintype "passive")
 			(uuid "4df3385d-b179-4ac6-91e7-90f6d3793094")
 		)
 		(pad "2" thru_hole oval
@@ -16241,6 +17306,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "HOST_CTS*")
+			(pinfunction "Pin_2_2")
+			(pintype "passive")
 			(uuid "2d64e1db-6733-474d-bef4-952d84be2d01")
 		)
 		(pad "3" thru_hole oval
@@ -16250,6 +17317,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "VCC_HOST")
+			(pinfunction "Pin_3_3")
+			(pintype "passive")
 			(uuid "0106f8c8-5855-428f-94cd-19c895a9d3f7")
 		)
 		(pad "4" thru_hole oval
@@ -16259,6 +17328,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "HOST_TXD")
+			(pinfunction "Pin_4_4")
+			(pintype "passive")
 			(uuid "390db9df-2cdc-4362-b3b4-4f0c62c4a538")
 		)
 		(pad "5" thru_hole oval
@@ -16268,6 +17339,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "HOST_RXD")
+			(pinfunction "Pin_5_5")
+			(pintype "passive")
 			(uuid "739876d7-6723-4447-8e88-00fbb450f00d")
 		)
 		(pad "6" thru_hole oval
@@ -16277,6 +17350,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "HOST_P6")
+			(pinfunction "Pin_6_6")
+			(pintype "passive")
 			(uuid "7455d764-3b1c-4bf3-a420-1ca1fadf022c")
 		)
 		(embedded_fonts no)
@@ -16299,7 +17374,7 @@
 		(descr "Resistor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
 		(tags "resistor")
 		(property "Reference" "R30"
-			(at 2.325 -2 0)
+			(at -2.5 0 0)
 			(layer "F.SilkS")
 			(uuid "4a606906-600c-46ab-a78f-8eb925382410")
 			(effects
@@ -16350,10 +17425,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "R_*")
 		(path "/22cff685-9eff-5572-a9e4-a662ffe6d054")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -16473,6 +17558,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "+3V3_J5")
+			(pintype "passive")
 			(uuid "142e5052-0f36-4f0b-8a15-34f918c84b0d")
 		)
 		(pad "2" smd roundrect
@@ -16481,6 +17567,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "RXD2_F")
+			(pintype "passive")
 			(uuid "68ffdc4f-cabf-48e2-babd-b75e8e8905d8")
 		)
 		(embedded_fonts no)
@@ -16503,7 +17590,7 @@
 		(descr "SOT-143 https://www.nxp.com/docs/en/package-information/SOT143B.pdf")
 		(tags "SOT-143")
 		(property "Reference" "D8"
-			(at 2 -2.345 0)
+			(at 2.4 0 0)
 			(layer "F.SilkS")
 			(uuid "0182a8c0-2026-4dce-90f7-e2afced20f3b")
 			(effects
@@ -16514,7 +17601,7 @@
 			)
 		)
 		(property "Value" "PRTR5V0U2X"
-			(at -0.28 2.48 0)
+			(at 2.9 2.5 0)
 			(layer "F.Fab")
 			(uuid "9db63a8d-bd00-4a20-837e-b56ba464a9f9")
 			(effects
@@ -16554,10 +17641,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "SOT?143*")
 		(path "/0cc879ff-fc00-5a3a-af8e-f2db706f7747")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "2" "4" "1" "3")
+			)
+		)
 		(attr smd dnp)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -16699,6 +17796,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "0V")
+			(pinfunction "GND_1")
+			(pintype "passive")
 			(zone_connect 2)
 			(uuid "8854b39c-d016-4976-9479-436f05348033")
 		)
@@ -16708,6 +17807,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "HOST2_RXD")
+			(pinfunction "I/O1_2")
+			(pintype "passive")
 			(uuid "98b48839-307a-4eb2-8cfb-76c1d06817d5")
 		)
 		(pad "3" smd roundrect
@@ -16716,6 +17817,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "HOST2_RTS*")
+			(pinfunction "I/O2_3")
+			(pintype "passive")
 			(uuid "74c3b395-a94a-40f5-9d90-57d6c5f1f7e5")
 		)
 		(pad "4" smd roundrect
@@ -16724,6 +17827,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "unconnected-(D8-VCC-Pad4)")
+			(pinfunction "VCC_4")
+			(pintype "passive+no_connect")
 			(uuid "cd70e174-a837-4fea-9d79-67763a13db15")
 		)
 		(embedded_fonts no)
@@ -16746,7 +17851,7 @@
 		(descr "Resistor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
 		(tags "resistor")
 		(property "Reference" "R12"
-			(at 2.325 -0.5 0)
+			(at 0 2.25 0)
 			(layer "F.SilkS")
 			(uuid "3d0566be-b439-41a6-b269-8f222f01ef4a")
 			(effects
@@ -16797,10 +17902,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "R_*")
 		(path "/20438593-d353-571f-a974-2dc5af09bdee")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -16920,6 +18035,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "HOST_TXD")
+			(pintype "passive")
 			(uuid "fce807fd-a4a2-485d-88c7-26fb49bd49da")
 		)
 		(pad "2" smd roundrect
@@ -16928,6 +18044,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "HOST_TXD_S")
+			(pintype "passive")
 			(uuid "fcf5acc3-91fd-4fea-b8c1-bb4ba5014de4")
 		)
 		(embedded_fonts no)
@@ -16950,7 +18067,7 @@
 		(descr "Resistor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
 		(tags "resistor")
 		(property "Reference" "R27"
-			(at 2.325 1.5 0)
+			(at 2.4 -0.06 0)
 			(layer "F.SilkS")
 			(uuid "48bba899-0c95-4645-825e-af528f1b0938")
 			(effects
@@ -17001,10 +18118,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "R_*")
 		(path "/8699afb7-c05a-57b0-89ee-b0f014338509")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -17124,6 +18251,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "ADP_OE*")
+			(pintype "passive")
 			(uuid "024f8109-40ce-4f85-8854-cedccb26a167")
 		)
 		(pad "2" smd roundrect
@@ -17132,6 +18260,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "BUF_OE*")
+			(pintype "passive")
 			(uuid "fd2f865f-a26c-45dc-a33a-49d124b6100a")
 		)
 		(embedded_fonts no)
@@ -17154,7 +18283,7 @@
 		(descr "Resistor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
 		(tags "resistor")
 		(property "Reference" "R1"
-			(at -2.325 2 0)
+			(at 2.4 -0.05 0)
 			(layer "F.SilkS")
 			(uuid "b9d96d89-0f95-4ee3-8955-23bc38c1215a")
 			(effects
@@ -17205,10 +18334,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "R_*")
 		(path "/eb15f8fc-4f1c-5c6b-8b7b-c9a017308157")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -17328,6 +18467,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "TXD1")
+			(pintype "passive")
 			(uuid "9364e2bb-20c6-41b5-b4b6-4a02d9242d68")
 		)
 		(pad "2" smd roundrect
@@ -17336,6 +18476,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "TXD1_F")
+			(pintype "passive")
 			(uuid "2f121307-bff3-48d3-a5f0-4ef302c8f0f8")
 		)
 		(embedded_fonts no)
@@ -17358,7 +18499,7 @@
 		(descr "Resistor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
 		(tags "resistor")
 		(property "Reference" "R15"
-			(at 2.325 -2 0)
+			(at -2.5 -0.25 0)
 			(layer "F.SilkS")
 			(uuid "a1daf10f-f100-40ed-8d24-a2febfacc364")
 			(effects
@@ -17409,10 +18550,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "R_*")
 		(path "/02fdc6d9-7301-5b8d-a4ab-ae1de2b33fc1")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -17532,6 +18683,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "+3V3_J5")
+			(pintype "passive")
 			(uuid "8dd4ac3e-644b-4d9b-8832-2a3e069fdbd9")
 		)
 		(pad "2" smd roundrect
@@ -17540,6 +18692,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "RXD1_F")
+			(pintype "passive")
 			(uuid "c69cfab7-fc21-438b-98a6-9ceb251476c9")
 		)
 		(embedded_fonts no)
@@ -17562,8 +18715,8 @@
 		(descr "Resistor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
 		(tags "resistor")
 		(property "Reference" "R34"
-			(at 0 0 0)
-			(layer "F.Fab")
+			(at -2.25 0 0)
+			(layer "F.SilkS")
 			(uuid "72d41b42-f270-44d2-985c-807eb31f7b78")
 			(effects
 				(font
@@ -17573,7 +18726,7 @@
 			)
 		)
 		(property "Value" "47k"
-			(at 0 1.65 90)
+			(at 2 0 0)
 			(layer "F.Fab")
 			(uuid "c182ec38-bd21-4ca5-8ef1-c74b29b538e6")
 			(effects
@@ -17613,10 +18766,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "R_*")
 		(path "/f69092c0-5517-514d-a21f-7c2fea124722")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -17736,6 +18899,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "+3V3_J5")
+			(pintype "passive")
 			(uuid "fbdf512e-1788-4aca-9d8b-e7face5906e3")
 		)
 		(pad "2" smd roundrect
@@ -17744,6 +18908,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "CTS1_H*")
+			(pintype "passive")
 			(uuid "87229ab6-5819-43db-9575-e9f3dfd148ed")
 		)
 		(embedded_fonts no)
@@ -17766,7 +18931,7 @@
 		(descr "Resistor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
 		(tags "resistor")
 		(property "Reference" "R43"
-			(at -2.325 0.5 0)
+			(at -2.5 0 0)
 			(layer "F.SilkS")
 			(uuid "def64a64-92cf-4335-b604-4879b786dc55")
 			(effects
@@ -17817,10 +18982,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "R_*")
 		(path "/5a951081-a043-5c8a-9ccb-77c7a9250f04")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -17940,6 +19115,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "RS_R2OUT")
+			(pintype "passive")
 			(uuid "b71d3815-b36a-4679-9be1-1dcf8b72ea75")
 		)
 		(pad "2" smd roundrect
@@ -17948,6 +19124,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "CTS1_H*")
+			(pintype "passive")
 			(uuid "4ab88fea-9ffd-4323-b652-f579661801a7")
 		)
 		(embedded_fonts no)
@@ -17970,7 +19147,7 @@
 		(descr "Resistor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
 		(tags "resistor")
 		(property "Reference" "R14"
-			(at -0.5 -2.275 0)
+			(at 0.5 -2.25 0)
 			(layer "F.SilkS")
 			(uuid "8da2030b-9522-41b2-a08d-d9ea69b22a88")
 			(effects
@@ -18021,10 +19198,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "R_*")
 		(path "/b5bfd955-02aa-5a48-b3c2-b27717bd21c4")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -18144,6 +19331,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "+3V3_J5")
+			(pintype "passive")
 			(uuid "710e2e0d-5a10-4729-9539-9de1ab7581da")
 		)
 		(pad "2" smd roundrect
@@ -18152,6 +19340,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "BUF_OE*")
+			(pintype "passive")
 			(uuid "db53404a-def7-4712-8608-0b08180d4634")
 		)
 		(embedded_fonts no)
@@ -18174,7 +19363,7 @@
 		(descr "Resistor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
 		(tags "resistor")
 		(property "Reference" "R4"
-			(at -2.325 2 0)
+			(at 2.4 0.01 0)
 			(layer "F.SilkS")
 			(uuid "2edfd95a-0089-45b2-83c3-a64ffaca8b8c")
 			(effects
@@ -18225,10 +19414,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "R_*")
 		(path "/1139ce3e-db0c-5778-970f-9e91bbb467c4")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -18348,6 +19547,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "RTS2*")
+			(pintype "passive")
 			(uuid "2d233ce0-3a6b-430e-9cde-8f493d28c842")
 		)
 		(pad "2" smd roundrect
@@ -18356,6 +19556,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "RTS2_F*")
+			(pintype "passive")
 			(uuid "9ffe22a9-2676-4c4a-a72b-509fca6ddbcc")
 		)
 		(embedded_fonts no)
@@ -18378,7 +19579,7 @@
 		(descr "SOT-143 https://www.nxp.com/docs/en/package-information/SOT143B.pdf")
 		(tags "SOT-143")
 		(property "Reference" "D5"
-			(at -2.565 -1 0)
+			(at 0.05 2.5 0)
 			(layer "F.SilkS")
 			(uuid "b6fcdaee-3c0e-4ac3-849f-79f0f7898a9f")
 			(effects
@@ -18429,10 +19630,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "SOT?143*")
 		(path "/b5a8fa3c-3982-56ab-8d72-cb6bf8847275")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "2" "4" "1" "3")
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -18574,6 +19785,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "0V")
+			(pinfunction "GND_1")
+			(pintype "passive")
 			(zone_connect 2)
 			(uuid "dfb4e466-f15d-4112-b594-0d2cefeaa012")
 		)
@@ -18583,6 +19796,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "HOST_CTS*")
+			(pinfunction "I/O1_2")
+			(pintype "passive")
 			(uuid "9a760bf9-d915-4078-814d-6cfc45deb693")
 		)
 		(pad "3" smd roundrect
@@ -18591,6 +19806,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "HOST_TXD")
+			(pinfunction "I/O2_3")
+			(pintype "passive")
 			(uuid "0f79fc28-911e-49a8-8f13-51e47fc30428")
 		)
 		(pad "4" smd roundrect
@@ -18599,6 +19816,8 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "unconnected-(D5-VCC-Pad4)")
+			(pinfunction "VCC_4")
+			(pintype "passive+no_connect")
 			(uuid "c6ce76a7-8e6a-4f8e-be84-35b861489c85")
 		)
 		(embedded_fonts no)
@@ -18621,7 +19840,7 @@
 		(descr "Resistor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
 		(tags "resistor")
 		(property "Reference" "R40"
-			(at -2.325 -1.5 0)
+			(at -2.5 0 0)
 			(layer "F.SilkS")
 			(uuid "ff5fa4f2-1330-4b30-8cdd-ddd609b58c83")
 			(effects
@@ -18672,10 +19891,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "R_*")
 		(path "/0ed1e540-e4b7-5492-b0e3-865cbb71ce2c")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd dnp)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -18795,6 +20024,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "HOST_TXD_S")
+			(pintype "passive")
 			(uuid "6a8a4a90-853f-45f9-8c4f-d33b1541698c")
 		)
 		(pad "2" smd roundrect
@@ -18803,6 +20033,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "RXD1_H")
+			(pintype "passive")
 			(uuid "5bf21052-ce2d-4cfe-9a7b-f06f11541391")
 		)
 		(embedded_fonts no)
@@ -18825,7 +20056,7 @@
 		(descr "Resistor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
 		(tags "resistor")
 		(property "Reference" "R13"
-			(at -2.325 0.5 0)
+			(at 0 2.25 0)
 			(layer "F.SilkS")
 			(uuid "c3511011-53f1-4f46-9a56-d2a283f367c5")
 			(effects
@@ -18876,10 +20107,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "R_*")
 		(path "/8c0ee923-3865-5063-aaa6-0e9469d91176")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -18999,6 +20240,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "HOST_P6")
+			(pintype "passive")
 			(uuid "7b5e6955-65df-4210-a3c2-ee136f248a9c")
 		)
 		(pad "2" smd roundrect
@@ -19007,6 +20249,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "HOST_P6_S")
+			(pintype "passive")
 			(uuid "eb17f8c1-fcc4-4a18-859d-6c5a54008979")
 		)
 		(embedded_fonts no)
@@ -19029,7 +20272,7 @@
 		(descr "Resistor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
 		(tags "resistor")
 		(property "Reference" "R31"
-			(at 2.325 -1.5 0)
+			(at -2.5 0 0)
 			(layer "F.SilkS")
 			(uuid "75af6a67-2825-4d8d-8755-ff47be293e15")
 			(effects
@@ -19080,10 +20323,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "R_*")
 		(path "/258969e7-d296-564c-8e88-efbcc14ea912")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -19203,6 +20456,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "+3V3_J5")
+			(pintype "passive")
 			(uuid "4423ca73-bb6e-45f8-b014-70bc2d169494")
 		)
 		(pad "2" smd roundrect
@@ -19211,6 +20465,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "CTS2_F*")
+			(pintype "passive")
 			(uuid "9d4917f8-6081-46d1-ab36-bb68fdf61828")
 		)
 		(embedded_fonts no)
@@ -19233,7 +20488,7 @@
 		(descr "THT pad as test Point, diameter 2.0mm, hole diameter 1.0mm")
 		(tags "test point THT pad")
 		(property "Reference" "TP5"
-			(at -1.49872 2.647553 0)
+			(at 0 2.5 0)
 			(layer "F.SilkS")
 			(uuid "72cb33e9-88f1-4864-8192-2acd6d5d8f35")
 			(effects
@@ -19284,10 +20539,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "Pin* Test*")
 		(path "/d4b010d5-cf8f-5205-8691-1a1ee337ca03")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1")
+			)
+		)
 		(attr exclude_from_pos_files)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_circle
@@ -19330,6 +20595,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "SCL")
+			(pinfunction "1_1")
+			(pintype "passive")
 			(uuid "a9cc2014-0aa1-472f-8906-f332b5bd36cf")
 		)
 		(embedded_fonts no)
@@ -19341,7 +20608,7 @@
 		(descr "Capacitor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf, https://docs.google.com/spreadsheets/d/1BsfQQcO9C6DZCsRaXUlFlo91Tg2WpOkGARC1WS5S8t0/edit?usp=sharing), generated with kicad-footprint-generator")
 		(tags "capacitor")
 		(property "Reference" "C2"
-			(at 1.5 1.625 0)
+			(at 2.75 0.15 0)
 			(layer "F.SilkS")
 			(uuid "5a529ed8-80bb-41dc-8c59-a5b174753bb8")
 			(effects
@@ -19392,10 +20659,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "C_*")
 		(path "/2a0ff16d-fe56-5b17-bb32-e7893294a52e")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -19515,6 +20792,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "+3V3_J5")
+			(pintype "passive")
 			(uuid "e2889044-1783-46c8-839c-ed546d1f9ca9")
 		)
 		(pad "2" smd roundrect
@@ -19523,6 +20801,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "0V")
+			(pintype "passive")
 			(zone_connect 2)
 			(uuid "1e3c8b24-7a10-47b4-b75b-e07351fd2025")
 		)
@@ -19546,7 +20825,7 @@
 		(descr "Resistor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
 		(tags "resistor")
 		(property "Reference" "R25"
-			(at -2.325 1.5 0)
+			(at 2.4 0.02 0)
 			(layer "F.SilkS")
 			(uuid "12d67bcd-dc71-419e-b6e7-a27d10ca80ba")
 			(effects
@@ -19597,10 +20876,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "R_*")
 		(path "/36a963b4-36fe-5364-9973-1e612fe27e99")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -19720,6 +21009,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "SCL")
+			(pintype "passive")
 			(uuid "9e986531-3835-4eaf-b664-d2fa0c75bc09")
 		)
 		(pad "2" smd roundrect
@@ -19728,6 +21018,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "SCL_U")
+			(pintype "passive")
 			(uuid "a9e0bef6-c96f-42e6-b383-5cb934b7bbca")
 		)
 		(embedded_fonts no)
@@ -19750,8 +21041,8 @@
 		(descr "LED, diameter 3.0mm, 2 pins")
 		(tags "LED diameter 3.0mm 2 pins")
 		(property "Reference" "D3"
-			(at 1.275 0 0)
-			(layer "F.Fab")
+			(at -1.6 -2 0)
+			(layer "F.SilkS")
 			(uuid "85c0a6d9-59e2-45f5-a285-4666b1940121")
 			(effects
 				(font
@@ -19801,10 +21092,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "LED* LED_SMD:* LED_THT:*")
 		(path "/d72ee1ba-dde6-5392-9336-e3033ba700a9")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr through_hole)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -19950,6 +21251,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "0V")
+			(pinfunction "K_1")
+			(pintype "passive")
 			(zone_connect 2)
 			(uuid "c129d0e2-f399-48f7-9597-8317583a5f61")
 		)
@@ -19960,6 +21263,8 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "LED_RX_A")
+			(pinfunction "A_2")
+			(pintype "passive")
 			(uuid "9a05f7a0-6e37-4cfd-82c6-e011c238c689")
 		)
 		(embedded_fonts no)
@@ -19982,7 +21287,7 @@
 		(descr "Resistor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
 		(tags "resistor")
 		(property "Reference" "R10"
-			(at -2.325 -2 0)
+			(at -2.5 0 0)
 			(layer "F.SilkS")
 			(uuid "ba29a434-c9b5-4eee-8360-b3504246bad1")
 			(effects
@@ -20033,10 +21338,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "R_*")
 		(path "/415f39dc-4f13-506d-9353-e69346c01e67")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -20156,6 +21471,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "TXD1_H")
+			(pintype "passive")
 			(uuid "f5dcfd80-3d12-4bad-8f75-2f7f6bdef0ce")
 		)
 		(pad "2" smd roundrect
@@ -20164,6 +21480,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "HOST_RXD")
+			(pintype "passive")
 			(uuid "7f5d48f8-6bfa-478c-a56c-7b6928c4c6d3")
 		)
 		(embedded_fonts no)
@@ -20186,7 +21503,7 @@
 		(descr "Resistor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
 		(tags "resistor")
 		(property "Reference" "R7"
-			(at 2.325 -2 0)
+			(at -2.4 0.1 0)
 			(layer "F.SilkS")
 			(uuid "4975e9dd-ccad-4ce6-a566-d8ee74fe3552")
 			(effects
@@ -20237,10 +21554,20 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
+		(property ki_fp_filters "R_*")
 		(path "/56a4d922-df83-5c27-9303-f2f345b80c02")
+		(sheetname "/")
+		(sheetfile "s100-j5-serial-adapter.kicad_sch")
+		(units
+			(unit
+				(name "A")
+				(pins "1" "2")
+			)
+		)
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -20360,6 +21687,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "DSR1_F*")
+			(pintype "passive")
 			(uuid "d8f15d3f-54f1-4dc1-899d-73a6d2f71550")
 		)
 		(pad "2" smd roundrect
@@ -20368,6 +21696,7 @@
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.243902)
 			(net "DSR1*")
+			(pintype "passive")
 			(uuid "8f75ca4f-420e-4678-8a9a-15d5d70948f1")
 		)
 		(embedded_fonts no)
@@ -20467,18 +21796,6 @@
 		(layer "Edge.Cuts")
 		(uuid "c19509cf-1336-49cc-9aa5-c15f404da6f1")
 	)
-	(gr_text "CH2 (DNP)"
-		(at 103 97 0)
-		(layer "F.SilkS")
-		(uuid "116052e3-76a6-4c14-8410-002730c663e1")
-		(effects
-			(font
-				(size 0.8 0.8)
-				(thickness 0.15)
-			)
-			(justify left)
-		)
-	)
 	(gr_text "open=off"
 		(at 182.2 122.5 0)
 		(layer "F.SilkS")
@@ -20523,6 +21840,18 @@
 				(thickness 0.15)
 			)
 			(justify right)
+		)
+	)
+	(gr_text "CH2 (DNP)"
+		(at 102 108.75 90)
+		(layer "F.SilkS")
+		(uuid "116052e3-76a6-4c14-8410-002730c663e1")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.15)
+			)
+			(justify left)
 		)
 	)
 	(gr_text "GND"
@@ -20610,7 +21939,7 @@
 		)
 	)
 	(gr_text "TX"
-		(at 148.5 103.5 0)
+		(at 148.75 103.5 0)
 		(layer "F.SilkS")
 		(uuid "751e9861-53a7-49b9-b5c6-f78f92eb3fb3")
 		(effects
@@ -20622,7 +21951,7 @@
 		)
 	)
 	(gr_text "RX"
-		(at 148.5 108.5 0)
+		(at 148.75 108.5 0)
 		(layer "F.SilkS")
 		(uuid "a8d3c9ff-11bc-4eb7-ba20-280d09c448f1")
 		(effects
@@ -20634,7 +21963,7 @@
 		)
 	)
 	(gr_text "PWR"
-		(at 148.5 113.5 0)
+		(at 149 113.5 0)
 		(layer "F.SilkS")
 		(uuid "326a9325-2f36-4920-ac46-41c05ce6bf82")
 		(effects

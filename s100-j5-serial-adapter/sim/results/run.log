@@ -1,0 +1,134 @@
+Adapter board simulation
+Date: 2026-12-22T09:29:33Z
+
+== schematic / PCB compare ==
+symbols on board: schematic 88, PCB 88
+connected pads checked: 280
+DNP schematic: D7, D8, J3, R40, R44, R45, R48, R49, R50, R51, R52
+DNP PCB:       D7, D8, J3, R40, R44, R45, R48, R49, R50, R51, R52
+mismatches: 0
+
+== logic simulation ==
+Populate flags
+  PASS  schematic and PCB DNP flags agree for 88 references
+  PASS  R42 DNP=False (design populate)
+  PASS  R43 DNP=False (design populate)
+  PASS  R53 DNP=False (design populate)
+  PASS  U4 DNP=False (design populate)
+  PASS  J4 DNP=False (design populate)
+  PASS  R40 DNP=True (design populate)
+  PASS  R44 DNP=True (design populate)
+  PASS  R45 DNP=True (design populate)
+  PASS  R52 DNP=True (design populate)
+  PASS  J3 DNP=True (design populate)
+  PASS  D7 DNP=True (design populate)
+  PASS  D8 DNP=True (design populate)
+  PASS  R48 DNP=True (design populate)
+  PASS  R49 DNP=True (design populate)
+  PASS  R50 DNP=True (design populate)
+  PASS  R51 DNP=True (design populate)
+
+Fitted board, buffers enabled, idle
+  PASS  idle host mark reaches FPGA RXD1 as high
+  PASS  host RTS asserted reaches FPGA CTS1* as low
+  PASS  DSR1* stays high because R44 is DNP and R35 pulls up
+  PASS  FPGA TXD1 idle high becomes DB9 pin 2 mark
+  PASS  FPGA RTS1* inactive high becomes DB9 pin 8 mark (host CTS inactive)
+
+Fitted board, UART bytes FPGA -> host and host -> FPGA
+  PASS  FPGA TX byte 0x00 appears on DB9 pin 2 with RS-232 polarity
+  PASS  host TX byte 0x00 recovered on FPGA RXD1 as 0000000001
+  PASS  FPGA TX byte 0x55 appears on DB9 pin 2 with RS-232 polarity
+  PASS  host TX byte 0x55 recovered on FPGA RXD1 as 0101010101
+  PASS  FPGA TX byte 0xA3 appears on DB9 pin 2 with RS-232 polarity
+  PASS  host TX byte 0xA3 recovered on FPGA RXD1 as 0110001011
+  PASS  FPGA TX byte 0xFF appears on DB9 pin 2 with RS-232 polarity
+  PASS  host TX byte 0xFF recovered on FPGA RXD1 as 0111111111
+
+Handshake FPGA RTS to host CTS, host RTS to FPGA CTS
+  PASS  FPGA RTS1* asserted low becomes DB9 pin 8 space (host CTS active)
+  PASS  host RTS inactive mark leaves FPGA CTS1* high
+
+Buffers disabled (ADP_OE* high, default pull-up)
+  PASS  with buffers off, FPGA RXD1 stays at the pull-up high
+  PASS  with buffers off, DB9 TXD stays at mark from the host-side pull-up
+  PASS  with buffers off, J2 RXD stays high from R19
+
+TTL module on J2 must not drive FPGA receive inputs while links are DNP
+  PASS  J2 TXD low does not pull FPGA RXD1 low while R40 is DNP
+  PASS  J2 pin 6 low does not pull DSR1* low while R44 is DNP
+  PASS  J2 pin 6 low does not pull CTS1* low while R45 is DNP
+  PASS  FPGA TXD1 idle still reaches J2 RXD through fitted U1/R10
+
+EEPROM write-protect
+  PASS  R53 fitted and R52 DNP holds EEPROM WP high
+
+Channel 2 remains unpopulated
+  PASS  J3 is DNP
+  PASS  RXD2_H stays high on R36 while R50 is DNP
+
+LEDs
+  PASS  LED_TX high lights D2 anode net
+  PASS  LED_RX low leaves D3 anode net low
+  PASS  power LED anode follows +3V3_J5 through R22
+
+Illegal population: R40 and R42 fitted together
+  PASS  R40 and R42 together let a TTL low fight the MAX3232 idle high
+
+Alternate legal population: TTL path, RS-232 links open
+  PASS  with R42 open and R40 fitted, J2 TXD low reaches FPGA RXD1
+  PASS  with R44 fitted, J2 pin 6 low reaches FPGA DSR1*
+
+Summary
+All adapter board simulation checks passed
+
+== ngspice LED current ==
+
+Note: No compatibility mode selected!
+
+
+Circuit: * led series current at 3.3 v with r20/r21/r22 = 330 ohm.
+
+Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
+
+
+No. of Data Rows : 1
+i(vcc) = -1.41825e-02
+v(a_red) = 1.691509e+00
+v(a_yel) = 1.691509e+00
+v(a_grn) = 1.836741e+00
+@r22[i] = 4.874214e-03
+@r21[i] = 4.874214e-03
+@r20[i] = 4.434119e-03
+Note: Simulation executed from .control section 
+
+== ngspice receive path ==
+
+Note: No compatibility mode selected!
+
+
+Circuit: * receive path dc check for the fitted rs-232 population.
+
+Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
+
+
+No. of Data Rows : 1
+v(rxd1_h_idle) = 3.300000e+00
+v(rxd1_h_low) = 7.021276e-08
+v(rxd1_h_ttl) = 3.300000e+00
+v(rxd1_h_fight) = 3.082995e+00
+Note: Simulation executed from .control section 
+
+== ngspice OE pull-up ==
+
+Note: No compatibility mode selected!
+
+
+Circuit: * buf_oe* default: r14 = 10 kohm to +3v3_j5, fpga not driving adp_oe*.
+
+Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
+
+
+No. of Data Rows : 1
+v(buf_oe) = 3.299967e+00
+Note: Simulation executed from .control section 
