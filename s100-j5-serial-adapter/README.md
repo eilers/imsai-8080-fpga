@@ -15,6 +15,7 @@ Files in this folder:
 | [test-plan.md](test-plan.md) | test plan for simulation and hardware, requirements for the hex loader |
 | `s100-j5-serial-adapter.kicad_pro/.kicad_sch/.kicad_pcb` | KiCad 10 project (schematic, board 90 x 60 mm), generated with scripts in `tools/` (section 6) |
 | `output/` | ERC/DRC reports, netlist, bill of materials (CSV), Gerber and drill data (without ZIP) |
+| [sim/](sim/) | board-level simulation of this adapter, including DNP versus fitted population |
 
 Marking in the text: **checked** = evidenced on the repository or with `kicad-cli` 10.0.9/`pcbnew` on this VM. **estimate** = calculated. **unverified** = from memory or not checkable (the source for checking is named).
 
@@ -219,6 +220,7 @@ The schematic is authoritative from now on; the designators in `bom-candidates.m
 
 - **ERC** (`kicad-cli sch erc --severity-all`, KiCad 10.0.9 on this VM, 21.12.2026): 0 errors, 5 warnings. Three warnings `lib_symbol_mismatch` on the LED symbols `D2` to `D4`, plus `lib_symbol_issues` and `footprint_link_issues` on `J4`, because this KiCad installation no longer carries the symbol `DE9_Receptacle_MountingHoles` and the footprint `DSUB-9_Female_Horizontal_...` under those names. The embedded geometry of schematic and board is unchanged. Deliberately switched off are `four_way_junction`, `simulation_model_issue`, and `footprint_filter`.
 - **DRC** (`kicad-cli pcb drc --all-track-errors --severity-all --schematic-parity`): 0 errors, 73 warnings, all `lib_footprint_mismatch` or `lib_footprint_issues` against the libraries installed here. 0 unconnected pads, 0 discrepancies between schematic and board. The earlier run with 0 warnings arose with the library state of that time.
+- **Schematic versus PCB flags** (`python3 tools/compare_sch_pcb.py`, 22.12.2026): 88 references, 0 mismatches of value, footprint, DNP, exclude-from-BOM, exclude-from-position-file, or pad net. Mounting holes `H1` to `H4` and test pads `TP1` to `TP7` stay in the bill of materials and are excluded from the position file, matching the PCB and the KiCad library footprints. `R42` is fitted on both sides, as required by the DB9 host path.
 - **Board:** 557 track segments (0.25 mm signal, 0.4 mm supply), 58 signal vias plus 103 ground vias (0.8/0.4 mm), 88 parts, ground planes on both layers with stitching vias on a 5 mm grid; copper areas on `0V` form one continuous net on both layers (script checked, DRC reports no isolated islands).
 - **Autorouter:** the routing comes from Freerouting 2.6.0, total length **2009 mm** (measured with `pcbnew`; many detours), 58 signal vias. It is **electrically (DRC) in order, but not optimised by hand**. For UART at most 115200 baud and I2C 100 kHz this is no problem; terminations/impedance are not designed.
 - Manufacturing data (Gerber, drill data) lie in `output/gerber/`. **Checked against the published PCBWay manufacturing limits** (page "capabilities", result and measured values in [datasheet-verification.md](datasheet-verification.md), section 7): no violation; notes: solder-mask expansion 0 (PCBWay names opening >= 2 mil), pin-hole reserve 0.015 mm, 8 references only on the fab layer. **Not uploaded to PCBWay**; the Gerber files were not viewed in a Gerber viewer.
@@ -232,6 +234,10 @@ The schematic is authoritative from now on; the designators in `bom-candidates.m
    Further open points with check steps: [datasheet-verification.md](datasheet-verification.md), section 8 (module pinout, LED type, rail with the client card switched off, I2C clock).
 5. **SIO-2/8251 behaviour** (section 5): the manual is in the repository. Hardware behaviour of the personality has not been tested.
 6. 74LVC245A: **checked** in TI datasheet SCAS218Y: Ioff current at most 1 uA at 25 degrees, 10 uA up to 85 degrees, and 20 uA up to 125 degrees (5.5 V on input or output, VCC = 0 V), input voltage 0 to 5.5 V in operation (6.5 V absolute), VCC 1.65 to 3.6 V, input high from 2 V at 3.3 V supply. The statements in 3.2 on Ioff and 5 V tolerance are therefore now **evidenced** (only for SN74LVC245A from TI; other manufacturers not checked).
+
+### 6.6 Board simulation
+
+`bash sim/run_adapter_sim.sh` on 22.12.2026 passed the schematic/PCB compare, the logic checks of the fitted and DNP population, and the ngspice direct-current decks. Results: [sim/results.md](sim/results.md). This run does not replace the hardware tests in [test-plan.md](test-plan.md).
 
 ## 7. Open questions to the owner (only real decisions)
 

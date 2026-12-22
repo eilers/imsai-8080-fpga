@@ -334,12 +334,13 @@ for i, (ref, net) in enumerate(tps):
     x = G * (8 + 4 * (i % 4))
     y = G * (140 + 8 * (i // 4))
     S.place('Connector:TestPoint', ref, 'TP ' + net, TP_FP, x, y, rot=0, fields=cand(ref, 'Test pad / hook'),
-            ref_at=(x + 1.5, y + 1.0), val_at=(x + 1.5, y + 3.0), hide_val=True)
+            ref_at=(x + 1.5, y + 1.0), val_at=(x + 1.5, y + 3.0), hide_val=True, in_pos_files=False)
     S.connect(ref, 1, net)
 for i in range(4):
     x = G * (8 + 8 * i)
     S.place('Mechanical:MountingHole', 'H%d' % (i + 1), 'M3', 'MountingHole:MountingHole_3.2mm_M3', x, G * 164,
-            fields=cand('H%d' % (i + 1), 'M3 screw / spacer'), ref_at=(x - 2, G * 164 - 5.5), val_at=(x - 2, G * 164 + 5.5))
+            fields=cand('H%d' % (i + 1), 'M3 screw / spacer'), ref_at=(x - 2, G * 164 - 5.5), val_at=(x - 2, G * 164 + 5.5),
+            in_pos_files=False)
 
 text = S.render()
 
