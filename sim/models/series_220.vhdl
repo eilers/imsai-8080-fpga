@@ -5,9 +5,12 @@
 -- side stays released. Two strong drivers resolve to 'X', including when
 -- both sides drive the same level. The J5 nets use j5_logic, whose
 -- resolution returns 'X' for two strong drivers, so a same-level fight
--- changes the net and wakes this model. The delay breaks the combinational
--- loop of the two inout ports. The resistor does not short the two nets
--- into one VHDL signal.
+-- changes the net and wakes this model.
+--
+-- During a fight the model keeps driving a '0' or '1'. It does not release
+-- both outputs to resample, and it does not drive 'X'. A release is visible
+-- because j5_logic returns from 'X' to the level this model is still driving.
+-- The delay breaks the combinational loop of the two inout ports.
 --
 -- Abbreviations: J5 = client expansion header.
 -------------------------------------------------------------------------------
@@ -23,25 +26,39 @@ entity series_220 is
 end entity series_220;
 
 architecture sim of series_220 is
-  -- What this model itself drives on each side. A resolved value that only
-  -- matches this drive is not an external driver. Without that distinction
-  -- the delayed copy latches the last level after the external driver releases.
   signal a_out : j5_logic := 'Z';
   signal b_out : j5_logic := 'Z';
 
-  function strong(v : std_logic) return boolean is
+  function strong(v : j5_logic) return boolean is
   begin
-    return v = '0' or v = '1' or v = 'X';
+    return v = '0' or v = '1';
   end function;
 
-  function external(resolved, mine : j5_logic) return boolean is
+  function driven_by_other(resolved, mine : j5_logic) return boolean is
   begin
-    if mine = 'Z' then
-      return strong(resolved) or resolved = 'H' or resolved = 'L';
+    if mine = 'Z' or mine = 'X' then
+      -- A drive of 'X' hides the other drivers. This model does not drive 'X'.
+      return resolved = '0' or resolved = '1' or resolved = 'X'
+          or resolved = 'H' or resolved = 'L';
     end if;
-    -- j5_logic resolves two strong drivers to 'X', including a same-level
-    -- fight. A mismatch with this model's own drive is an external driver.
-    return resolved = 'X' or (strong(resolved) and resolved /= mine);
+    -- Same-level or opposite second driver resolves to 'X'.
+    return resolved = 'X';
+  end function;
+
+  function level_of(resolved, mine, held : j5_logic) return j5_logic is
+  begin
+    if resolved = '0' or resolved = '1' then
+      if mine = 'Z' or resolved /= mine then
+        return resolved;
+      end if;
+    end if;
+    if held = '0' or held = '1' then
+      return held;
+    end if;
+    if mine = '0' or mine = '1' then
+      return mine;
+    end if;
+    return 'Z';
   end function;
 begin
   a <= a_out;
@@ -49,79 +66,69 @@ begin
 
   process
     variable a_ext, b_ext : boolean;
-    variable a_seen, b_seen : j5_logic;
+    variable a_lvl, b_lvl : j5_logic := 'Z';
+    variable a_drv, b_drv : j5_logic;
   begin
     loop
-    wait on a, b, a_out, b_out;
-    if a = 'X' or b = 'X' or a_out = 'X' or b_out = 'X' then
-      -- This model's own 'X' hides a release. Drop the drive and resample
-      -- the external drivers before deciding again.
-      a_out <= 'Z';
-      b_out <= 'Z';
-      wait for 1 ps;
-      a_seen := a;
-      b_seen := b;
-      if strong(a_seen) and strong(b_seen) then
-        a_out <= transport 'X' after 1 ps;
-        b_out <= transport 'X' after 1 ps;
-      elsif strong(a_seen) then
-        b_out <= transport a_seen after 1 ps;
+      wait on a, b, a_out, b_out;
+
+      if a = '0' or a = '1' then
+        if a_out = 'Z' or a /= a_out then
+          a_lvl := a;
+        elsif a = a_out then
+          a_lvl := 'Z';
+        end if;
+      end if;
+      if b = '0' or b = '1' then
+        if b_out = 'Z' or b /= b_out then
+          b_lvl := b;
+        elsif b = b_out then
+          b_lvl := 'Z';
+        end if;
+      end if;
+
+      a_ext := driven_by_other(a, a_out);
+      b_ext := driven_by_other(b, b_out);
+      a_drv := level_of(a, a_out, a_lvl);
+      b_drv := level_of(b, b_out, b_lvl);
+
+      if a_ext and b_ext then
+        -- Keep a strong drive on the far side of each external driver.
+        -- Do not release, and do not drive 'X'.
+        if strong(b_drv) then
+          a_out <= transport b_drv after 1 ps;
+        end if;
+        if strong(a_drv) then
+          b_out <= transport a_drv after 1 ps;
+        end if;
+      elsif a_ext and not b_ext then
+        if strong(a_drv) then
+          b_out <= transport a_drv after 1 ps;
+        elsif a = 'H' or a = 'L' then
+          b_out <= transport a after 1 ps;
+        else
+          b_out <= transport 'Z' after 1 ps;
+        end if;
         a_out <= transport 'Z' after 1 ps;
-      elsif strong(b_seen) then
-        a_out <= transport b_seen after 1 ps;
+      elsif b_ext and not a_ext then
+        if strong(b_drv) then
+          a_out <= transport b_drv after 1 ps;
+        elsif b = 'H' or b = 'L' then
+          a_out <= transport b after 1 ps;
+        else
+          a_out <= transport 'Z' after 1 ps;
+        end if;
         b_out <= transport 'Z' after 1 ps;
-      elsif a_seen = 'H' or a_seen = 'L' then
-        b_out <= transport a_seen after 1 ps;
+      elsif a = 'H' or a = 'L' then
+        b_out <= transport a after 1 ps;
         a_out <= transport 'Z' after 1 ps;
-      elsif b_seen = 'H' or b_seen = 'L' then
-        a_out <= transport b_seen after 1 ps;
+      elsif b = 'H' or b = 'L' then
+        a_out <= transport b after 1 ps;
         b_out <= transport 'Z' after 1 ps;
       else
         a_out <= transport 'Z' after 1 ps;
         b_out <= transport 'Z' after 1 ps;
       end if;
-      wait for 2 ps;
-      -- A release during the fight may not change the resolved 'X'.
-      -- Resample until only one external driver remains.
-      while a_out = 'X' or b_out = 'X' loop
-        wait for 1 ns;
-        a_out <= 'Z';
-        b_out <= 'Z';
-        wait for 1 ps;
-        if strong(a) and strong(b) then
-          a_out <= 'X';
-          b_out <= 'X';
-        else
-          exit;
-        end if;
-      end loop;
-      -- The poll left both outputs released. Forward the remaining driver.
-    end if;
-    if a_out /= 'X' and b_out /= 'X' then
-    a_ext := external(a, a_out);
-    b_ext := external(b, b_out);
-    if a_ext and not b_ext then
-      b_out <= transport a after 1 ps;
-      a_out <= transport 'Z' after 1 ps;
-    elsif b_ext and not a_ext then
-      a_out <= transport b after 1 ps;
-      b_out <= transport 'Z' after 1 ps;
-    elsif a_ext and b_ext then
-      a_out <= transport 'X' after 1 ps;
-      b_out <= transport 'X' after 1 ps;
-    elsif a = 'H' or a = 'L' then
-      -- No strong driver. A pull-up or pull-down on one side still reaches
-      -- the other side through the resistor.
-      b_out <= transport a after 1 ps;
-      a_out <= transport 'Z' after 1 ps;
-    elsif b = 'H' or b = 'L' then
-      a_out <= transport b after 1 ps;
-      b_out <= transport 'Z' after 1 ps;
-    else
-      a_out <= transport 'Z' after 1 ps;
-      b_out <= transport 'Z' after 1 ps;
-    end if;
-    end if;
     end loop;
   end process;
 end architecture sim;

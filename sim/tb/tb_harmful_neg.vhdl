@@ -7,6 +7,9 @@
 --   ADDR_SAME testbench drives address while the master drives the same level
 --   JP1_CPA   master JP1 closed while the CP-A also drives MWRT
 --   CTL_SAME  testbench drives pSYNC while the master drives it
+--   J5_SAME   two testbench drivers put the same level on J5 EXP12
+--
+-- Abbreviations: J5 = client expansion header.
 -------------------------------------------------------------------------------
 library ieee;
 use ieee.std_logic_1164.all;
@@ -44,6 +47,7 @@ architecture sim of tb_harmful_neg is
   signal slave_di : std_logic_vector(7 downto 0) := (others => 'Z');
   signal tb_a  : std_logic_vector(15 downto 0) := (others => 'Z');
   signal tb_psync : std_logic := 'Z';
+  signal tb_j5_a, tb_j5_b : work.j5_pkg.j5_logic := 'Z';
   signal done : boolean := false;
 begin
   clk <= not clk after 5 ns when not done else '0';
@@ -151,6 +155,9 @@ begin
   di_bus <= slave_di;
   a(15 downto 0) <= tb_a;
   psync <= tb_psync;
+  -- Two drivers on one J5 net. j5_logic resolves a same-level fight to 'X'.
+  exp(12) <= tb_j5_a;
+  exp(12) <= tb_j5_b;
 
   own_mon : process (all)
     variable both : push_drv_t;
@@ -186,6 +193,9 @@ begin
     if both.mwrt = 'X' then
       assert false report "NEG: second strong driver on MWRT" severity error;
     end if;
+    if exp(12) = 'X' then
+      assert false report "NEG: second strong driver on J5 EXP12" severity error;
+    end if;
   end process;
 
   stim : process
@@ -207,6 +217,10 @@ begin
       tb_psync <= to_x01(psync);
     elsif FAULT = "JP1_CPA" then
       null; -- JP1 is closed from time 0; CP-A always drives MWRT
+    elsif FAULT = "J5_SAME" then
+      -- Both drivers put '1' on the connector net. std_logic would stay '1'.
+      tb_j5_a <= '1';
+      tb_j5_b <= '1';
     else
       assert false report "unknown FAULT" severity failure;
     end if;
