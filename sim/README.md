@@ -96,12 +96,13 @@ client `F_D` receive/transmit exclusion.
 disconnected, translators held off only by the pull-ups. Master PHI and CLOCK
 must stay low, and address, data, strobes and J5 must stay undriven.
 
-`tb_harmful_neg.vhdl` is a negative test. `DI_SAME`, `ADDR_SAME`, `CTL_SAME`
+`tb_harmful_neg.vhdl` is a negative test. EXP means an expansion-header pin.
+`DI_SAME`, `ADDR_SAME`, `CTL_SAME`
 and `JP1_CPA` must each stop with `NEG: second strong driver`. `J5_SAME`,
 `J5_FPGA_SAME`, and `J5_FPGA_PORT_SAME` must stop with
 `NEG: second strong driver on J5 EXP12`. `J5_FPGA_CONN` must stop with
-`NEG: FPGA versus connector fight on J5 EXP0`. EXP is an expansion-header pin.
-A clean pass of those runs fails `run_cosim.sh`.
+`NEG: FPGA versus connector fight on J5 EXP0`. A clean pass of those runs
+fails `run_cosim.sh`.
 
 `tb_safety_neg.vhdl` forces one illegal board condition per run.
 `OC_MASTER` and `OC_CLIENT` drive an open-collector FPGA pin to `1`.
