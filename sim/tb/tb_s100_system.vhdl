@@ -2272,7 +2272,8 @@ begin
     check(client_off(c_bus_drv), "S8: client drove the bus during RESET* while HOLD* was granted");
     check(master_holds_bus(m_bus_drv),
           "S8: master released an address bit, a status line, pSYNC, pSTVAL*, pDBIN, pWR*, or a state line during RESET* while HOLD* was granted");
-    check(to_x01(adsb_n) /= '0' and to_x01(cdsb_n) /= '0',
+    check(to_x01(adsb_n) /= '0' and to_x01(sdsb_n) /= '0' and to_x01(dodsb_n) /= '0'
+          and to_x01(cdsb_n) /= '0',
           "S8: client pulled a disable line during RESET* while HOLD* was granted");
     tb_reset_pull <= '0';
     wait until cosim_rsp.reset = '0' for 20 us;

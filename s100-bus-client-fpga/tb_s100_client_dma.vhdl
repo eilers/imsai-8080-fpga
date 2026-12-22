@@ -40,6 +40,8 @@
 --     there the read request follows slave_ok like in personality_ram4a4
 --   * slave_ok is never '1' while the card drives or takes over the bus
 --   * the gap in which pSYNC floats during the take over is measured
+--   * while ADSB*, SDSB* and CDSB* are high, the master keeps driving every
+--     status line and pWR*. Watching only the shared enable is not enough.
 -------------------------------------------------------------------------------
 library ieee;
 use ieee.std_logic_1164.all;
@@ -153,6 +155,9 @@ architecture sim of tb_s100_client_dma is
   signal m_ctl     : std_logic_vector(2 downto 0) := "001";
   signal m_do      : std_logic_vector(7 downto 0) := (others => '0');
   signal m_bus_oe_n, m_do_oe_n : std_logic := '1';
+  signal m_as_drv  : std_logic_vector(19 downto 0);
+  signal m_ctl_drv : std_logic_vector(2 downto 0);
+  signal m_keep_on : std_logic := '0';
   signal hold_d, adsb_d, sdsb_d, cdsb_d, dodsb_d : std_logic := '1';
   signal m_cycles  : natural := 0;
   signal mask_hold : boolean := false;   -- the master ignores HOLD*
@@ -295,15 +300,38 @@ begin
 
   u_m_as : entity work.tb_tri_buf
     generic map (W => 20, T_PD => 0 ns, T_EN => 16 ns, T_DIS => 40 ns)
-    port map (d => m_as, oe_n => m_bus_oe_n, q => b_as);
+    port map (d => m_as, oe_n => m_bus_oe_n, q => b_as, drv => m_as_drv);
   u_m_ctl : entity work.tb_tri_buf
     generic map (W => 3, T_PD => 0 ns, T_EN => 16 ns, T_DIS => 40 ns)
-    port map (d => m_ctl, oe_n => m_bus_oe_n, q => b_ctl);
+    port map (d => m_ctl, oe_n => m_bus_oe_n, q => b_ctl, drv => m_ctl_drv);
   u_m_do : entity work.tb_tri_buf
     generic map (W => 8, T_PD => 0 ns, T_EN => 16 ns, T_DIS => 40 ns)
     port map (d => m_do, oe_n => m_do_oe_n, q => b_do);
 
   b_phlda <= transport m_phlda_r after 16 ns;
+
+  -- While no disable line has fallen, the master must keep driving every
+  -- status line this bench models (sOUT, sINP, sMEMR, sWO*) and pWR*.
+  -- The translator enable delay is 16 ns. A check of m_bus_oe_n alone
+  -- would pass if one of those lines was released. The delayed '1' waits
+  -- for that enable. The immediate '0' stops the check as soon as a
+  -- disable line falls, before the 40 ns disable delay.
+  m_keep_on <= '1' after 17 ns
+                 when (adsb_d = '1' and sdsb_d = '1' and cdsb_d = '1')
+                 else '0';
+
+  master_keep : process (m_keep_on, m_as_drv, m_ctl_drv)
+  begin
+    if m_keep_on = '1' then
+      assert m_as_drv(16) = '1' and m_as_drv(17) = '1'
+         and m_as_drv(18) = '1' and m_as_drv(19) = '1'
+        report "master released a status line while the shared enable was supposed to stay on"
+        severity failure;
+      assert m_ctl_drv(0) = '1'
+        report "master released pWR* while the shared enable was supposed to stay on"
+        severity failure;
+    end if;
+  end process;
 
   master : process
     type mst_t is (M_IDLE, M_T1, M_T2, M_T3, M_HOLD);
@@ -638,12 +666,26 @@ begin
       assert m_bus_oe_n = '0'
         report "master released the shared enable at pHLDA, before a disable line fell"
         severity failure;
+      assert m_as_drv(16) = '1' and m_as_drv(17) = '1'
+         and m_as_drv(18) = '1' and m_as_drv(19) = '1'
+        report "master released a status line at pHLDA, before a disable line fell"
+        severity failure;
+      assert m_ctl_drv(0) = '1'
+        report "master released pWR* at pHLDA, before a disable line fell"
+        severity failure;
       if p_ctl_tx_oe_n /= '0' then
         wait until p_ctl_tx_oe_n = '0' for 2 us;
       end if;
       assert p_ctl_tx_oe_n = '0' report "pSYNC never driven after pHLDA" severity failure;
       assert m_bus_oe_n = '0'
         report "master released the shared enable before the client drove the control lines"
+        severity failure;
+      assert m_as_drv(16) = '1' and m_as_drv(17) = '1'
+         and m_as_drv(18) = '1' and m_as_drv(19) = '1'
+        report "master released a status line before the client drove the control lines"
+        severity failure;
+      assert m_ctl_drv(0) = '1'
+        report "master released pWR* before the client drove the control lines"
         severity failure;
       t_ctl := now;
       if b_cdsb_n /= '0' then
@@ -757,6 +799,10 @@ begin
       assert p_dsb_n = '1' and p_cdsb_n = '1'
         report "a disable line stayed asserted after reset" severity failure;
       assert m_bus_oe_n = '0' report "master did not drive the bus again after reset" severity failure;
+      assert m_as_drv(16) = '1' and m_as_drv(17) = '1'
+         and m_as_drv(18) = '1' and m_as_drv(19) = '1'
+        report "master did not drive every status line again after reset" severity failure;
+      assert m_ctl_drv(0) = '1' report "master did not drive pWR* again after reset" severity failure;
       assert p_dma_tx_oe_n = '1' and p_ctl_tx_oe_n = '1' and p_do_tx_oe_n = '1'
         report "client still drove the bus after reset" severity failure;
     end procedure;
