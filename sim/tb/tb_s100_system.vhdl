@@ -345,6 +345,12 @@ architecture sim of tb_s100_system is
     return false;
   end function;
 
+  -- The master still drives the address bus, pSYNC, and pDBIN.
+  function master_holds_bus(d : push_drv_t) return boolean is
+  begin
+    return any_drv(d.a) and d.psync = '1' and d.pdbin = '1';
+  end function;
+
   function client_off(d : push_drv_t) return boolean is
   begin
     return not any_drv(d.a) and not any_drv(d.do_bus) and not any_drv(d.di_bus)
@@ -883,8 +889,8 @@ begin
         report "client drove the bus during a HOLD* it did not request"
         severity error;
       if to_x01(adsb_n) /= '0' and to_x01(sdsb_n) /= '0' and to_x01(cdsb_n) /= '0' then
-        assert any_drv(m_bus_drv.a) or m_bus_drv.psync = '1' or m_bus_drv.pdbin = '1'
-          report "master stopped driving while pHLDA was high and no disable line had fallen"
+        assert master_holds_bus(m_bus_drv)
+          report "master released address, pSYNC, or pDBIN while pHLDA was high and no disable line had fallen"
           severity error;
       end if;
     end if;
@@ -2224,14 +2230,16 @@ begin
     bench_hold_grant <= true;
     wait for 1 us;
     check(client_off(c_bus_drv), "S8: client drove the bus for a HOLD* it did not request");
-    check(any_drv(m_bus_drv.a) or m_bus_drv.psync = '1' or m_bus_drv.pdbin = '1',
-          "S8: master stopped driving during a HOLD* the client did not request");
+    check(master_holds_bus(m_bus_drv),
+          "S8: master released address, pSYNC, or pDBIN during a HOLD* the client did not request");
     check(to_x01(adsb_n) /= '0' and to_x01(sdsb_n) /= '0' and to_x01(dodsb_n) /= '0'
           and to_x01(cdsb_n) /= '0',
           "S8: client pulled a disable line for a HOLD* it did not request");
     tb_reset_pull <= '1';
     wait for 500 ns;
     check(client_off(c_bus_drv), "S8: client drove the bus during RESET* while HOLD* was granted");
+    check(master_holds_bus(m_bus_drv),
+          "S8: master released address, pSYNC, or pDBIN during RESET* while HOLD* was granted");
     check(to_x01(adsb_n) /= '0' and to_x01(cdsb_n) /= '0',
           "S8: client pulled a disable line during RESET* while HOLD* was granted");
     tb_reset_pull <= '0';
@@ -2283,8 +2291,8 @@ begin
     bench_hold_grant <= true;
     wait for 500 ns;
     check(client_off(c_bus_drv), "S9: client drove the bus for a HOLD* it did not request");
-    check(any_drv(m_bus_drv.a) or m_bus_drv.psync = '1' or m_bus_drv.pdbin = '1',
-          "S9: master stopped driving during a HOLD* the client did not request");
+    check(master_holds_bus(m_bus_drv),
+          "S9: master released address, pSYNC, or pDBIN during a HOLD* the client did not request");
     check(to_x01(adsb_n) /= '0' and to_x01(sdsb_n) /= '0' and to_x01(dodsb_n) /= '0'
           and to_x01(cdsb_n) /= '0',
           "S9: client pulled a disable line for a HOLD* it did not request");

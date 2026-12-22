@@ -8,8 +8,9 @@
 -- is still a fight. The benches also require that a client take-over or
 -- give-back overlap lasts at least 200 ns.
 --
--- Hand-over (XS I): while pHLDA is high and CDSB* has not fallen, and for
--- 80 ns after CDSB* falls so the master disable delay is inside the window.
+-- Hand-over (XS I): while pHLDA is high, CDSB* has not fallen, and the
+-- client is driving. The 80 ns tail after CDSB* falls opens only while the
+-- client is still driving, so the master disable delay stays inside the window.
 -- Give-back (XS II): while the client still drives the control lines after
 -- pHLDA falls, and only when the client drove them. tOV is a minimum, so
 -- the window stays open until the client releases, at most 340 ns.
@@ -41,13 +42,25 @@ begin
   -- A bench HOLD that the client did not request leaves the client off the
   -- control lines. That grant is not a legal overlap.
   xs1_ok <= to_x01(phlda) = '1' and to_x01(cdsb_n) /= '0' and to_x01(client_ctl) = '1';
-  overlap_ok <= xs1_ok or xs1_tail or xs2_ok;
+  -- The tail is a permission only while the client is still driving.
+  overlap_ok <= xs1_ok or (xs1_tail and to_x01(client_ctl) = '1') or xs2_ok;
 
   xs1_release : process
+    variable t0 : time := 0 ns;
   begin
     wait until to_x01(cdsb_n) = '0' and to_x01(phlda) = '1';
-    xs1_tail <= true;
-    wait for T_DIS_TAIL;
+    t0 := now;
+    loop
+      -- Open only while the client is driving, and only inside the 80 ns tail.
+      if to_x01(client_ctl) = '1' and (now - t0) < T_DIS_TAIL then
+        xs1_tail <= true;
+      else
+        xs1_tail <= false;
+      end if;
+      exit when to_x01(cdsb_n) /= '0' or to_x01(phlda) /= '1'
+             or (now - t0) >= T_DIS_TAIL;
+      wait on cdsb_n, phlda, client_ctl for T_DIS_TAIL - (now - t0);
+    end loop;
     xs1_tail <= false;
     wait until to_x01(cdsb_n) /= '0' or to_x01(phlda) /= '1';
   end process;
