@@ -345,10 +345,21 @@ architecture sim of tb_s100_system is
     return false;
   end function;
 
-  -- The master still drives the address bus, pSYNC, and pDBIN.
+  function all_drv(v : std_logic_vector) return boolean is
+  begin
+    for i in v'range loop
+      if v(i) /= '1' then
+        return false;
+      end if;
+    end loop;
+    return true;
+  end function;
+
+  -- The master still drives every address bit, including A[23:16], plus
+  -- pSYNC and pDBIN. One driven address bit is not enough.
   function master_holds_bus(d : push_drv_t) return boolean is
   begin
-    return any_drv(d.a) and d.psync = '1' and d.pdbin = '1';
+    return all_drv(d.a) and d.psync = '1' and d.pdbin = '1';
   end function;
 
   function client_off(d : push_drv_t) return boolean is
@@ -890,7 +901,7 @@ begin
         severity error;
       if to_x01(adsb_n) /= '0' and to_x01(sdsb_n) /= '0' and to_x01(cdsb_n) /= '0' then
         assert master_holds_bus(m_bus_drv)
-          report "master released address, pSYNC, or pDBIN while pHLDA was high and no disable line had fallen"
+          report "master released an address bit, pSYNC, or pDBIN while pHLDA was high and no disable line had fallen"
           severity error;
       end if;
     end if;
@@ -2231,7 +2242,7 @@ begin
     wait for 1 us;
     check(client_off(c_bus_drv), "S8: client drove the bus for a HOLD* it did not request");
     check(master_holds_bus(m_bus_drv),
-          "S8: master released address, pSYNC, or pDBIN during a HOLD* the client did not request");
+          "S8: master released an address bit, pSYNC, or pDBIN during a HOLD* the client did not request");
     check(to_x01(adsb_n) /= '0' and to_x01(sdsb_n) /= '0' and to_x01(dodsb_n) /= '0'
           and to_x01(cdsb_n) /= '0',
           "S8: client pulled a disable line for a HOLD* it did not request");
@@ -2239,7 +2250,7 @@ begin
     wait for 500 ns;
     check(client_off(c_bus_drv), "S8: client drove the bus during RESET* while HOLD* was granted");
     check(master_holds_bus(m_bus_drv),
-          "S8: master released address, pSYNC, or pDBIN during RESET* while HOLD* was granted");
+          "S8: master released an address bit, pSYNC, or pDBIN during RESET* while HOLD* was granted");
     check(to_x01(adsb_n) /= '0' and to_x01(cdsb_n) /= '0',
           "S8: client pulled a disable line during RESET* while HOLD* was granted");
     tb_reset_pull <= '0';
@@ -2292,7 +2303,7 @@ begin
     wait for 500 ns;
     check(client_off(c_bus_drv), "S9: client drove the bus for a HOLD* it did not request");
     check(master_holds_bus(m_bus_drv),
-          "S9: master released address, pSYNC, or pDBIN during a HOLD* the client did not request");
+          "S9: master released an address bit, pSYNC, or pDBIN during a HOLD* the client did not request");
     check(to_x01(adsb_n) /= '0' and to_x01(sdsb_n) /= '0' and to_x01(dodsb_n) /= '0'
           and to_x01(cdsb_n) /= '0',
           "S9: client pulled a disable line for a HOLD* it did not request");
