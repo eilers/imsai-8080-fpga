@@ -263,6 +263,7 @@ architecture sim of tb_s100_system is
   signal min_pwr_width_ns   : time := 9999 ns;  -- pWR* low width, master writes (tWR)
   signal min_pwr_width_dma_ns : time := 9999 ns;
   signal wrsetup_err_cnt    : natural := 0;
+  signal dma_keep_err_cnt   : natural := 0;
   signal min_dwr_ns         : time := 9999 ns;  -- DO stable before pWR* falling, master writes (tDWR)
   signal min_dwr_dma_ns     : time := 9999 ns;
   signal min_stwr_ns        : time := 9999 ns;  -- pSTVAL* low before pWR* low, master writes (tSTWR)
@@ -664,6 +665,33 @@ begin
   u_tov : entity work.s100_tov_window
     port map (phlda => phlda, cdsb_n => cdsb_n, client_ctl => c_bus_drv.psync,
               overlap_ok => ctl_overlap_ok);
+
+  -- Watch from the pHLDA rise. The test runner can still be finishing the
+  -- cycle that requested DMA, so a check that starts only after that cycle
+  -- misses a short release. DO releases on pHLDA and is not in this set.
+  dma_keep_mon : process
+  begin
+    wait until to_x01(poc_n) = '1';
+    loop
+      wait until to_x01(phlda) = '1';
+      while to_x01(phlda) = '1' loop
+        if to_x01(adsb_n) /= '0' and to_x01(sdsb_n) /= '0' and to_x01(cdsb_n) /= '0' then
+          if not master_holds_bus(m_bus_drv) then
+            dma_keep_err_cnt <= dma_keep_err_cnt + 1;
+            assert false
+              report "DMA: master released an address bit, a status line, pSYNC, pSTVAL*, pDBIN, pWR*, or a state line after pHLDA and before a disable line fell"
+              severity error;
+          end if;
+        end if;
+        exit when to_x01(phlda) /= '1'
+               or to_x01(adsb_n) = '0' or to_x01(sdsb_n) = '0' or to_x01(cdsb_n) = '0';
+        wait on phlda, adsb_n, sdsb_n, cdsb_n, m_bus_drv;
+      end loop;
+      if to_x01(phlda) = '1' then
+        wait until to_x01(phlda) /= '1';
+      end if;
+    end loop;
+  end process;
 
   -- Float time of pSYNC, pDBIN and pWR* while the bus changes master.
   -- Take-over starts when the client drives the line while the master still
@@ -1764,11 +1792,10 @@ begin
       end if;
       check(to_x01(phlda) = '1', "DMA: pHLDA not granted by master");
 
-      -- Drive flags settle after the translator enable. Keep checking while
-      -- no disable line has fallen. A later level check is not enough:
+      -- Watch from the pHLDA rise. A later sample misses a release that
+      -- ends in the first 30 ns. A later level check is not enough:
       -- the client pulls sM1, sHLTA, sINTA, and sSTACK low after the
       -- disable lines fall, and the backplane pulls a released line high.
-      wait for 30 ns;
       t_keep_end := now + 5 us;
       while to_x01(phlda) = '1' and to_x01(adsb_n) /= '0'
             and to_x01(sdsb_n) /= '0' and to_x01(cdsb_n) /= '0'
@@ -2424,7 +2451,7 @@ begin
     -- Final Summary Report
     ---------------------------------------------------------------------------
     mon_total := cont_err_cnt + t1_err_cnt + di_err_cnt + mwrt_err_cnt + turn_err_cnt + status_err_cnt + stval_err_cnt +
-                 aphi_err_cnt + wrhold_err_cnt + dbas_err_cnt + twr_err_cnt + wrsetup_err_cnt;
+                 aphi_err_cnt + wrhold_err_cnt + dbas_err_cnt + twr_err_cnt + wrsetup_err_cnt + dma_keep_err_cnt;
     cov_check("contention (sampled cycles x 100 / elapsed cycles)",
               cov_cont_cycles * 100, COV_MIN_CONT_PERCENT * (now / CLK_PERIOD));
     cov_check("t1 (pSYNC fall)",         cov_t1_fall,     COV_MIN_T1_FALL);

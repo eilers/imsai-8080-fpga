@@ -167,6 +167,7 @@ architecture sim of tb_s100_sio2 is
   signal cont_err_cnt    : natural := 0;
   signal di_err_cnt      : natural := 0;
   signal exp_err_cnt     : natural := 0;
+  signal dma_keep_err_cnt : natural := 0;
 
   signal cov_cont_cycles : natural := 0;
   signal cov_di_valid    : natural := 0;
@@ -267,6 +268,29 @@ architecture sim of tb_s100_sio2 is
   function ch_to_slv(c : character) return std_logic_vector is
   begin
     return std_logic_vector(to_unsigned(character'pos(c), 8));
+  end function;
+
+  function all_drv(v : std_logic_vector) return boolean is
+  begin
+    for i in v'range loop
+      if v(i) /= '1' then
+        return false;
+      end if;
+    end loop;
+    return true;
+  end function;
+
+  -- Lines the shared master enable drives, plus the always-enabled state
+  -- lines. DO is not in this set: it releases on pHLDA. DI is not driven
+  -- by the master. MWRT is driven only when JP1 is closed.
+  function master_holds_bus(d : push_drv_t) return boolean is
+  begin
+    return all_drv(d.a)
+      and d.psync = '1' and d.pstval_n = '1' and d.pdbin = '1' and d.pwr_n = '1'
+      and d.sm1 = '1' and d.sout = '1' and d.sinp = '1' and d.smemr = '1'
+      and d.shlta = '1' and d.sinta = '1' and d.swo_n = '1' and d.sstack = '1'
+      and d.phi = '1' and d.phlda = '1' and d.pwait = '1'
+      and d.clock = '1' and d.pinte = '1';
   end function;
 
 begin
@@ -536,6 +560,33 @@ begin
   u_tov : entity work.s100_tov_window
     port map (phlda => phlda, cdsb_n => cdsb_n, client_ctl => c_bus_drv.psync,
               overlap_ok => ctl_overlap_ok);
+
+  -- Watch from the pHLDA rise. The test runner can still be finishing the
+  -- OUT cycle that requested DMA, so a check that starts only after that
+  -- cycle misses a short release. DO releases on pHLDA and is not in this set.
+  dma_keep_mon : process
+  begin
+    wait until to_x01(poc_n) = '1';
+    loop
+      wait until to_x01(phlda) = '1';
+      while to_x01(phlda) = '1' loop
+        if to_x01(adsb_n) /= '0' and to_x01(sdsb_n) /= '0' and to_x01(cdsb_n) /= '0' then
+          if not master_holds_bus(m_bus_drv) then
+            dma_keep_err_cnt <= dma_keep_err_cnt + 1;
+            assert false
+              report "DMA: master released an address bit, a status line, pSYNC, pSTVAL*, pDBIN, pWR*, or a state line after pHLDA and before a disable line fell"
+              severity error;
+          end if;
+        end if;
+        exit when to_x01(phlda) /= '1'
+               or to_x01(adsb_n) = '0' or to_x01(sdsb_n) = '0' or to_x01(cdsb_n) = '0';
+        wait on phlda, adsb_n, sdsb_n, cdsb_n, m_bus_drv;
+      end loop;
+      if to_x01(phlda) = '1' then
+        wait until to_x01(phlda) /= '1';
+      end if;
+    end loop;
+  end process;
 
   -- tOV is a minimum overlap. A client take-over or give-back shorter than
   -- 200 ns fails. tOV = IEEE 696 Table 9 overlap time.
@@ -2303,18 +2354,16 @@ begin
         wait until to_x01(phlda) = '1' for 10 us;
       end if;
       check(to_x01(phlda) = '1', "DMA: master did not grant the bus");
-      -- Sample master drive flags before a disable line falls. A later
-      -- pulled-low level on sM1, sHLTA, sINTA, or sSTACK does not prove
-      -- the master kept driving those lines, or pSTVAL*.
-      wait for 30 ns;
+      -- Watch from the pHLDA rise. A later sample misses a release that
+      -- ends in the first 30 ns. A later pulled-low level does not prove
+      -- the master kept driving. DO releases on pHLDA, so this check does
+      -- not require the master to keep driving DO.
       t0 := now + 5 us;
       while to_x01(phlda) = '1' and to_x01(adsb_n) /= '0'
             and to_x01(sdsb_n) /= '0' and to_x01(cdsb_n) /= '0'
             and now < t0 loop
-        check(m_bus_drv.sm1 = '1' and m_bus_drv.shlta = '1' and
-              m_bus_drv.sinta = '1' and m_bus_drv.sstack = '1' and
-              m_bus_drv.pstval_n = '1',
-              "DMA: master released sM1, sHLTA, sINTA, sSTACK, or pSTVAL* after pHLDA and before a disable line fell");
+        check(master_holds_bus(m_bus_drv),
+              "DMA: master released an address bit, a status line, pSYNC, pSTVAL*, pDBIN, pWR*, or a state line after pHLDA and before a disable line fell");
         wait on m_bus_drv, adsb_n, sdsb_n, cdsb_n, phlda for 2 us;
         exit when to_x01(adsb_n) = '0' or to_x01(sdsb_n) = '0'
                or to_x01(cdsb_n) = '0' or to_x01(phlda) = '0';
@@ -2360,7 +2409,7 @@ begin
       report "PHANTOM* drive error: in-window low=" & integer'image(cov_ph_in_low) &
              ", out-of-window low=" & integer'image(cov_ph_out_low) severity error;
     end if;
-    mon_total := cont_err_cnt + di_err_cnt + exp_err_cnt + ph_err_cnt + di_x_err_cnt;
+    mon_total := cont_err_cnt + di_err_cnt + exp_err_cnt + ph_err_cnt + di_x_err_cnt + dma_keep_err_cnt;
     cov_check("contention (sampled cycles x 100 / elapsed cycles)", cov_cont_cycles * 100,
               75 * (now / CLK_PERIOD));
     if CFG = "FAST" then
