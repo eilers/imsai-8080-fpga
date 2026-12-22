@@ -541,8 +541,8 @@ and extracted characteristic values.
 
 ## 7. Note on the FPGA input buffer (`IBUF`)
 
-`MASTER_IBUF` and `CLIENT_IBUF` are set to the datasheet cell value
-`TIOPI` = **1.41 ns** (max). The value includes **no** routing (pad to the cell, not
-to the first flip-flop) and no clock tree. It must be confirmed by a Vivado report
-(`vivado/run_vivado.sh`, `vivado/README.md`) that Stefan will generate later
-on his computer; until then it does not count as evidence.
+`MASTER_IBUF` and `CLIENT_IBUF` are the data-pad minimum and maximum from the
+Vivado 2022.2 run on 22 December 2026. Master input buffer 0.231 ns to 1.508 ns.
+Client input buffer 0.224 ns to 1.519 ns. Typical is the arithmetic mean and was
+not measured. Clock-pin input-buffer delays are not included. The values include
+no routing after the buffer and no clock tree.

@@ -1,6 +1,6 @@
 # Checklist: first Vivado run of the client card (Rev. 2)
 
-**Status: NOT EXECUTED.** There is no Vivado on the development VM. Everything here follows the Vivado documentation from memory and the scripts in this folder. The scripts were checked only for syntax and argument handling (`tclsh` with placeholder commands, `bash -n`, a Vivado substitute command that only prints its arguments). The XDC changes (pull-ups on the `exp` pins) are **UNVERIFIED**.
+**Status: the SIO-2 runs in this checklist are not recorded as finished.** Vivado 2022.2 is installed on Stefan's Bazzite machine as the Flathub package `com.github.corna.Vivado`. The documented start is `flatpak run com.github.corna.Vivado`. The cloud machine used to write these files does not have Vivado. On 22 December 2026, Vivado 2022.2 ran the default master and client configuration for the pad-delay measurement, using the host launcher `/home/bazzite/.local/share/digital-ide/vivado-bin/vivado` through `VIVADO_CMD`, because sourcing `settings64.sh` on the host failed on `libtinfo.so.5`. That run did not use the SIO-2 generics in this checklist. `report_io`, DRC, and CDC results are not recorded here. The XDC changes (pull-ups on the `exp` pins) are **UNVERIFIED**.
 
 Abbreviations (explained at first mention): **XDC** = Xilinx Design Constraints (pin and timing constraints); **LOC** = pin assignment (`PACKAGE_PIN`); **IOSTANDARD** = electrical level standard of a pin; **LVCMOS33** = Low-Voltage CMOS at 3.3 V; **DRC** = Design Rule Check (design-rule check in Vivado); **WNS/WHS** = Worst Negative Slack / Worst Hold Slack (worst setup or hold margin); **LUT/FF/BRAM** = Look-Up Table, Flip-Flop, Block RAM; **SIO-2** = serial personality (IMSAI SIO-2 style); **J5 profile "serial v1"** = assignment of the 16 expansion lines `exp[0..15]`; **CDC** = Clock Domain Crossing.
 
@@ -9,7 +9,9 @@ Abbreviations (explained at first mention): **XDC** = Xilinx Design Constraints 
 ```bash
 git clone <Repository> && cd imsai-8080-fpga      # or: git pull in the existing clone
 git checkout cursor/adapter-db9-rs232-dbaf && git pull
-export VIVADO_SETTINGS=/path/to/Xilinx/Vivado/<Version>/settings64.sh   # or vivado on PATH
+export VIVADO_CMD='flatpak run com.github.corna.Vivado'   # documented Flathub start
+# The 22 December 2026 pad-delay run used:
+# export VIVADO_CMD=/home/bazzite/.local/share/digital-ide/vivado-bin/vivado
 python3 vivado/test/test_parse_timing_reports.py   # optional: parser self-test, does not need Vivado
 ```
 

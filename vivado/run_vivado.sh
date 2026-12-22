@@ -2,7 +2,13 @@
 # run_vivado.sh - run vivado/timing_reports.tcl for the master and/or client FPGA
 # and turn the reports into sim/models/fpga_pad_delays_pkg.vhdl.
 #
-# NOT EXECUTED. Vivado is not installed where this script was written.
+# Vivado 2022.2 is installed on Stefan's Bazzite machine as Flathub package
+# com.github.corna.Vivado. The documented start is:
+#   flatpak run com.github.corna.Vivado
+# The cloud machine used to write this script does not have Vivado.
+# The pad-delay run on 22 December 2026 used:
+#   VIVADO_CMD=/home/bazzite/.local/share/digital-ide/vivado-bin/vivado
+# because sourcing settings64.sh on the host failed on libtinfo.so.5.
 #
 # Environment:
 #   VIVADO_SETTINGS  path of the Xilinx settings script to source (for example

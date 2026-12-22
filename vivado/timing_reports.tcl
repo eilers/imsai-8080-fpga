@@ -1,8 +1,11 @@
 ## timing_reports.tcl - synthesis, implementation and timing reports for one FPGA.
 ##
-## NOT EXECUTED. Vivado is not installed on the machine where this file was
-## written. The commands follow the Vivado Tcl reference from memory; check the
-## switch names against your Vivado version before relying on the result.
+## Vivado 2022.2 is installed on Stefan's Bazzite machine as Flathub package
+## com.github.corna.Vivado. The documented start is
+## flatpak run com.github.corna.Vivado. The cloud machine used to write this
+## file does not have Vivado. On 22 December 2026 this script ran for the
+## master and the default client. report_io, DRC, and CDC results from that
+## run are not recorded here.
 ##
 ## Usage (normally called by vivado/run_vivado.sh):
 ##   vivado -mode batch -source vivado/timing_reports.tcl \
@@ -15,8 +18,8 @@
 ## replaces the value of the same name or adds a further generic (for example
 ## --generic ENABLE_SIO2=true for the serial configuration). run_vivado.sh builds
 ## these options from the environment variable VIVADO_GENERICS. Boolean values are
-## written true/false; whether Vivado accepts this spelling for VHDL booleans is
-## NOT checked (no Vivado here); see vivado/USER_RUN_CHECKLIST.md.
+## written true/false. The 22 December 2026 run accepted the default client
+## generics ENABLE_RAM true ENABLE_SIO2 false ENABLE_BOOTROM false.
 ##
 ## Writes into <output-dir>:
 ##   <which>_timing_summary.rpt     report_timing_summary after route

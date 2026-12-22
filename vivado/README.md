@@ -1,27 +1,38 @@
-# Vivado preparation (NOT EXECUTED)
+# Vivado timing reports and pad delays
 
-Vivado is not installed on the machine where these files were written. **Nothing
-in this directory has been run against Vivado.** The Tcl commands and report
-switches follow the Vivado documentation from memory and must be checked against
-your Vivado version on the first run. Only the Python parser was tested, and only
-on hand-made synthetic reports (`test/`), not on real Vivado output.
+Vivado 2022.2 is installed on Stefan's Bazzite machine as the Flathub package
+`com.github.corna.Vivado`. The documented start is `flatpak run com.github.corna.Vivado`.
+The cloud machine used to write these files does not have Vivado.
+
+On 22 December 2026, Vivado 2022.2 ran `vivado/run_vivado.sh` for the master and
+the default client configuration on pull request 9 head `8502e13`. That run used
+the host launcher `/home/bazzite/.local/share/digital-ide/vivado-bin/vivado`
+through `VIVADO_CMD`, because sourcing `settings64.sh` on the host failed on
+`libtinfo.so.5`. The run produced the pad-path reports used for the measured
+data-pad delays. The first parser pass ignored Setup and Hold path types and
+used the clock-pin input-buffer delay. The committed package was written from
+the measured data-pad minimum and maximum. This note does not claim that
+`report_io`, DRC (design rule check), or CDC (clock-domain crossing) were
+finished. Those results are not recorded here.
 
 ## Files
 
 | File | Purpose | Status |
 |---|---|---|
-| `timing_reports.tcl` | Batch Tcl (non-project mode) for one top: synthesis (with the top-level generics), implementation, `report_timing_summary`, `report_timing` for the pad paths, `report_clock_interaction`, `report_cdc`, `check_timing`, `report_drc`, `report_io`, `report_methodology`, optional timing-simulation VHDL and SDF | not executed (the argument handling was run with `tclsh` and stub commands, no Vivado) |
-| `run_vivado.sh` | Shell wrapper: sources `$VIVADO_SETTINGS`, runs the Tcl for master and client, then runs the parser; `VIVADO_GENERICS` selects client generics | not executed (run with a fake `vivado` command that only prints its arguments) |
-| `USER_RUN_CHECKLIST.md` | Checklist for the first real run on the owner's machine | not executed |
-| `parse_timing_reports.py` | Reads the two `*_timing_paths.rpt` files and writes `sim/models/fpga_pad_delays_pkg.vhdl` | tested on synthetic samples only |
+| `timing_reports.tcl` | Batch Tcl (Tool Command Language) for one top: synthesis (with the top-level generics), implementation, `report_timing_summary`, `report_timing` for the pad paths, `report_clock_interaction`, `report_cdc`, `check_timing`, `report_drc`, `report_io`, `report_methodology`, optional timing-simulation VHDL and SDF | ran on 22 December 2026 for the master and the default client; `report_io`, DRC, and CDC results are not recorded here |
+| `run_vivado.sh` | Shell wrapper: sources `$VIVADO_SETTINGS`, runs the Tcl for master and client, then runs the parser; `VIVADO_GENERICS` selects client generics | ran on 22 December 2026 through `VIVADO_CMD` and the host launcher named above |
+| `USER_RUN_CHECKLIST.md` | Checklist for the SIO-2 client configurations | the pad-delay run used the default client configuration; the SIO-2 runs in that checklist are not recorded as finished |
+| `parse_timing_reports.py` | Reads the two `*_timing_paths.rpt` files and writes `sim/models/fpga_pad_delays_pkg.vhdl` | unit-tested; the committed measured package was written by hand from the data-pad values |
 | `test/` | Synthetic sample reports (invented numbers) and a unit test | passes |
 
 ## Use
 
 ```bash
-export VIVADO_SETTINGS=/path/to/Xilinx/Vivado/<version>/settings64.sh   # or put vivado on PATH
-# alternatively a launcher that passes its arguments on to vivado:
-# export VIVADO_CMD=/path/to/your/vivado-launcher.sh
+# Documented Flathub start. The sandbox must be allowed to read the repository.
+export VIVADO_CMD='flatpak run com.github.corna.Vivado'
+# The 22 December 2026 pad-delay run used this host launcher instead, because
+# sourcing settings64.sh on the host failed on libtinfo.so.5:
+# export VIVADO_CMD=/home/bazzite/.local/share/digital-ide/vivado-bin/vivado
 vivado/run_vivado.sh                 # master and client, writes vivado/out/ and the pad delay package
 vivado/run_vivado.sh --which client --timesim
 ./sim/run_cosim.sh                   # use the new pad delays in the TIMING stage
@@ -42,13 +53,14 @@ vivado/run_vivado.sh
 VIVADO_GENERICS="ENABLE_SIO2=true ADP_FORCE_ENABLE=true" vivado/run_vivado.sh --which client --out vivado/out_sio2
 ```
 
-The VHDL boolean spelling `true`/`false` in `synth_design -generic` is from memory
-and not checked against a Vivado version. The client source list is the same file
-set and order as `sim/run_cosim.sh` (it now includes `s100_slave_sync`,
-`usart8251`, `personality_sio2`, `bootrom_image_pkg`, `personality_bootrom`;
-before, the list stopped at `personality_ram4a4` and an `nvc` elaboration with that
-list fails with "design unit PERSONALITY_BOOTROM not found"). The first real run
-is described in [USER_RUN_CHECKLIST.md](USER_RUN_CHECKLIST.md).
+The 22 December 2026 run accepted the default client generics
+`ENABLE_RAM true ENABLE_SIO2 false ENABLE_BOOTROM false`. The client source list
+is the same file set and order as `sim/run_cosim.sh` (it now includes
+`s100_slave_sync`, `usart8251`, `personality_sio2`, `bootrom_image_pkg`,
+`personality_bootrom`; before, the list stopped at `personality_ram4a4` and an
+`nvc` elaboration with that list fails with "design unit PERSONALITY_BOOTROM not
+found"). The SIO-2 client checklist is in
+[USER_RUN_CHECKLIST.md](USER_RUN_CHECKLIST.md).
 
 Part: `xc7a15tcsg324-1` (XC7A15T-1CSG324C on the Trenz TE0725). The tops are
 `main` (master, `s100-bus-master-fpga/`) and `s100_client_main` (client rev 2,
@@ -65,7 +77,7 @@ checks the committed measured values, that typical is not rounded to three
 decimals, that `--placeholder` leaves the measured package unchanged, and that
 a clock-pin input buffer on Setup and Hold paths is left out.
 
-## What to check on the first real run
+## What to check in the reports
 
 - Vivado 2022.2 `report_timing` has no `-unconstrained` switch. Unconstrained
   paths are included by default. False-path I/O is collected with `-user_ignored`.
