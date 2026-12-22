@@ -10,7 +10,7 @@ Abbreviations (explained at first mention): **XDC** = Xilinx Design Constraints 
 git clone <Repository> && cd imsai-8080-fpga      # or: git pull in the existing clone
 git checkout cursor/harmful-circuit-checks-4bce && git pull
 export VIVADO_CMD='flatpak run com.github.corna.Vivado'   # documented Flathub start
-# The 22 December 2026 pad-delay run used:
+# The 22 December 2026 pad-delay run and the remaining-check runs used:
 # export VIVADO_CMD=/home/bazzite/.local/share/digital-ide/vivado-bin/vivado
 python3 vivado/test/test_parse_timing_reports.py   # optional: parser self-test, does not need Vivado
 ```
@@ -68,7 +68,7 @@ The generics appear in the header of the log file (`<out>/client_vivado.log`, li
 | Pad-to-pad > 12 ns or clearly close to 70 ns | Change the logic on the path (`ls_di_tx_oe_n`, `ls_ctl_tx_oe_n`), reassess the limit, update the simulation pad delays |
 | Strobe output > 9 ns clock-to-pad | Recalculate the design or port-plan Section 8.2; coordinate master/client strobe timing with the timing owner |
 | WNS < 0 in Run B, but not in A | Inspect the path in `client_timing_summary.rpt` (probably FIFO/baud divider); pipelining in the USART |
-| Missing `PULLUP` entries in `client_io.rpt`, `UCIO-1`/`NSTD-1` | Check the XDC; the pull-up proposal was not adopted, or a port is unassigned |
+| Missing `PULLUP` entries in `client_io.rpt`, `UCIO-1`/`NSTD-1` | Check the XDC. The 22 December 2026 `report_io` showed the `exp` pull-ups. A missing entry would mean a later XDC change, or a port is unassigned |
 | `CRITICAL WARNING` "set_false_path ... no valid object" or similar at the end of the XDC | The exceptions for `exp[*]` do not take effect; check the XDC patterns |
 | Double driver / `Multiple drivers` on `exp` | Check `s100_client_main.vhdl` |
 

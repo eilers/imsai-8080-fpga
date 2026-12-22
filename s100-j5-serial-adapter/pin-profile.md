@@ -65,9 +65,9 @@ VHDL adoption (later, not part of this assignment): `exp(0)` = `TXD1` and so on 
 
 ### 3.2 Levels, series resistors, pull-ups
 
-Applies to **all** lines: bank 35 is set to 3.3 V according to the repository (bridge on the TE0725 module, according to `port-plan.md`; **module schematic not in the repository, not checked**). On this branch the client card has 220 ohm series resistors `R21` to `R36` and ESD diodes `D9` to `D24` on the `EXPn` lines, and PTC fuses `F2` and `F3` on the J5 supply pins. The connector footprint is `IDC-Header_2x20_P2.54mm_Horizontal`. Pull-ups on the FPGA `exp` pins are still an XDC proposal.
+Applies to **all** lines: bank 35 is set to 3.3 V according to the repository (bridge on the TE0725 module, according to `port-plan.md`; **module schematic not in the repository, not checked**). On this branch the client card has 220 ohm series resistors `R21` to `R36` and ESD diodes `D9` to `D24` on the `EXPn` lines, and PTC fuses `F2` and `F3` on the J5 supply pins. The connector footprint is `IDC-Header_2x20_P2.54mm_Horizontal`. `PULLUP true` is already set in `s100-bus-client-fpga/te0725_s100_client_rev2.xdc` for `exp[1]`, `exp[3]`, `exp[5]`, `exp[7]`, `exp[8]`, and `exp[9]`. Vivado 2022.2 `report_io` on 22 December 2026 showed those pull-ups. Hardware was not checked. `DRIVE` and `SLEW` on the expansion outputs are still unset.
 
-| Signal | Measure on the adapter | FPGA (XDC proposal, belongs to the XDC editor) |
+| Signal | Measure on the adapter | FPGA (client XDC) |
 |---|---|---|
 | `TXD1`, `RTS1_N`, `TXD2`, `RTS2_N` | 220 ohm in series directly at the buffer input (U2). No pull-up needed (buffer is disabled while `ADP_OE_N` is high) | `LVCMOS33`, proposal `SLEW SLOW`, `DRIVE 4` (unverified, Vivado default is 12 mA fast) |
 | `RXD1`, `CTS1_N`, `DSR1_N`, `RXD2`, `CTS2_N` | 220 ohm at the buffer output (`U2`) and 10 kohm pull-up to `+3.3V` (defined state with the buffer disabled: mark/inactive) | `PULLUP true` (for operation without adapter) |

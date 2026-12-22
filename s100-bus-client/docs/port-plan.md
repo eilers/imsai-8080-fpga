@@ -228,10 +228,12 @@ Only errors, risks, and unchecked points:
   between outputs. The logic is in `s100_client_bus_control.vhdl`
   (profiles, break-before-make, and the combinational `DI` enable from
   `pDBIN`). `./simulate_bus_control.sh` passed on 21 December 2026 for
-  `pHLDA` 0, 200, and 400 ns after the `PHI` edge. Remaining checks:
-  Vivado pad-to-pad timing of `f_pdbin` and `f_phlda` to the translator
-  enables, and the oscilloscope measurement of the handover gap on the
-  installed master.
+  `pHLDA` 0, 200, and 400 ns after the `PHI` edge. On 22 December 2026
+  Vivado 2022.2 measured `f_pdbin` to `ls_di_tx_oe_n` and `f_phlda` to
+  `ls_di_tx_oe_n` under 12 ns on every client build. `f_phlda` to
+  `ls_ctl_tx_oe_n` had no path, because `ls_ctl_tx_oe_n` was constant 1.
+  See `vivado/REMAINING_CHECKS.md`. Remaining check: the oscilloscope
+  measurement of the handover gap on the installed master.
 - **Levels of the expansion:** The daughter cards convert the levels. Connector
   `J5` (IDC, Insulation Displacement Connector) already carries `+5 V` on pin 1
   through fuse `F2` (Bourns `MF-NSMF025/24X`, hold 0.25 A, trip 0.5 A) and

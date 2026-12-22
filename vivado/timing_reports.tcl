@@ -17,8 +17,9 @@
 ## replaces the value of the same name or adds a further generic (for example
 ## --generic ENABLE_SIO2=true for the serial configuration). run_vivado.sh builds
 ## these options from the environment variable VIVADO_GENERICS. Boolean values are
-## written true/false. The 22 December 2026 run accepted the default client
-## generics ENABLE_RAM true ENABLE_SIO2 false ENABLE_BOOTROM false.
+## written true/false. The 22 December 2026 runs accepted the default client
+## generics ENABLE_RAM true ENABLE_SIO2 false ENABLE_BOOTROM false, and the
+## SIO-2 generics ENABLE_SIO2=true and ADP_FORCE_ENABLE=true.
 ##
 ## Writes into <output-dir>:
 ##   <which>_timing_summary.rpt     report_timing_summary after route

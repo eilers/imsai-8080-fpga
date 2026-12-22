@@ -102,7 +102,7 @@ set_property -dict {PACKAGE_PIN C7 IOSTANDARD LVCMOS33 PULLUP true} [get_ports {
 set_property -dict {PACKAGE_PIN D8 IOSTANDARD LVCMOS33 PULLUP true} [get_ports {spare0}]  ;# SPARE0 = J4-48 B35_L4_P
 
 ## ---------------------------------------------------------------------------
-## Timing proposals
+## Timing
 ## Vivado 2022.2 ran this master XDC on 22 December 2026. The path
 ## f_ssw_dsb_n to f_d[7] was 9.631 ns against the 12 ns limit. See
 ## vivado/REMAINING_CHECKS.md. Hardware was not programmed.

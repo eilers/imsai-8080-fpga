@@ -135,11 +135,11 @@ set_property -dict {PACKAGE_PIN T4  IOSTANDARD LVCMOS33 SLEW FAST DRIVE 12} [get
 ## Expansion header (3.3 V only, 16 pins), order exp[0] to exp[15]
 ## ---------------------------------------------------------------------------
 
-## Internal weak pull-ups. Vivado 2022.2 report_io on 22 December 2026 showed
+## Internal weak pull-ups on the J5 profile "serial v1" lines that float when
+## no adapter is plugged in. Vivado 2022.2 report_io on 22 December 2026 showed
 ## PULLUP on these pins. Hardware was not checked.
-## on the J5 profile "serial v1" lines that float when no adapter is plugged in.
 ## Source: s100-j5-serial-adapter/pin-profile.md section 3.2 and
-## s100-bus-client-fpga/docs/sio2-personality.md ("XDC-Vorschlaege"). PACKAGE_PIN and
+## s100-bus-client-fpga/docs/sio2-personality.md ("XDC notes"). PACKAGE_PIN and
 ## IOSTANDARD are unchanged. Pull-ups added on:
 ##   exp[1]  RXD1      idle high (mark), the adapter has a 10 kOhm pull-up as well
 ##   exp[3]  CTS1_N    high = inactive
