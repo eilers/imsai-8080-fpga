@@ -138,6 +138,9 @@ architecture sim of tb_s100_client_dma is
          p_do_tx_oe_n, p_di_rx_oe_n, p_di_tx_oe_n : std_logic;
   signal p_a_drive, p_d_drive : std_logic;
   signal p_hold_n, p_dsb_n, p_cdsb_n : std_logic;
+  -- True once the client has driven the control lines during this grant.
+  -- A pHLDA fall after a HOLD the client did not request does not set it.
+  signal client_ctl_drove : boolean := false;
   signal p_as_o  : std_logic_vector(19 downto 0);
   signal p_ctl_o : std_logic_vector(2 downto 0);
   signal p_d_o   : std_logic_vector(7 downto 0);
@@ -412,9 +415,19 @@ begin
   -----------------------------------------------------------------------------
   -- Checks
   -----------------------------------------------------------------------------
+  ctl_drove : process (b_phlda, p_ctl_tx_oe_n)
+  begin
+    if b_phlda = '1' and p_ctl_tx_oe_n = '0' then
+      client_ctl_drove <= true;
+    elsif b_phlda = '1' and b_phlda'event then
+      client_ctl_drove <= false;
+    end if;
+  end process;
+
   contention : process (b_as, b_ctl, b_do, b_di, b_phlda, mwrt, f_as, f_d,
                         m_bus_oe_n, m_do_oe_n, p_dma_tx_oe_n, p_ctl_tx_oe_n,
-                        p_do_tx_oe_n, p_di_tx_oe_n, rd_oe_n, b_cdsb_n)
+                        p_do_tx_oe_n, p_di_tx_oe_n, rd_oe_n, b_cdsb_n,
+                        client_ctl_drove)
     variable ctl_overlap : boolean;
   begin
     if now > 200 ns then
@@ -432,8 +445,10 @@ begin
         report "second strong driver on DO" severity failure;
       assert not (rd_oe_n = '0' and p_di_tx_oe_n = '0')
         report "second strong driver on DI" severity failure;
+      -- Give-back overlap is legal only when the client actually drove.
       ctl_overlap := (b_phlda = '1' and b_cdsb_n /= '0')
-                     or (b_phlda = '0' and b_phlda'last_event < 220 ns);
+                     or (b_phlda = '0' and client_ctl_drove
+                         and b_phlda'last_event < 220 ns);
       assert ctl_overlap or not (m_bus_oe_n = '0' and p_ctl_tx_oe_n = '0')
         report "second strong driver on pSYNC/pDBIN/pWR*" severity failure;
     end if;

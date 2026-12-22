@@ -143,7 +143,7 @@ architecture sim of tb_s100_sio2 is
   signal cpa_mwrt_strong   : std_logic;
 
   -- J5 and the host side of the serial adapter
-  signal exp          : std_logic_vector(15 downto 0);
+  signal exp          : work.j5_pkg.j5_logic_vector(15 downto 0);
   signal tb_j5_low    : std_logic_vector(15 downto 0) := (others => 'Z');
   signal dma_busy     : std_logic := '0';
   signal term_rxd     : std_logic;
@@ -456,7 +456,7 @@ begin
   exp(7)     <= tb_j5_low(7);
   exp(8)     <= tb_j5_low(8);
   exp(9)     <= tb_j5_low(9);
-  exp(15 downto 12) <= tb_j5_low(15 downto 12);
+  exp(15 downto 12) <= work.j5_pkg.to_j5(tb_j5_low(15 downto 12));
 
   -- J5 pins that must stay Hi-Z (EXP4, EXP6 unless forced, EXP7..9 inputs/tied off,
   -- EXP12..15 reserved), TXD1/RTS1_N/LEDs never undefined after the power-on clear.
@@ -472,13 +472,13 @@ begin
       for i in exp'range loop
         case i is
           when 4 | 12 | 13 | 14 | 15 =>
-            if exp(i) = '0' or exp(i) = '1' then
+            if exp(i) = '0' or exp(i) = '1' or exp(i) = 'X' then
               exp_err_cnt <= exp_err_cnt + 1;
               assert false report "J5 EXP" & integer'image(i) & " is " & std_logic'image(exp(i)) &
                                   ", reserved pin driven by the FPGA" severity error;
             end if;
           when 6 =>
-            if not cfg_force_adp and (exp(6) = '0' or exp(6) = '1') then
+            if not cfg_force_adp and (exp(6) = '0' or exp(6) = '1' or exp(6) = 'X') then
               exp_err_cnt <= exp_err_cnt + 1;
               assert false report "ADP_OE_N (EXP6) driven although ADP_FORCE_ENABLE is false" severity error;
             end if;

@@ -473,7 +473,7 @@ entity client_board_behav is
     slave_clr_n : inout std_logic;
     poc_n       : inout std_logic;
     phantom_n   : inout std_logic;
-    exp         : inout std_logic_vector(15 downto 0);
+    exp         : inout work.j5_pkg.j5_logic_vector(15 downto 0);
     bus_drv     : out   push_drv_t := PUSH_DRV_NONE
   );
 end entity client_board_behav;
@@ -539,14 +539,16 @@ architecture behav of client_board_behav is
   signal pin_f_dsb_drv, pin_f_cdsb_drv : std_logic;
   signal pin_f_psync_o, pin_f_pdbin_o, pin_f_pwr_n_o : std_logic;
   signal pin_exp : std_logic_vector(15 downto 0);
-  signal fpga_exp : std_logic_vector(15 downto 0);
+  signal fpga_exp_sl : std_logic_vector(15 downto 0);
+  signal fpga_exp : work.j5_pkg.j5_logic_vector(15 downto 0);
   signal pin_led : std_logic;
   signal pin_ui_sck, pin_ui_latch, pin_ui_mosi : std_logic;
   signal u5_a_drv, u6_a_drv, u8_b_drv, u9_b_drv, u10_b_drv, u12_b_drv : std_logic_vector(7 downto 0);
   signal u13_a_drv, u14_b_drv, u15_a_drv, u16_b_drv : std_logic_vector(7 downto 0);
   signal c_as_strong, c_fd_strong : std_logic;
-  -- True for 200 ns after FPGA pHLDA falls, the give-back part of IEEE 696 tOV.
-  -- tOV = control-line overlap time, Table 9 minimum 0.4 cycle at 2 MHz.
+  -- True for 320 ns after FPGA pHLDA falls, and only when the client was
+  -- driving the control lines. A bench HOLD that the client did not request
+  -- does not open this permission. tOV = IEEE 696 overlap time.
   signal ctl_giveback_ok : boolean := false;
 begin
   gnd_u7_b57  <= (others => '0');
@@ -616,7 +618,7 @@ begin
       f_psync_o      => f_psync_o,
       f_pdbin_o      => f_pdbin_o,
       f_pwr_n_o      => f_pwr_n_o,
-      exp            => fpga_exp
+      exp            => fpga_exp_sl
     );
     c_as_strong <= <<signal u_fpga.sim_as_strong : std_logic>>;
     c_fd_strong <= <<signal u_fpga.sim_fd_strong : std_logic>>;
@@ -669,6 +671,8 @@ begin
   ls_di_tx_oe_n  <= 'H';
 
   -- J5 series resistors and XDC pull-ups on the FPGA-side inputs.
+  u_j5_bridge : entity work.j5_fpga_bridge
+    port map (fpga => fpga_exp_sl, board => fpga_exp);
   gen_j5 : for i in 0 to 15 generate
     u_j5 : entity work.series_220
       port map (a => fpga_exp(i), b => exp(i));
@@ -831,7 +835,8 @@ begin
     variable prev : std_logic := '0';
   begin
     wait on f_phlda;
-    if to_x01(prev) = '1' and to_x01(f_phlda) = '0' then
+    if to_x01(prev) = '1' and to_x01(f_phlda) = '0' and
+       to_x01(ls_ctl_tx_oe_n) = '0' then
       ctl_giveback_ok <= true;
       wait for 320 ns;
       ctl_giveback_ok <= false;

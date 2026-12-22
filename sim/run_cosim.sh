@@ -119,7 +119,9 @@ nvc --std=2008 --work="$WORK_DIR" -a \
   sim/models/s100_tov_window.vhdl \
   sim/models/ttl_74act245.vhdl \
   sim/models/ttl_74lvc245a.vhdl \
+  sim/models/j5_pkg.vhdl \
   sim/models/series_220.vhdl \
+  sim/models/j5_fpga_bridge.vhdl \
   sim/models/ttl_74hc595.vhdl \
   sim/models/oc_mosfet_stage.vhdl \
   sim/models/s100_backplane.vhdl \

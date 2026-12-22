@@ -44,7 +44,7 @@ architecture sim of tb_s100_config is
   signal cpa_cd   : std_logic_vector(7 downto 0);
   signal m_led, c_led : std_logic;
   signal c_ui     : std_logic_vector(7 downto 0);
-  signal exp      : std_logic_vector(15 downto 0);
+  signal exp      : work.j5_pkg.j5_logic_vector(15 downto 0);
   signal m_drv, c_drv : push_drv_t;
   signal clk_m, clk_c : std_logic := '0';
 

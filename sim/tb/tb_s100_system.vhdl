@@ -182,7 +182,7 @@ architecture sim of tb_s100_system is
   signal m_led        : std_logic;
   signal c_led        : std_logic;
   signal c_ui_leds    : std_logic_vector(7 downto 0);
-  signal c_exp        : std_logic_vector(15 downto 0);
+  signal c_exp        : work.j5_pkg.j5_logic_vector(15 downto 0);
   signal cpa_cd       : std_logic_vector(7 downto 0);
   signal status_bus   : std_logic_vector(7 downto 0);
   signal a_dly        : std_logic_vector(15 downto 0);
@@ -876,7 +876,7 @@ begin
     if poc_released then
       for i in c_exp'range loop
         if (i = 4 or i = 6 or i = 7 or i = 8 or i = 9 or (i >= 12 and i <= 15))
-           and (c_exp(i) = '0' or c_exp(i) = '1') then
+           and (c_exp(i) = '0' or c_exp(i) = '1' or c_exp(i) = 'X') then
           assert false report "J5 EXP" & integer'image(i) &
             " is strongly driven during the DMA co-simulation" severity error;
         end if;

@@ -575,6 +575,8 @@ def emit_board_vhdl(
     w("use work.s100_timing_pkg.all;")
     w("use work.fpga_pad_delays_pkg.all;")
     w("use work.s100_own_pkg.all;")
+    if board_kind == "client":
+        w("use work.j5_pkg.all;")
     w("")
 
     # Build map from schematic net -> S-100 port expression (or external J5 net)
@@ -694,7 +696,9 @@ def emit_board_vhdl(
             "slave_clr_n : inout std_logic",
             "poc_n       : inout std_logic",
             "phantom_n   : inout std_logic",
-            "exp         : inout std_logic_vector(15 downto 0)",
+            "exp         : inout j5_logic_vector(15 downto 0)"
+            if board_kind == "client"
+            else "exp         : inout std_logic_vector(15 downto 0)",
         ]
 
     for i, bp in enumerate(bus_ports):
@@ -739,7 +743,8 @@ def emit_board_vhdl(
         if board_kind == "client" and pname == "exp":
             # FPGA side of the J5 series resistors. The board port exp is the
             # connector side (EXPn_J5).
-            w(f"  signal fpga_{pname} : std_logic_vector({vp.high} downto {vp.low});")
+            w(f"  signal fpga_{pname}_sl : std_logic_vector({vp.high} downto {vp.low});")
+            w(f"  signal fpga_{pname} : j5_logic_vector({vp.high} downto {vp.low});")
         elif vp.is_vec:
             w(f"  signal fpga_{pname} : std_logic_vector({vp.high} downto {vp.low});")
         else:
@@ -879,6 +884,8 @@ def emit_board_vhdl(
                 continue
             if prefix_mode == "cfg":
                 dest = f"cfg_{pname}"
+            elif board_kind == "client" and pname == "exp":
+                dest = "fpga_exp_sl"
             else:
                 dest = ("core_" if pname in padded_ports else "fpga_") + pname
             fpga_maps.append(f"{pname} => {dest}")
@@ -916,6 +923,9 @@ def emit_board_vhdl(
     w("")
 
     if board_kind == "client":
+        w("  -- FPGA std_logic pins to the J5 nets that resolve a same-level fight.")
+        w("  u_j5_bridge : entity work.j5_fpga_bridge")
+        w("    port map (fpga => fpga_exp_sl, board => fpga_exp);")
         w("  -- J5 220 ohm series resistors. Board port exp is the connector side.")
         for i in range(16):
             w(f"  u_j5_r{i} : entity work.series_220")
@@ -1147,7 +1157,8 @@ def emit_board_vhdl(
         w("    variable prev : std_logic := '0';")
         w("  begin")
         w("    wait on core_f_phlda;")
-        w("    if to_x01(prev) = '1' and to_x01(core_f_phlda) = '0' then")
+        w("    if to_x01(prev) = '1' and to_x01(core_f_phlda) = '0' and")
+        w("       to_x01(core_ls_ctl_tx_oe_n) = '0' then")
         w("      ctl_giveback_ok <= true;")
         w("      wait for 320 ns;")
         w("      ctl_giveback_ok <= false;")
