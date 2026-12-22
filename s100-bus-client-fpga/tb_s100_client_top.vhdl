@@ -4,7 +4,7 @@
 -- CFG selects the personality:
 --   RAM     RAM 4A-4 write and read
 --   SIO2    serial personality answers its data port
---   BOOTROM boot ROM answers address 0000h
+--   BOOTROM boot ROM answers address 0000h, and the RAM stays off in the window
 --
 -- Abbreviations: FPGA = Field Programmable Gate Array; RAM = random-access
 -- memory; SIO-2 = serial personality; GHDL = GNU VHDL simulator.
@@ -46,6 +46,11 @@ architecture sim of tb_s100_client_top is
   function cfg_ram return boolean is begin return CFG = "RAM"; end function;
   function cfg_sio return boolean is begin return CFG = "SIO2"; end function;
   function cfg_rom return boolean is begin return CFG = "BOOTROM"; end function;
+
+  signal ram_rd_req : std_logic;
+  signal ram_act_wr : std_logic;
+  signal ram_answered : boolean := false;
+  signal ram_wrote    : boolean := false;
 begin
   clk <= not clk after 5 ns when not done else '0';
   f_d <= tb_d;
@@ -58,7 +63,7 @@ begin
   dut : entity work.s100_client_main
     generic map (
       ENABLE_PORT_FE => true, ENABLE_WP_INT => true, DMA_CTRL_EN => false,
-      ENABLE_RAM => cfg_ram, ENABLE_SIO2 => cfg_sio, ENABLE_BOOTROM => cfg_rom,
+      ENABLE_RAM => cfg_ram or cfg_rom, ENABLE_SIO2 => cfg_sio, ENABLE_BOOTROM => cfg_rom,
       SIO_BASE_PORT => x"02", SIO_BAUD_DIV => 8, BOOTROM_DRIVE_PHANTOM => cfg_rom
     )
     port map (
@@ -79,6 +84,21 @@ begin
       f_psync_o => f_psync_o, f_pdbin_o => f_pdbin_o, f_pwr_n_o => f_pwr_n_o,
       exp => exp
     );
+
+  ram_rd_req <= <<signal dut.ram_rd_req : std_logic>>;
+  ram_act_wr <= <<signal dut.act_wr : std_logic>>;
+
+  ram_mask_mon : process (clk)
+  begin
+    if rising_edge(clk) then
+      if cfg_rom and ram_rd_req = '1' and f_a(15 downto 8) = x"00" then
+        ram_answered <= true;
+      end if;
+      if cfg_rom and ram_act_wr = '1' and f_a(15 downto 8) = x"00" then
+        ram_wrote <= true;
+      end if;
+    end if;
+  end process;
 
   stim : process
     procedure idle is
@@ -179,6 +199,17 @@ begin
       mem_read(x"0000", rd);
       assert rd = BOOTROM_IMAGE(0)
         report "BOOTROM: address 0000h did not return the first ROM byte" severity failure;
+      mem_write(x"0020", x"99");
+      mem_read(x"0020", rd);
+      assert rd = BOOTROM_IMAGE(16#20#)
+        report "BOOTROM: address 0020h did not return the ROM byte" severity failure;
+      wait for 20 ns;
+      assert not ram_answered
+        report "BOOTROM: RAM answered a boot-window read before the overlay mask"
+        severity failure;
+      assert not ram_wrote
+        report "BOOTROM: RAM wrote a boot-window address before the overlay mask"
+        severity failure;
     else
       assert false report "unknown CFG" severity failure;
     end if;

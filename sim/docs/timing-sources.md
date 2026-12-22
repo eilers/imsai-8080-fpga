@@ -447,7 +447,8 @@ In the pessimistic corner `HOLD_WC` (strobe 10.4 ns later than the data lines),
 the remaining margin is **+44.6 ns** (A, max) and **+51.6 ns** (B, max). The finding runs
 `HOLD_WC` and `SETUP_WC` with the CP-A corner pass in the last run. The status word
 remains on `DO` for two clocks after `pSYNC`. The client RAM waits two clocks after synchronized
-`MWRT` before it writes.
+`MWRT` before it writes, and it applies the boot overlay mask from the FPGA clock
+at that decision.
 
 ### 5.4 Width of `pWR*` against `tWR`: `pWR*` begins in the second half of T2
 

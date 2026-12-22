@@ -114,20 +114,15 @@ architecture rtl of usart8251 is
   signal low_cnt   : natural range 0 to 2 * 11 * 64 * BAUD_DIV := 0;
 
   signal rxd_m, rxd_s, rxd_p : std_logic := '1';
-  signal cts_m, cts_s        : std_logic := '1';
   signal dsr_m, dsr_s        : std_logic := '1';
   attribute ASYNC_REG : string;
   attribute ASYNC_REG of rxd_m : signal is "TRUE";
   attribute ASYNC_REG of rxd_s : signal is "TRUE";
-  attribute ASYNC_REG of cts_m : signal is "TRUE";
-  attribute ASYNC_REG of cts_s : signal is "TRUE";
   attribute ASYNC_REG of dsr_m : signal is "TRUE";
   attribute ASYNC_REG of dsr_s : signal is "TRUE";
   attribute DONT_TOUCH : string;
   attribute DONT_TOUCH of rxd_m : signal is "TRUE";
   attribute DONT_TOUCH of rxd_s : signal is "TRUE";
-  attribute DONT_TOUCH of cts_m : signal is "TRUE";
-  attribute DONT_TOUCH of cts_s : signal is "TRUE";
   attribute DONT_TOUCH of dsr_m : signal is "TRUE";
   attribute DONT_TOUCH of dsr_s : signal is "TRUE";
 
@@ -172,8 +167,28 @@ architecture rtl of usart8251 is
   signal cts_ok   : std_logic;
   signal async_on : std_logic;
 begin
-  cts_ok   <= '1' when (not CTS_ENABLE) or cts_s = '0' else '0';
   async_on <= '1' when cfg_state = CFG_CMD and mode_reg(1 downto 0) /= "00" else '0';
+
+  gen_cts : if CTS_ENABLE generate
+    signal cts_m, cts_s : std_logic := '1';
+    attribute ASYNC_REG of cts_m : signal is "TRUE";
+    attribute ASYNC_REG of cts_s : signal is "TRUE";
+    attribute DONT_TOUCH of cts_m : signal is "TRUE";
+    attribute DONT_TOUCH of cts_s : signal is "TRUE";
+  begin
+    process (clk)
+    begin
+      if rising_edge(clk) then
+        cts_m <= cts_n;
+        cts_s <= cts_m;
+      end if;
+    end process;
+    cts_ok <= '1' when cts_s = '0' else '0';
+  end generate;
+
+  gen_no_cts : if not CTS_ENABLE generate
+    cts_ok <= '1';
+  end generate;
 
   process (clk)
     variable bit_clks  : natural range 1 to 64 * BAUD_DIV;
@@ -194,7 +209,6 @@ begin
   begin
     if rising_edge(clk) then
       rxd_m <= rxd;   rxd_s <= rxd_m;   rxd_p <= rxd_s;
-      cts_m <= cts_n; cts_s <= cts_m;
       dsr_m <= dsr_n; dsr_s <= dsr_m;
 
       bit_clks  := factor_of(mode_reg) * BAUD_DIV;

@@ -389,7 +389,10 @@ begin
   ---------------------------------------------------------------------------
   -- 64 KiB RAM 4A-4 personality
   ---------------------------------------------------------------------------
-  ram_phantom_n <= phantom_i and not rom_phantom_ovl;
+  -- The PHANTOM* pin stays asynchronous and is synchronized inside the RAM.
+  -- The overlay mask is decoded from the boot ROM address synchronizer, so it
+  -- is already in clk and must not pass that pin synchronizer.
+  ram_phantom_n <= phantom_i;
 
   gen_ram : if ENABLE_RAM generate
     u_ram : entity work.personality_ram4a4
@@ -413,6 +416,7 @@ begin
         pwr_n_i      => pwr_n_i,
         mwrt_i       => mwrt_i,
         phantom_n_i  => ram_phantom_n,
+        phantom_ovl_i => rom_phantom_ovl,
         slave_rd_req => ram_rd_req,
         slave_rdata  => ram_rdata,
         int_req      => ram_int_req,

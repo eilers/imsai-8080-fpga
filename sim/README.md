@@ -279,7 +279,9 @@ all five finding runs.
 The master and the client DMA cycle keep the status word on DO for two 10 ns clocks
 after `pSYNC` falls. That covers the 10.4 ns `HOLD_WC` skew. The client RAM waits two
 clocks after synchronized `MWRT` before it writes, so `PHANTOM*` can pass the same
-two-flop synchronizer. Scenario 7 then keeps the overlay byte.
+two-flop synchronizer. The boot overlay mask is already in the FPGA clock and is
+checked at that write decision and when a RAM read is armed. Scenario 7 then keeps
+the overlay byte.
 
 ## SIO-2 serial personality and boot ROM (`tb/tb_s100_sio2.vhdl`)
 

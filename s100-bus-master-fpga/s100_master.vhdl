@@ -165,8 +165,8 @@ architecture rtl of s100_master is
   attribute DONT_TOUCH of xrdy_s  : signal is "TRUE";
   attribute DONT_TOUCH of hold_s  : signal is "TRUE";
   attribute DONT_TOUCH of reset_s : signal is "TRUE";
-  attribute DONT_TOUCH of int_s   : signal is "TRUE";
-  attribute DONT_TOUCH of nmi_s   : signal is "TRUE";
+  -- int_s and nmi_s keep ASYNC_REG, but not DONT_TOUCH: s100_application
+  -- leaves int_req and nmi_req open, so the second-stage nets have no load.
   attribute DONT_TOUCH of adsb_s  : signal is "TRUE";
   attribute DONT_TOUCH of cdsb_s  : signal is "TRUE";
   attribute DONT_TOUCH of sdsb_s  : signal is "TRUE";

@@ -1,6 +1,6 @@
 # Checklist: Vivado runs of the client card (Rev. 2)
 
-**Status: Run A, Run B and optional Run C were rerun on 22 December 2026 after the CDC fix on sources based on pull request 9 head `d212351`.** Vivado 2022.2 is installed on Stefan's Bazzite machine as the Flathub package `com.github.corna.Vivado`. The documented start is `flatpak run com.github.corna.Vivado`. The runs used the host launcher `/home/bazzite/.local/share/digital-ide/vivado-bin/vivado` through `VIVADO_CMD`, because sourcing `settings64.sh` on the host failed on `libtinfo.so.5`. Results are in [REMAINING_CHECKS.md](REMAINING_CHECKS.md). Timing was met on all three client builds. `report_io` showed the `exp` pull-ups. DRC reported warnings and no errors. CDC-1 Critical was zero on every client build. `f_phlda` to `ls_ctl_tx_oe_n` had no path because `ls_ctl_tx_oe_n` was constant 1. The four logs have no `CRITICAL WARNING` line.
+**Status: Run A, Run B and optional Run C were rerun on 22 December 2026 after the overlay-mask, PHANTOM\* drive, and unused-synchronizer changes on sources based on pull request 9 head `33aa89c`.** Vivado 2022.2 is installed on Stefan's Bazzite machine as the Flathub package `com.github.corna.Vivado`. The documented start is `flatpak run com.github.corna.Vivado`. The runs used the host launcher `/home/bazzite/.local/share/digital-ide/vivado-bin/vivado` through `VIVADO_CMD`, because sourcing `settings64.sh` on the host failed on `libtinfo.so.5`. Results are in [REMAINING_CHECKS.md](REMAINING_CHECKS.md). Timing was met on all three client builds. DRC reported warnings and no errors, and no `RTSTAT-10`. CDC-1 Critical was zero on every client build. `f_phlda` to `ls_ctl_tx_oe_n` had no path because `ls_ctl_tx_oe_n` was constant 1. The four logs have no `CRITICAL WARNING` line.
 
 Abbreviations (explained at first mention): **XDC** = Xilinx Design Constraints (pin and timing constraints); **LOC** = pin assignment (`PACKAGE_PIN`); **IOSTANDARD** = electrical level standard of a pin; **LVCMOS33** = Low-Voltage CMOS at 3.3 V; **DRC** = Design Rule Check (design-rule check in Vivado); **WNS/WHS** = Worst Negative Slack / Worst Hold Slack (worst setup or hold margin); **LUT/FF/BRAM** = Look-Up Table, Flip-Flop, Block RAM; **SIO-2** = serial personality (IMSAI SIO-2 style); **J5 profile "serial v1"** = assignment of the 16 expansion lines `exp[0..15]`; **CDC** = Clock Domain Crossing.
 
@@ -48,15 +48,15 @@ The generics appear in the header of the log file (`<out>/client_vivado.log`, li
 | `client_check_timing.rpt` | `no_input_delay`, `no_output_delay`, `unconstrained_internal_endpoints`, `no_clock` | Ports `f_*`, `exp[*]`, `ls_*`, `ui_*` without `set_input_delay`/`set_output_delay` will probably be named: **intentional** (asynchronous bus lines, excluded by `set_false_path`, a decision from the earlier XDC proposal). Not expected: `no_clock` on registers, a port that is unintentionally without LOC, unconstrained internal endpoints |
 | `client_timing_summary.rpt` | WNS/WHS/TNS, `clk_100mhz`, "unconstrained" section | WNS ≥ 0 and WHS ≥ 0 for `clk_100mhz` (10 ns). Both configurations should meet timing at 100 MHz |
 | `client_timing_paths.rpt` | `set_max_delay` pad to pad: `f_pdbin` → `ls_di_tx_oe_n` (12 ns), `f_phlda` → `ls_ctl_tx_oe_n` (12 ns), `f_phlda` → `ls_di_tx_oe_n` (12 ns); the three strobe outputs `f_psync_o`, `f_pdbin_o`, `f_pwr_n_o` (clock to pad at most 9 ns) | On 22 December 2026, `f_pdbin` to `ls_di_tx_oe_n` and `f_phlda` to `ls_di_tx_oe_n` were under 12 ns on every client build. `f_phlda` to `ls_ctl_tx_oe_n` had no path, because `ls_ctl_tx_oe_n` was constant 1. `f_psync_o` arrived at 8.709 ns and `f_pdbin_o` at 8.686 ns. `f_pwr_n_o` is constant, so no strobe path was reported. See `REMAINING_CHECKS.md`. |
-| `client_cdc.rpt` | Synchronizer chains (`*_meta`, `*_s`, `*_sync`) recognized as safe (`ASYNC_REG` from the VHDL attributes); in Run B, additionally the chains `rxd_m/rxd_s`, `cts_m/cts_s`, `dsr_m/dsr_s` in `usart8251.vhdl` | The CDC-fix rerun reported CDC-1 Critical 0 on the default client, the SIO-2 client, and the boot ROM build. The USART chains, including `cts_m`/`cts_s`, are CDC-3. See `REMAINING_CHECKS.md`. |
+| `client_cdc.rpt` | Synchronizer chains (`*_meta`, `*_s`, `*_sync`) recognized as safe (`ASYNC_REG` from the VHDL attributes); in Run B, additionally the chains `rxd_m/rxd_s` and `dsr_m/dsr_s` in `usart8251.vhdl` | The rerun reported CDC-1 Critical 0 on the default client, the SIO-2 client, and the boot ROM build. The USART chains `rxd_m` and `dsr_m` are CDC-3. `cts_m` is absent while Clear To Send is disabled. See `REMAINING_CHECKS.md`. |
 | `client_methodology.rpt` | Notes on clocks, unconstrained paths | informative, not required |
 | `client_clock_interaction.rpt` | Clock domains | only `clk_100mhz` (bus clocks are data, not a clock) |
 
 ## 4. Expected result
 
 - Run A, Run B and Run C on 22 December 2026: synthesis, placement, and routing completed without `ERROR`; DRC reported warnings and no errors; WNS and WHS were at least 0 at 100 MHz. The live pad-to-pad paths and the reported strobes met the limits. `f_phlda` to `ls_ctl_tx_oe_n` had no path.
-- Run B compared with A: 595 look-up tables and 562 flip-flops, against 285 and 296. Both use 16 RAMB36. Run C uses 619 look-up tables, 628 flip-flops, 16 RAMB36 and 1 RAMB18.
-- The four CDC-fix logs have no `CRITICAL WARNING` line. `ASYNC_REG` is a VHDL attribute, so the implementation re-read of the XDC does not look up those cells.
+- Run B compared with A: 591 look-up tables and 542 flip-flops, against 285 and 296. Both use 16 RAMB36. Run C uses 608 look-up tables, 591 flip-flops, 16 RAMB36 and 1 RAMB18.
+- The four logs have no `CRITICAL WARNING` line. `ASYNC_REG` is a VHDL attribute, so the implementation re-read of the XDC does not look up those cells.
 
 ## 5. Which results would change the design
 
@@ -74,7 +74,7 @@ The generics appear in the header of the log file (`<out>/client_vivado.log`, li
 
 ## 6. Feedback
 
-The 22 December 2026 CDC-fix results are in [REMAINING_CHECKS.md](REMAINING_CHECKS.md). `report_io` showed pull-ups on `exp[8]` and `exp[9]`. `exp[6]` has no FPGA pull-up. `DRIVE` and `SLEW` on the expansion outputs are still unset. CDC-1 Critical is zero. The missing `f_phlda` to `ls_ctl_tx_oe_n` path is recorded and not fixed.
+The 22 December 2026 results after the overlay and synchronizer changes are in [REMAINING_CHECKS.md](REMAINING_CHECKS.md). `exp[6]` has no FPGA pull-up. `DRIVE` and `SLEW` on the expansion outputs are still unset. CDC-1 Critical is zero. The missing `f_phlda` to `ls_ctl_tx_oe_n` path is recorded and not fixed.
 
 ## 7. What is deliberately omitted here
 

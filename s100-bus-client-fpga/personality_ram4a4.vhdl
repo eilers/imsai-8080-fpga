@@ -9,7 +9,9 @@
 --     s100_client_bus_control can pre-switch to P_SLAVE_RD; ls_di_tx_oe_n is
 --     then enabled directly from raw pDBIN (< 25 ns to DI valid).
 --   * Honours PHANTOM* (pin 67, active low): disables RAM read/write while a
---     phantom overlay memory is active.
+--     phantom overlay memory is active. The pin passes a two-flop synchronizer.
+--     phantom_ovl_i is the boot-ROM overlay mask; it is already in clk, so the
+--     RAM applies it in the same clock as the synchronized address and sMEMR.
 --   * Honours sINTA (pin 96): never responds during interrupt acknowledge.
 --   * Supports RAM 4A-4 Port FEh (write protect / unprotect / status / INT*
 --     clear per 1 KiB block across all 64 KiB). All 64 blocks start
@@ -46,6 +48,7 @@ entity personality_ram4a4 is
     pwr_n_i     : in  std_logic;
     mwrt_i      : in  std_logic;
     phantom_n_i : in  std_logic;
+    phantom_ovl_i : in  std_logic;      -- '1' = boot overlay masks this RAM cycle
 
     -- Interface to s100_client_bus_interface.
     slave_rd_req : out std_logic;
@@ -137,8 +140,9 @@ architecture rtl of personality_ram4a4 is
   -- Edge latches so each strobe performs exactly one write or port action.
   signal write_seen : std_logic := '0';
   signal io_wr_seen : std_logic := '0';
-  -- After synchronized MWRT, wait two clocks so PHANTOM* can pass the same
-  -- two-flop synchronizer before the write decision. 100 MHz, so 20 ns.
+  -- After synchronized MWRT, wait two clocks so the PHANTOM* pin can pass the
+  -- same two-flop synchronizer before the write decision. 100 MHz, so 20 ns.
+  -- The overlay mask is already in clk and is checked at that decision.
   constant PHANTOM_WAIT_CLKS : positive := 2;
   signal wr_pend : std_logic := '0';
   signal wr_wait : integer range 0 to PHANTOM_WAIT_CLKS := 0;
@@ -157,7 +161,7 @@ begin
   -- Arm slave read early (during T1) so bus_control enters P_SLAVE_RD before pDBIN rises.
   mem_rd_arm <= '1' when (rst = '0' and slave_ok = '1' and smemr_s = '1' and
                           sinta_s = '0' and sout_s = '0' and sinp_s = '0' and
-                          phantom_s = '1')
+                          phantom_s = '1' and phantom_ovl_i = '0')
                 else '0';
 
   fe_rd_arm <= '1' when (ENABLE_PORT_FE and rst = '0' and slave_ok = '1' and
@@ -253,7 +257,8 @@ begin
         -- PHANTOM* suppresses it) so releasing PHANTOM* near MWRT falling
         -- cannot cause a spurious trailing-edge write.
         -- The write decision waits PHANTOM_WAIT_CLKS after synchronized MWRT,
-        -- so a PHANTOM* that is asserted with the strobe has passed the synchronizer.
+        -- so a PHANTOM* pin that is asserted with the strobe has passed the
+        -- synchronizer. The overlay mask is already in clk.
         mem_wr_en := (slave_ok = '1') and (mwrt_s = '1') and (do_rx_valid = '1');
         if slave_ok = '0' then
           write_seen <= '0';
@@ -266,7 +271,7 @@ begin
             wr_pend    <= '0';
             wr_wait    <= 0;
             write_seen <= '1';
-            if phantom_s = '1' then
+            if phantom_s = '1' and phantom_ovl_i = '0' then
               blk_idx := to_integer(unsigned(a_q(15 downto 10)));
               if protected_blocks(blk_idx) = '0' then
                 ram(to_integer(unsigned(a_q))) <= d_q;
