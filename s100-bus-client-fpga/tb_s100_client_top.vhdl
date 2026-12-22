@@ -4,10 +4,15 @@
 -- CFG selects the personality:
 --   RAM     RAM 4A-4 write and read
 --   SIO2    serial personality answers its data port
---   BOOTROM boot ROM answers address 0000h, and the RAM stays off in the window
+--   BOOTROM boot ROM answers address 0000h. The overlay checks park the pad
+--           address at 0100h, outside the window, until PHANTOM* is released,
+--           then step into the window. The RAM must not answer or write that
+--           window cycle, even though this FPGA still drives PHANTOM*.
 --
 -- Abbreviations: FPGA = Field Programmable Gate Array; RAM = random-access
--- memory; SIO-2 = serial personality; GHDL = GNU VHDL simulator.
+-- memory; ROM = read-only memory; SIO-2 = serial personality; GHDL = GNU VHDL
+-- simulator; PHANTOM* = the S-100 line that disables RAM so the boot ROM can
+-- answer, active low; MWRT = memory-write strobe.
 -------------------------------------------------------------------------------
 library ieee;
 use ieee.std_logic_1164.all;
@@ -49,6 +54,7 @@ architecture sim of tb_s100_client_top is
 
   signal ram_rd_req : std_logic;
   signal ram_act_wr : std_logic;
+  signal ram_a_q    : std_logic_vector(15 downto 0) := (others => '0');
   signal ram_answered : boolean := false;
   signal ram_wrote    : boolean := false;
 begin
@@ -63,7 +69,7 @@ begin
   dut : entity work.s100_client_main
     generic map (
       ENABLE_PORT_FE => true, ENABLE_WP_INT => true, DMA_CTRL_EN => false,
-      ENABLE_RAM => cfg_ram or cfg_rom, ENABLE_SIO2 => cfg_sio, ENABLE_BOOTROM => cfg_rom,
+      ENABLE_RAM => true, ENABLE_SIO2 => cfg_sio, ENABLE_BOOTROM => cfg_rom,
       SIO_BASE_PORT => x"02", SIO_BAUD_DIV => 8, BOOTROM_DRIVE_PHANTOM => cfg_rom
     )
     port map (
@@ -88,13 +94,25 @@ begin
   ram_rd_req <= <<signal dut.ram_rd_req : std_logic>>;
   ram_act_wr <= <<signal dut.act_wr : std_logic>>;
 
-  ram_mask_mon : process (clk)
+  -- The RAM personality stays enabled in every configuration of this bench so
+  -- the synchronized address a_q can be named. GHDL does not resolve that
+  -- external name from inside a generate statement.
+  ram_a_q <= <<signal dut.gen_ram.u_ram.a_q : std_logic_vector(15 downto 0)>>;
+
+  -- Watch the RAM request for the whole cycle, not only on the rising clock.
+  -- The window is the synchronized RAM address a_q, not the raw pad f_a.
+  -- The overlay mask is combinational from the boot ROM address, so it settles
+  -- in the same timestep. Wait 1 fs before judging, so that settle is not
+  -- counted as a RAM answer. A real request stays high for clocks.
+  ram_mask_mon : process
   begin
-    if rising_edge(clk) then
-      if cfg_rom and ram_rd_req = '1' and f_a(15 downto 8) = x"00" then
+    wait on ram_rd_req, ram_act_wr, ram_a_q;
+    wait for 1 fs;
+    if cfg_rom and ram_a_q(15 downto 8) = x"00" then
+      if ram_rd_req = '1' then
         ram_answered <= true;
       end if;
-      if cfg_rom and ram_act_wr = '1' and f_a(15 downto 8) = x"00" then
+      if ram_act_wr = '1' then
         ram_wrote <= true;
       end if;
     end if;
@@ -157,6 +175,50 @@ begin
       wait for 200 ns;
     end procedure;
 
+    -- Leave the boot window so PHANTOM* is released and the RAM pin
+    -- synchronizer sees the line high. A later step into the window then
+    -- reaches the RAM before that pin synchronizer can clear again.
+    procedure park_outside_window is
+    begin
+      idle;
+      f_a <= x"0100";
+      wait for 300 ns;
+      assert f_phantom_n /= '0'
+        report "BOOTROM: PHANTOM* stayed low at address 0100h"
+        severity failure;
+    end procedure;
+
+    -- Write that steps from 0100h into the window and raises MWRT before the
+    -- PHANTOM* pin synchronizer can hide a missing overlay mask.
+    procedure window_write_from_outside(data : std_logic_vector(7 downto 0)) is
+    begin
+      park_outside_window;
+      f_a     <= x"0100";
+      f_mwrt  <= '0';
+      f_smemr <= '0';
+      f_swo_n <= '0';
+      f_psync <= '1';
+      tb_d    <= x"00";
+      wait for 250 ns;
+      f_psync <= '0';
+      tb_d    <= data;
+      f_pwr_n <= '0';
+      wait for 200 ns;
+      -- Raise MWRT while the address is still 0100h, then step into the window
+      -- before the write decision. The decision then lands while the PHANTOM*
+      -- pin synchronizer still sees the released line. MWRT is active high.
+      f_mwrt <= '1';
+      wait for 10 ns;
+      f_a    <= x"0020";
+      wait for 80 ns;
+      f_mwrt  <= '0';
+      f_pwr_n <= '1';
+      wait for 200 ns;
+      tb_d    <= (others => 'Z');
+      f_swo_n <= '1';
+      wait for 200 ns;
+    end procedure;
+
     procedure io_read(port_n : std_logic_vector(7 downto 0); data : out std_logic_vector(7 downto 0)) is
     begin
       f_a     <= port_n & port_n;
@@ -199,10 +261,11 @@ begin
       mem_read(x"0000", rd);
       assert rd = BOOTROM_IMAGE(0)
         report "BOOTROM: address 0000h did not return the first ROM byte" severity failure;
-      mem_write(x"0020", x"99");
+      park_outside_window;
       mem_read(x"0020", rd);
       assert rd = BOOTROM_IMAGE(16#20#)
         report "BOOTROM: address 0020h did not return the ROM byte" severity failure;
+      window_write_from_outside(x"99");
       wait for 20 ns;
       assert not ram_answered
         report "BOOTROM: RAM answered a boot-window read before the overlay mask"
