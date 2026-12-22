@@ -207,6 +207,7 @@ architecture sim of tb_s100_system is
   -- Protocol and 2 MHz timing monitor state
   signal poc_released      : boolean := false;
   signal ctl_overlap_ok    : boolean;
+  signal bench_hold_grant  : boolean := false;
   -- CTL_LATE only. Released ('Z') on the legal run.
   signal tb_late_psync     : std_logic := 'Z';
   signal tb_late_drv       : std_logic := '0';
@@ -348,7 +349,8 @@ architecture sim of tb_s100_system is
   begin
     return not any_drv(d.a) and not any_drv(d.do_bus) and not any_drv(d.di_bus)
       and d.psync = '0' and d.pdbin = '0' and d.pwr_n = '0'
-      and d.sout = '0' and d.sinp = '0' and d.smemr = '0' and d.swo_n = '0';
+      and d.sout = '0' and d.sinp = '0' and d.smemr = '0' and d.swo_n = '0'
+      and d.sm1 = '0' and d.shlta = '0' and d.sinta = '0' and d.sstack = '0';
   end function;
 
   -- After the master has the bus again, the client may drive DI to answer a read.
@@ -626,7 +628,8 @@ begin
               overlap_ok => ctl_overlap_ok);
 
   -- Float time of pSYNC, pDBIN and pWR* while the bus changes master.
-  -- Take-over starts when the master releases the line after pHLDA rises.
+  -- Take-over starts when the client drives the line while the master still
+  -- drives it. The master releases only after a disable line falls.
   -- Give-back starts when the client releases the line after pHLDA falls.
   -- A gap ends when one master drives the line again.
   -- A bench HOLD that the client did not request leaves the client off the
@@ -868,6 +871,23 @@ begin
         end if;
       end if;
     end loop;
+  end process;
+
+  -- During a bench HOLD the client did not request, the client must stay off
+  -- every driven line, and the master must keep driving while no disable line
+  -- has fallen.
+  bench_hold_mon : process (c_bus_drv, m_bus_drv, phlda, adsb_n, sdsb_n, cdsb_n, bench_hold_grant)
+  begin
+    if bench_hold_grant and to_x01(phlda) = '1' then
+      assert client_off(c_bus_drv)
+        report "client drove the bus during a HOLD* it did not request"
+        severity error;
+      if to_x01(adsb_n) /= '0' and to_x01(sdsb_n) /= '0' and to_x01(cdsb_n) /= '0' then
+        assert any_drv(m_bus_drv.a) or m_bus_drv.psync = '1' or m_bus_drv.pdbin = '1'
+          report "master stopped driving while pHLDA was high and no disable line had fallen"
+          severity error;
+      end if;
+    end if;
   end process;
 
   -- Unused J5 connector pins must not be driven by the client.
@@ -2201,8 +2221,11 @@ begin
       wait until to_x01(phlda) = '1' for 5 us;
     end if;
     check(to_x01(phlda) = '1', "S8: master did not grant HOLD* while halted");
+    bench_hold_grant <= true;
     wait for 1 us;
     check(client_off(c_bus_drv), "S8: client drove the bus for a HOLD* it did not request");
+    check(any_drv(m_bus_drv.a) or m_bus_drv.psync = '1' or m_bus_drv.pdbin = '1',
+          "S8: master stopped driving during a HOLD* the client did not request");
     check(to_x01(adsb_n) /= '0' and to_x01(sdsb_n) /= '0' and to_x01(dodsb_n) /= '0'
           and to_x01(cdsb_n) /= '0',
           "S8: client pulled a disable line for a HOLD* it did not request");
@@ -2218,6 +2241,7 @@ begin
     if to_x01(phlda) /= '0' then
       wait until to_x01(phlda) = '0' for 5 us;
     end if;
+    bench_hold_grant <= false;
     check(to_x01(phlda) = '0', "S8: pHLDA did not fall after HOLD* was released");
     wait for 1 us;
     check(to_x01(shlta) = '1' and to_x01(pwait) = '1',
@@ -2256,8 +2280,11 @@ begin
       wait until to_x01(phlda) = '1' for 10 us;
     end if;
     check(to_x01(phlda) = '1', "S9: pHLDA did not rise after XRDY was released");
+    bench_hold_grant <= true;
     wait for 500 ns;
     check(client_off(c_bus_drv), "S9: client drove the bus for a HOLD* it did not request");
+    check(any_drv(m_bus_drv.a) or m_bus_drv.psync = '1' or m_bus_drv.pdbin = '1',
+          "S9: master stopped driving during a HOLD* the client did not request");
     check(to_x01(adsb_n) /= '0' and to_x01(sdsb_n) /= '0' and to_x01(dodsb_n) /= '0'
           and to_x01(cdsb_n) /= '0',
           "S9: client pulled a disable line for a HOLD* it did not request");
@@ -2271,6 +2298,7 @@ begin
     if to_x01(phlda) /= '0' then
       wait until to_x01(phlda) = '0' for 10 us;
     end if;
+    bench_hold_grant <= false;
     check(to_x01(phlda) = '0', "S9: pHLDA did not fall after HOLD* was released");
     run_bus_cycle(CYC_MEM_READ, '0', '0', x"0010", x"00", rd);
     check(rd = x"3C", "S9: master did not resume after the XRDY hold");

@@ -182,7 +182,7 @@ Short form of the citations: "Manual p. X" = "IMSAI SIO-2 Manual, page X, sectio
 
 ## Risks
 
-* The RAM personality is bypassed only via generics; a change of its behaviour with default generics was checked by the unchanged system test run (71 checks per stage) and the RAM part of S1/S14. Only the read multiplexer and `ram_phantom_n <= phantom_i and not rom_phantom_ovl` were touched.
+* The RAM personality is selected by generics. The clock-domain-crossing fix also changed the address and data capture in `personality_ram4a4.vhdl`. The system test run and the RAM part of S1/S14 check the default generics.
 * PHANTOM\* driver: timing against real cards unverified (see measurement list). Cards with a fast strobe or without disable on write cycles can collide with the overlay (data-bus conflict between ROM and RAM card, or RAM overwritten by accident).
 * PHANTOM\* is driven combinationally from the second address synchronizer stage. A metastable first stage is resolved by that second stage before the window decode. A later address change can still move the pin in the same clock, because the drive is no longer registered.
 * The driver can never pull the bus high (only `'0'`/`'Z'`), and without `ENABLE_BOOTROM` the line remains released; both are checked in the simulation. In slave mode off (DMA) it is not driven.

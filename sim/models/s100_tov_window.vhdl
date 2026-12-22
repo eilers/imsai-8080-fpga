@@ -38,7 +38,9 @@ architecture sim of s100_tov_window is
   signal xs2_ok : boolean := false;
 begin
   -- Level check: CDSB* still high while pHLDA is high is the overlap itself.
-  xs1_ok <= to_x01(phlda) = '1' and to_x01(cdsb_n) /= '0';
+  -- A bench HOLD that the client did not request leaves the client off the
+  -- control lines. That grant is not a legal overlap.
+  xs1_ok <= to_x01(phlda) = '1' and to_x01(cdsb_n) /= '0' and to_x01(client_ctl) = '1';
   overlap_ok <= xs1_ok or xs1_tail or xs2_ok;
 
   xs1_release : process

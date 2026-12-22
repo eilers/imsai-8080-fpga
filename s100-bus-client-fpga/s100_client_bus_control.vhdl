@@ -34,11 +34,11 @@
 --   1. HOLD* low.
 --   2. The control lines (pSYNC, pDBIN, pWR*) are enabled directly from the raw
 --      pHLDA pin, with idle levels already applied by the cycle generator. The
---      IMSAI bus master floats them at the same moment, so this closes the gap.
---   3. After 40 ns: ADSB*, SDSB*, DODSB* low.
+--      IMSAI bus master keeps driving them until ADSB*, SDSB*, or CDSB* falls.
+--   3. ADSB*, SDSB*, and DODSB* stay high through the overlap.
 --   4. After 250 ns in total (both masters drive the control lines): wait for
---      the next PHI edge, then CDSB* low.
---   5. A/S and DO drivers on.
+--      the next PHI edge, then ADSB*, SDSB*, DODSB*, and CDSB* fall together.
+--   5. Wait 8 clocks, then A/S and DO drivers on.
 -- XS II (give back):
 --   0. After the last strobe the drivers stay on for 100 ns (hold time; the
 --      CP-A ends MWRT about 40 ns after pWR*). A reset behaves the same.

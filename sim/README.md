@@ -42,7 +42,7 @@ exits 0 after an error-severity assert unless `--exit-severity=error` is given (
 
 | Axis | Values |
 |---|---|
-| Delay corner (`CORNER`) | `TYP`, `MIN`, `MAX`, `SETUP_WC` (gating); `HOLD_WC` (finding) |
+| Delay corner (`CORNER`) | `TYP`, `MIN`, `MAX`, `SETUP_WC`, `HOLD_WC` (gating) |
 | Client clock phase (`CLIENT_PHASE_PS`) | 0 to 9 ns in 1 ns steps against the master clock |
 | Client clock offset (`CLIENT_PPM`) | -100, +100 (assumed oscillator tolerance), -2000, +2000 |
 | CP-A delay (`CPA_MODE`) | `ASSUMED` = 40 ns (gating); `CORNER` = 12 / 34 / 65 ns (finding runs, 3x7400+8T97); `CORNER_LS` = 12 / 38 / 58 ns (finding runs, 3x74LS00+8T97, ECO 24-0001) |
@@ -255,7 +255,7 @@ Now `pDBIN` falls `RD_HOLD_NS` = 70 ns before that change (at 1440 ns instead of
 after the start of T1, the next T1 starts at 1500 ns, address and status change at 1510 ns).
 `pDBIN` is 930 ns wide instead of 1000 ns (tDB minimum 450 ns); the data is sampled at 1250 ns
 and is not affected. The cycle length is unchanged. 70 ns keeps the
-non-gating `HOLD_WC` corner (strobe path 10.4 ns late) at 59.6 ns; 60 ns would give 49.6 ns there.
+gating `HOLD_WC` corner (strobe path 10.4 ns late) at 59.6 ns; 60 ns would give 49.6 ns there.
 
 Measured by `rd_hold_mon`: master min 70 ns (`HOLD_WC`: 59.6 ns), DMA reads of the client min
 150 ns (end of the measurement window, no change inside it). The monitor must make at least

@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """
-Test of vivado/parse_timing_reports.py on hand-made SYNTHETIC reports.
+Test of vivado/parse_timing_reports.py.
 
-The two .rpt files next to this test were written by hand in the layout of
-Vivado report_timing output. They were NOT produced by Vivado and their numbers
-are invented. The measured-value test uses the committed data-pad minimum and
-maximum. The clock test uses Vivado 2022.2 Hold and Setup path types.
+vivado_client_timing_paths.rpt and vivado_master_timing_paths.rpt are Vivado
+2022.2 report_timing outputs. The test parses those reports and checks that
+the result matches the committed pad-delay package. The synthetic_*.rpt files
+are hand-made reports for the parser edge cases. The clock test uses Vivado
+2022.2 Hold and Setup path types.
 
 Run:  python3 vivado/test/test_parse_timing_reports.py
 """
@@ -55,6 +56,19 @@ Slack (MET) :             1.000ns
 class ParserTest(unittest.TestCase):
     def test_committed_package_holds_measured_values(self):
         text = COMMITTED.read_text()
+        for line in MEASURED.values():
+            self.assertIn(line, text)
+
+    def test_vivado_reports_produce_the_committed_package(self):
+        client = HERE / "vivado_client_timing_paths.rpt"
+        master = HERE / "vivado_master_timing_paths.rpt"
+        self.assertTrue(client.is_file(), "Vivado client timing report is missing")
+        self.assertTrue(master.is_file(), "Vivado master timing report is missing")
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "pkg.vhdl"
+            r = run("--client", str(client), "--master", str(master), "--out", str(out))
+            self.assertEqual(r.returncode, 0, r.stderr)
+            text = out.read_text()
         for line in MEASURED.values():
             self.assertIn(line, text)
 

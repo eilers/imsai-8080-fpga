@@ -483,10 +483,13 @@ begin
               assert false report "ADP_OE_N (EXP6) driven although ADP_FORCE_ENABLE is false" severity error;
             end if;
           when 0 | 2 | 10 | 11 =>
+            -- A same-level second driver resolves to 'X'. '0' or '1' alone
+            -- is not enough: the pin must be driven by one driver.
             if exp(i) /= '0' and exp(i) /= '1' then
               exp_err_cnt <= exp_err_cnt + 1;
               assert false report "J5 EXP" & integer'image(i) & " is " & std_logic'image(exp(i)) &
-                                  " (output expected to be driven 0/1)" severity error;
+                                  " (output expected to be driven 0/1, a same-level second driver is X)"
+                                  severity error;
             end if;
           when others => null;
         end case;
@@ -533,6 +536,61 @@ begin
   u_tov : entity work.s100_tov_window
     port map (phlda => phlda, cdsb_n => cdsb_n, client_ctl => c_bus_drv.psync,
               overlap_ok => ctl_overlap_ok);
+
+  -- tOV is a minimum overlap. A client take-over or give-back shorter than
+  -- 200 ns fails. tOV = IEEE 696 Table 9 overlap time.
+  tov_min : process
+    variable t0 : time;
+    variable saw : boolean;
+  begin
+    wait until to_x01(poc_n) = '1';
+    loop
+      wait until to_x01(phlda) = '1';
+      saw := m_bus_drv.psync = '1' and c_bus_drv.psync = '1';
+      t0 := now;
+      while not saw and to_x01(phlda) = '1' and now - t0 < 2 us loop
+        wait until (m_bus_drv.psync = '1' and c_bus_drv.psync = '1') or to_x01(phlda) = '0'
+          for 2 us - (now - t0);
+        saw := m_bus_drv.psync = '1' and c_bus_drv.psync = '1';
+      end loop;
+      if saw then
+        t0 := now;
+        wait until m_bus_drv.psync /= '1' or c_bus_drv.psync /= '1' for 2 us;
+        assert now - t0 >= 200 ns
+          report "pSYNC take-over overlap " & time'image(now - t0) &
+                 " is shorter than IEEE 696 tOV 200 ns"
+          severity error;
+      elsif c_bus_drv.psync = '1' then
+        assert false
+          report "pSYNC take-over had no overlap between the master and the client"
+          severity error;
+      end if;
+      if to_x01(phlda) = '1' then
+        wait until to_x01(phlda) = '0';
+      end if;
+      if c_bus_drv.psync = '1' then
+        saw := m_bus_drv.psync = '1' and c_bus_drv.psync = '1';
+        t0 := now;
+        while not saw and c_bus_drv.psync = '1' and now - t0 < 2 us loop
+          wait until (m_bus_drv.psync = '1' and c_bus_drv.psync = '1') or c_bus_drv.psync = '0'
+            for 2 us - (now - t0);
+          saw := m_bus_drv.psync = '1' and c_bus_drv.psync = '1';
+        end loop;
+        if saw then
+          t0 := now;
+          wait until m_bus_drv.psync /= '1' or c_bus_drv.psync /= '1' for 2 us;
+          assert now - t0 >= 200 ns
+            report "pSYNC give-back overlap " & time'image(now - t0) &
+                   " is shorter than IEEE 696 tOV 200 ns"
+            severity error;
+        else
+          assert false
+            report "pSYNC give-back had no overlap between the master and the client"
+            severity error;
+        end if;
+      end if;
+    end loop;
+  end process;
 
   -- Postponed so the tOV window flag has settled in the same time step as pHLDA.
   own_mon : postponed process (all)

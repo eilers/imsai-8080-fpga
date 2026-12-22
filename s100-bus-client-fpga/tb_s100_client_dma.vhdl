@@ -18,10 +18,10 @@
 -- Models
 --   * Permanent master: behaves like s100_master.vhdl. It starts cycles with
 --     pSYNC/pDBIN at 2 MHz, grants HOLD* only between cycles (pHLDA 16 ns after
---     the PHI edge), floats ALL its drivers after the board translator disable
---     (74ACT245 disable plus pad, modelled as 40 ns), honours the four
---     disable lines through a 20 ns synchronizer, and drives again as soon as
---     pHLDA is low and no disable line is low.
+--     the PHI edge), keeps the shared address, status, and strobe enable on
+--     after pHLDA until ADSB*, SDSB*, or CDSB* falls, releases DO on pHLDA,
+--     honours the four disable lines through a 20 ns synchronizer, and drives
+--     again as soon as pHLDA is low and no disable line is low.
 --   * CP-A: MWRT = pWR* low AND sOUT low, 40 ns delay.
 --   * Memory: writes on the trailing edge of MWRT (it samples address and data
 --     then), reads while pDBIN and sMEMR are high.
@@ -173,7 +173,6 @@ architecture sim of tb_s100_client_dma is
   signal slave_test    : std_logic := '0';
   signal slave_hits    : natural := 0;
   signal gap_check_en  : std_logic := '1';
-  signal gap_max       : time := 0 ns;
   signal gap_count     : natural := 0;
   signal last_dbin_width : time := 0 ns;
 begin
@@ -290,8 +289,8 @@ begin
   cdsb_d  <= transport lvc(b_cdsb_n)  after 20 ns;
   dodsb_d <= transport lvc(b_dodsb_n) after 20 ns;
 
-  m_bus_oe_n <= '0' when (m_phlda_r = '0' and adsb_d = '1' and cdsb_d = '1'
-                          and sdsb_d = '1') else '1';
+  -- Shared enable stays on after pHLDA until a disable line falls.
+  m_bus_oe_n <= '0' when (adsb_d = '1' and cdsb_d = '1' and sdsb_d = '1') else '1';
   m_do_oe_n  <= '0' when (m_phlda_r = '0' and dodsb_d = '1') else '1';
 
   u_m_as : entity work.tb_tri_buf
@@ -424,12 +423,22 @@ begin
     end if;
   end process;
 
-  contention : process (b_as, b_ctl, b_do, b_di, b_phlda, mwrt, f_as, f_d,
-                        m_bus_oe_n, m_do_oe_n, p_dma_tx_oe_n, p_ctl_tx_oe_n,
-                        p_do_tx_oe_n, p_di_tx_oe_n, rd_oe_n, b_cdsb_n,
-                        client_ctl_drove)
+  contention : process
     variable ctl_overlap : boolean;
+    variable t_fall : time := 0 ns;
+    variable t_cdsb : time := 0 ns;
   begin
+    wait on b_as, b_ctl, b_do, b_di, b_phlda, mwrt, f_as, f_d,
+            m_bus_oe_n, m_do_oe_n, p_dma_tx_oe_n, p_ctl_tx_oe_n,
+            p_do_tx_oe_n, p_di_tx_oe_n, rd_oe_n, b_cdsb_n,
+            client_ctl_drove
+      for 10 ns;
+    if b_phlda'event and b_phlda = '0' then
+      t_fall := now;
+    end if;
+    if b_cdsb_n'event and b_cdsb_n = '0' then
+      t_cdsb := now;
+    end if;
     if now > 200 ns then
       assert not hasx(b_as)  report "contention on address/status lines: " & to_string(b_as) & " master_oe_n=" & std_logic'image(m_bus_oe_n) & " dma_tx_oe_n=" & std_logic'image(p_dma_tx_oe_n) & " own=" & to_string(own_code) severity failure;
       assert not hasx(b_ctl) report "contention on pSYNC/pDBIN/pWR*: b_ctl=" & to_string(b_ctl) & " master=" & to_string(m_ctl) & " master_oe_n=" & std_logic'image(m_bus_oe_n) & " ctl_tx_oe_n=" & std_logic'image(p_ctl_tx_oe_n) & " client=" & to_string(p_ctl_o) & " own=" & to_string(own_code) severity failure;
@@ -446,9 +455,13 @@ begin
       assert not (rd_oe_n = '0' and p_di_tx_oe_n = '0')
         report "second strong driver on DI" severity failure;
       -- Give-back overlap is legal only when the client actually drove.
-      ctl_overlap := (b_phlda = '1' and b_cdsb_n /= '0')
+      -- The design holds the control lines for 27 clocks (270 ns) after FPGA
+      -- pHLDA falls. 340 ns covers that hold plus the translator delay.
+      -- The wait above wakes this process when that window ends.
+      ctl_overlap := (b_phlda = '1' and p_ctl_tx_oe_n = '0'
+                      and (b_cdsb_n /= '0' or (now - t_cdsb) < 80 ns))
                      or (b_phlda = '0' and client_ctl_drove
-                         and b_phlda'last_event < 220 ns);
+                         and (now - t_fall) < 340 ns);
       assert ctl_overlap or not (m_bus_oe_n = '0' and p_ctl_tx_oe_n = '0')
         report "second strong driver on pSYNC/pDBIN/pWR*" severity failure;
     end if;
@@ -613,30 +626,48 @@ begin
     end if;
   end process;
 
-  -- Gap in which pSYNC floats during the take over. The measurement starts
-  -- when the master releases, even if the line never reaches 'H'.
+  -- Take-over: the master keeps driving after pHLDA until a disable line
+  -- falls. The client must overlap that drive, and must not drive address
+  -- until 8 clocks (80 ns) after CDSB* falls.
   gap : process
-    variable t1 : time;
+    variable t_ctl : time;
+    variable t_cdsb : time;
   begin
     wait until rising_edge(b_phlda);
     if gap_check_en = '1' then
-      -- wait until does not fire when the master enable is already off.
-      if m_bus_oe_n /= '1' then
-        wait until m_bus_oe_n = '1' for 200 ns;
-      end if;
-      assert m_bus_oe_n = '1' report "master did not release pSYNC after pHLDA" severity failure;
-      t1 := now;
+      assert m_bus_oe_n = '0'
+        report "master released the shared enable at pHLDA, before a disable line fell"
+        severity failure;
       if p_ctl_tx_oe_n /= '0' then
         wait until p_ctl_tx_oe_n = '0' for 2 us;
       end if;
       assert p_ctl_tx_oe_n = '0' report "pSYNC never driven after pHLDA" severity failure;
-      gap_count <= gap_count + 1;
-      if now - t1 > gap_max then
-        gap_max <= now - t1;
-      end if;
-      assert now - t1 <= 80 ns
-        report "pSYNC take-over gap " & time'image(now - t1) & " exceeded 80 ns"
+      assert m_bus_oe_n = '0'
+        report "master released the shared enable before the client drove the control lines"
         severity failure;
+      t_ctl := now;
+      if b_cdsb_n /= '0' then
+        wait until b_cdsb_n = '0' for 2 us;
+      end if;
+      -- A withdrawn request can give the bus back before CDSB* falls.
+      if b_cdsb_n = '0' then
+        t_cdsb := now;
+        assert now - t_ctl >= 200 ns
+          report "pSYNC take-over overlap " & time'image(now - t_ctl) &
+                 " is shorter than IEEE 696 tOV 200 ns"
+          severity failure;
+        gap_count <= gap_count + 1;
+        if p_dma_tx_oe_n = '0' then
+          assert false report "client drove address before the 8-clock wait" severity failure;
+        end if;
+        wait until p_dma_tx_oe_n = '0' for 2 us;
+        if p_dma_tx_oe_n = '0' then
+          assert now - t_cdsb >= 80 ns
+            report "client address enable turned on " & time'image(now - t_cdsb) &
+                   " after CDSB*, before the 8-clock wait"
+            severity failure;
+        end if;
+      end if;
     end if;
   end process;
 
@@ -740,6 +771,10 @@ begin
       assert p_ctl_tx_oe_n = '1' report "client control drivers stayed on after give-back" severity failure;
       assert now - t0 >= 200 ns
         report "give-back hold " & time'image(now - t0) & " is shorter than IEEE 696 tOV 200 ns"
+        severity failure;
+      assert now - t0 <= 340 ns
+        report "give-back hold " & time'image(now - t0) &
+               " is longer than the 270 ns design hold plus translator delay"
         severity failure;
       wait until slave_ok = '1' for 60 us;
       assert slave_ok = '1' report "XS II did not finish" severity failure;
@@ -946,7 +981,7 @@ begin
       report "number of memory writes differs from the number announced"
       severity failure;
     assert gap_count >= 2 report "gap was not measured" severity failure;
-    report "pSYNC gap during take over (largest): " & time'image(gap_max);
+    report "take-over overlaps measured: " & integer'image(gap_count);
     report "Test passed";
     finish;
     wait;

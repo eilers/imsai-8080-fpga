@@ -434,7 +434,8 @@ entity client_board_behav is
     SIO_LED_STRETCH  : positive := 5_000_000;
     ADP_FORCE_ENABLE : boolean  := false;
     BOOTROM_DRIVE_PHANTOM : boolean := true;
-    FPGA_UNCONFIGURED     : boolean := false
+    FPGA_UNCONFIGURED     : boolean := false;
+    J5_FPGA_FIGHT         : boolean := false
   );
   port (
     clk_100mhz  : in    std_logic;
@@ -540,15 +541,18 @@ architecture behav of client_board_behav is
   signal pin_f_psync_o, pin_f_pdbin_o, pin_f_pwr_n_o : std_logic;
   signal pin_exp : std_logic_vector(15 downto 0);
   signal fpga_exp_sl : std_logic_vector(15 downto 0);
+  -- FPGA expansion pin net. j5_logic makes a same-level second driver 'X'.
+  signal fpga_pin : work.j5_pkg.j5_logic_vector(15 downto 0);
   signal fpga_exp : work.j5_pkg.j5_logic_vector(15 downto 0);
   signal pin_led : std_logic;
   signal pin_ui_sck, pin_ui_latch, pin_ui_mosi : std_logic;
   signal u5_a_drv, u6_a_drv, u8_b_drv, u9_b_drv, u10_b_drv, u12_b_drv : std_logic_vector(7 downto 0);
   signal u13_a_drv, u14_b_drv, u15_a_drv, u16_b_drv : std_logic_vector(7 downto 0);
   signal c_as_strong, c_fd_strong : std_logic;
-  -- True for 320 ns after FPGA pHLDA falls, and only when the client was
-  -- driving the control lines. A bench HOLD that the client did not request
-  -- does not open this permission. tOV = IEEE 696 overlap time.
+  -- True for at most 340 ns after FPGA pHLDA falls, and only when the client
+  -- was driving the control lines. A later pHLDA fall restarts the window.
+  -- A bench HOLD that the client did not request does not open this
+  -- permission. tOV = IEEE 696 overlap time.
   signal ctl_giveback_ok : boolean := false;
 begin
   gnd_u7_b57  <= (others => '0');
@@ -671,8 +675,13 @@ begin
   ls_di_tx_oe_n  <= 'H';
 
   -- J5 series resistors and XDC pull-ups on the FPGA-side inputs.
+  u_j5_pin : entity work.j5_pin_adapt
+    port map (fpga => fpga_exp_sl, pin => fpga_pin);
+  -- Negative run: two same-level drivers on the FPGA expansion pin.
+  fpga_pin(12) <= '1' when J5_FPGA_FIGHT else 'Z';
+  fpga_pin(12) <= '1' when J5_FPGA_FIGHT else 'Z';
   u_j5_bridge : entity work.j5_fpga_bridge
-    port map (fpga => fpga_exp_sl, board => fpga_exp);
+    port map (fpga => fpga_pin, board => fpga_exp);
   gen_j5 : for i in 0 to 15 generate
     u_j5 : entity work.series_220
       port map (a => fpga_exp(i), b => exp(i));
@@ -833,12 +842,30 @@ begin
 
   ctl_giveback : process
     variable prev : std_logic := '0';
+    variable t0   : time := 0 ns;
   begin
-    wait on f_phlda;
+    wait on f_phlda, ls_ctl_tx_oe_n;
     if to_x01(prev) = '1' and to_x01(f_phlda) = '0' and
        to_x01(ls_ctl_tx_oe_n) = '0' then
       ctl_giveback_ok <= true;
-      wait for 320 ns;
+      t0 := now;
+      loop
+        wait on f_phlda, ls_ctl_tx_oe_n for 340 ns - (now - t0);
+        if to_x01(f_phlda) = '1' then
+          exit;
+        elsif f_phlda'event and to_x01(f_phlda) = '0' then
+          if to_x01(ls_ctl_tx_oe_n) = '0' then
+            t0 := now;
+            ctl_giveback_ok <= true;
+          else
+            exit;
+          end if;
+        elsif to_x01(ls_ctl_tx_oe_n) /= '0' then
+          exit;
+        elsif (now - t0) >= 340 ns then
+          exit;
+        end if;
+      end loop;
       ctl_giveback_ok <= false;
     end if;
     prev := f_phlda;
@@ -860,9 +887,9 @@ begin
       if to_x01(ls_do_tx_oe_n) = '0' and to_x01(f_phlda) = '0' then
         assert false report "client DO transmit enable is on while pHLDA is low" severity error;
       end if;
-      -- Give-back holds the control drivers for 200 ns after pHLDA falls
-      -- (IEEE 696 tOV minimum). After that window plus translator disable
-      -- delay the enable must be off.
+      -- Give-back holds the control drivers for 27 clocks (270 ns) after
+      -- FPGA pHLDA falls. IEEE 696 tOV is a 200 ns minimum. The permission
+      -- stays open for that hold plus translator delay, at most 340 ns.
       if to_x01(ls_ctl_tx_oe_n) = '0' and to_x01(f_phlda) = '0' and not ctl_giveback_ok then
         assert false report "client control transmit enable is on while pHLDA is low" severity error;
       end if;

@@ -121,6 +121,7 @@ nvc --std=2008 --work="$WORK_DIR" -a \
   sim/models/ttl_74lvc245a.vhdl \
   sim/models/j5_pkg.vhdl \
   sim/models/series_220.vhdl \
+  sim/models/j5_pin_adapt.vhdl \
   sim/models/j5_fpga_bridge.vhdl \
   sim/models/ttl_74hc595.vhdl \
   sim/models/oc_mosfet_stage.vhdl \
@@ -160,7 +161,7 @@ for st in "${STAGES[@]}"; do
   fi
   rm -f "$CFG_LOG"
 
-  for fault in DI_SAME ADDR_SAME CTL_SAME CTL_MC JP1_CPA J5_SAME; do
+  for fault in DI_SAME ADDR_SAME CTL_SAME CTL_MC JP1_CPA J5_SAME J5_FPGA_SAME; do
     NEG_LOG="$(mktemp -t cosim_neg.XXXXXX)"
     nvc --std=2008 --work="$WORK_DIR" -e -gSIM_STAGE="$st" -gFAULT="$fault" tb_harmful_neg >/dev/null
     set +e
@@ -168,7 +169,7 @@ for st in "${STAGES[@]}"; do
     neg_rc=$?
     set -e
     needle="NEG: second strong driver"
-    if [[ "$fault" == "J5_SAME" ]]; then
+    if [[ "$fault" == "J5_SAME" || "$fault" == "J5_FPGA_SAME" ]]; then
       needle="NEG: second strong driver on J5 EXP12"
     fi
     if [[ $neg_rc -ne 0 ]] && grep -q "$needle" "$NEG_LOG"; then

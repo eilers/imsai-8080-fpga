@@ -8,6 +8,7 @@
 --   JP1_CPA   master JP1 closed while the CP-A also drives MWRT
 --   CTL_SAME  testbench drives pSYNC while the master drives it
 --   J5_SAME   two testbench drivers put the same level on J5 EXP12
+--   J5_FPGA_SAME  two same-level drivers on the FPGA expansion pin net
 --
 -- Abbreviations: J5 = client expansion header.
 -------------------------------------------------------------------------------
@@ -85,7 +86,7 @@ begin
       );
 
     u_client : entity work.client_board_behav
-      generic map (DMA_CTRL_EN => false)
+      generic map (DMA_CTRL_EN => false, J5_FPGA_FIGHT => FAULT = "J5_FPGA_SAME")
       port map (
         clk_100mhz => clk, led => c_led, ui_leds => c_ui,
         a => a(15 downto 0), do_bus => do_bus, di_bus => di_bus,
@@ -124,6 +125,7 @@ begin
     u_client : entity work.client_board_struct
       generic map (
         DMA_CTRL_EN => false,
+        J5_FPGA_FIGHT => FAULT = "J5_FPGA_SAME",
         TIMING_EN => (SIM_STAGE = "TIMING"), CORNER => C_TYP
       )
       port map (
@@ -221,6 +223,9 @@ begin
       -- Both drivers put '1' on the connector net. std_logic would stay '1'.
       tb_j5_a <= '1';
       tb_j5_b <= '1';
+    elsif FAULT = "J5_FPGA_SAME" then
+      -- The client board places two '1' drivers on the FPGA expansion pin.
+      null;
     else
       assert false report "unknown FAULT" severity failure;
     end if;
