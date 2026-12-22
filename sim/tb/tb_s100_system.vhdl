@@ -355,11 +355,32 @@ architecture sim of tb_s100_system is
     return true;
   end function;
 
-  -- The master still drives every address bit, including A[23:16], plus
-  -- pSYNC and pDBIN. One driven address bit is not enough.
+  -- U10 stays enabled. The master keeps driving these lines during HOLD
+  -- and while a disable line is low.
+  function master_state_on(d : push_drv_t) return boolean is
+  begin
+    return d.phi = '1' and d.phlda = '1' and d.pwait = '1'
+      and d.clock = '1' and d.pinte = '1';
+  end function;
+
+  -- Lines the shared master enable drives, plus the always-enabled state
+  -- lines. DO is not in this set: it releases on pHLDA. DI is not driven
+  -- by the master. MWRT is driven only when JP1 is closed.
   function master_holds_bus(d : push_drv_t) return boolean is
   begin
-    return all_drv(d.a) and d.psync = '1' and d.pdbin = '1';
+    return all_drv(d.a)
+      and d.psync = '1' and d.pstval_n = '1' and d.pdbin = '1' and d.pwr_n = '1'
+      and d.sm1 = '1' and d.sout = '1' and d.sinp = '1' and d.smemr = '1'
+      and d.shlta = '1' and d.sinta = '1' and d.swo_n = '1' and d.sstack = '1'
+      and master_state_on(d);
+  end function;
+
+  function master_shared_off(d : push_drv_t) return boolean is
+  begin
+    return not any_drv(d.a)
+      and d.psync = '0' and d.pstval_n = '0' and d.pdbin = '0' and d.pwr_n = '0'
+      and d.sm1 = '0' and d.sout = '0' and d.sinp = '0' and d.smemr = '0'
+      and d.shlta = '0' and d.sinta = '0' and d.swo_n = '0' and d.sstack = '0';
   end function;
 
   function client_off(d : push_drv_t) return boolean is
@@ -901,7 +922,7 @@ begin
         severity error;
       if to_x01(adsb_n) /= '0' and to_x01(sdsb_n) /= '0' and to_x01(cdsb_n) /= '0' then
         assert master_holds_bus(m_bus_drv)
-          report "master released an address bit, pSYNC, or pDBIN while pHLDA was high and no disable line had fallen"
+          report "master released an address bit, a status line, pSYNC, pSTVAL*, pDBIN, pWR*, or a state line while pHLDA was high and no disable line had fallen"
           severity error;
       end if;
     end if;
@@ -2242,7 +2263,7 @@ begin
     wait for 1 us;
     check(client_off(c_bus_drv), "S8: client drove the bus for a HOLD* it did not request");
     check(master_holds_bus(m_bus_drv),
-          "S8: master released an address bit, pSYNC, or pDBIN during a HOLD* the client did not request");
+          "S8: master released an address bit, a status line, pSYNC, pSTVAL*, pDBIN, pWR*, or a state line during a HOLD* the client did not request");
     check(to_x01(adsb_n) /= '0' and to_x01(sdsb_n) /= '0' and to_x01(dodsb_n) /= '0'
           and to_x01(cdsb_n) /= '0',
           "S8: client pulled a disable line for a HOLD* it did not request");
@@ -2250,7 +2271,7 @@ begin
     wait for 500 ns;
     check(client_off(c_bus_drv), "S8: client drove the bus during RESET* while HOLD* was granted");
     check(master_holds_bus(m_bus_drv),
-          "S8: master released an address bit, pSYNC, or pDBIN during RESET* while HOLD* was granted");
+          "S8: master released an address bit, a status line, pSYNC, pSTVAL*, pDBIN, pWR*, or a state line during RESET* while HOLD* was granted");
     check(to_x01(adsb_n) /= '0' and to_x01(cdsb_n) /= '0',
           "S8: client pulled a disable line during RESET* while HOLD* was granted");
     tb_reset_pull <= '0';
@@ -2303,7 +2324,7 @@ begin
     wait for 500 ns;
     check(client_off(c_bus_drv), "S9: client drove the bus for a HOLD* it did not request");
     check(master_holds_bus(m_bus_drv),
-          "S9: master released an address bit, pSYNC, or pDBIN during a HOLD* the client did not request");
+          "S9: master released an address bit, a status line, pSYNC, pSTVAL*, pDBIN, pWR*, or a state line during a HOLD* the client did not request");
     check(to_x01(adsb_n) /= '0' and to_x01(sdsb_n) /= '0' and to_x01(dodsb_n) /= '0'
           and to_x01(cdsb_n) /= '0',
           "S9: client pulled a disable line for a HOLD* it did not request");
@@ -2327,51 +2348,57 @@ begin
     -- SCENARIO 10: each disable line releases the matching master drivers.
     ---------------------------------------------------------------------------
     sc_fail := fail_cnt;
-    -- ADSB*, SDSB* and CDSB* drop the master's shared bus enable, so pHLDA,
-    -- pDBIN and sMEMR float high. The DMA memory model would then drive DI
-    -- together with the client. Keep that model off for this check.
+    -- ADSB*, SDSB* and CDSB* drop the master's shared bus enable, so pDBIN
+    -- and sMEMR float high. PHI, pHLDA, PWAIT, CLOCK and PINTE stay driven.
+    -- The DMA memory model would then drive DI together with the client.
+    -- Keep that model off for this check.
     ext_dma_mem_en <= '0';
     wait for 500 ns;
+    check(master_holds_bus(m_bus_drv) and all_drv(m_bus_drv.do_bus),
+          "S10: master was not driving every shared line, every state line, and every DO bit before ADSB*");
     tb_adsb_pull <= '1';
     wait for 300 ns;
-    check(not any_drv(m_bus_drv.a), "S10: master still drove an address bit while ADSB* was low");
-    check(m_bus_drv.smemr = '0' and m_bus_drv.psync = '0',
-          "S10: ADSB* did not release the shared status and control drivers");
-    check(any_drv(m_bus_drv.do_bus), "S10: ADSB* released DO, which DODSB* owns");
+    check(master_shared_off(m_bus_drv),
+          "S10: master still drove an address bit, a status line, or a control line while ADSB* was low");
+    check(master_state_on(m_bus_drv), "S10: master released a state line while ADSB* was low");
+    check(all_drv(m_bus_drv.do_bus), "S10: ADSB* released a DO bit, which DODSB* owns");
     tb_adsb_pull <= '0';
     wait for 300 ns;
-    check(any_drv(m_bus_drv.a), "S10: master did not drive the address bus again after ADSB* rose");
+    check(master_holds_bus(m_bus_drv) and all_drv(m_bus_drv.do_bus),
+          "S10: master did not drive every shared line and every DO bit again after ADSB* rose");
 
     tb_sdsb_pull <= '1';
     wait for 300 ns;
-    check(m_bus_drv.smemr = '0' and m_bus_drv.sout = '0' and m_bus_drv.sinp = '0'
-          and m_bus_drv.swo_n = '0',
-          "S10: master still drove a status line while SDSB* was low");
-    check(not any_drv(m_bus_drv.a) and m_bus_drv.psync = '0',
-          "S10: SDSB* did not release the shared address and control drivers");
+    check(master_shared_off(m_bus_drv),
+          "S10: master still drove an address bit, a status line, or a control line while SDSB* was low");
+    check(master_state_on(m_bus_drv), "S10: master released a state line while SDSB* was low");
+    check(all_drv(m_bus_drv.do_bus), "S10: SDSB* released a DO bit, which DODSB* owns");
     tb_sdsb_pull <= '0';
     wait for 300 ns;
-    check(m_bus_drv.smemr = '1', "S10: master did not drive sMEMR again after SDSB* rose");
+    check(master_holds_bus(m_bus_drv) and all_drv(m_bus_drv.do_bus),
+          "S10: master did not drive every shared line and every DO bit again after SDSB* rose");
 
     tb_cdsb_pull <= '1';
     wait for 300 ns;
-    check(m_bus_drv.psync = '0' and m_bus_drv.pdbin = '0' and m_bus_drv.pwr_n = '0',
-          "S10: master still drove a control strobe while CDSB* was low");
-    check(not any_drv(m_bus_drv.a) and m_bus_drv.smemr = '0',
-          "S10: CDSB* did not release the shared address and status drivers");
+    check(master_shared_off(m_bus_drv),
+          "S10: master still drove an address bit, a status line, or a control line while CDSB* was low");
+    check(master_state_on(m_bus_drv), "S10: master released a state line while CDSB* was low");
+    check(all_drv(m_bus_drv.do_bus), "S10: CDSB* released a DO bit, which DODSB* owns");
     tb_cdsb_pull <= '0';
     wait for 300 ns;
-    check(m_bus_drv.psync = '1', "S10: master did not drive pSYNC again after CDSB* rose");
+    check(master_holds_bus(m_bus_drv) and all_drv(m_bus_drv.do_bus),
+          "S10: master did not drive every shared line and every DO bit again after CDSB* rose");
 
-    check(any_drv(m_bus_drv.do_bus), "S10: master was not driving DO before DODSB*");
+    check(all_drv(m_bus_drv.do_bus), "S10: master was not driving every DO bit before DODSB*");
     tb_dodsb_pull <= '1';
     wait for 300 ns;
-    check(not any_drv(m_bus_drv.do_bus), "S10: master still drove DO while DODSB* was low");
-    check(any_drv(m_bus_drv.a) and m_bus_drv.psync = '1',
-          "S10: DODSB* released address or control, which the shared bus enable owns");
+    check(not any_drv(m_bus_drv.do_bus), "S10: master still drove a DO bit while DODSB* was low");
+    check(master_holds_bus(m_bus_drv),
+          "S10: DODSB* released a shared line or a state line");
     tb_dodsb_pull <= '0';
     wait for 300 ns;
-    check(any_drv(m_bus_drv.do_bus), "S10: master did not drive DO again after DODSB* rose");
+    check(master_holds_bus(m_bus_drv) and all_drv(m_bus_drv.do_bus),
+          "S10: master did not drive every shared line, every state line, and every DO bit after DODSB* rose");
     ext_dma_mem_en <= '1';
     end_scenario("Scenario 10: master release on ADSB*, SDSB*, CDSB* and DODSB*", sc_fail);
 
