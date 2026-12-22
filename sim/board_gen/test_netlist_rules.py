@@ -15,7 +15,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from gen_board import Netlist  # noqa: E402
-from netlist_rules import check_adapter, check_client, check_master  # noqa: E402
+from netlist_rules import (  # noqa: E402
+    check_adapter, check_client, check_master, check_xdc_pullups,
+)
 
 
 def load_tree(path: Path) -> ET.ElementTree:
@@ -54,6 +56,17 @@ def rename_net_node(tree: ET.ElementTree, ref: str, pin: str, new_net: str) -> N
         target.attrib["name"] = new_net
         target.attrib["code"] = "9999"
     target.append(moved)
+
+
+def set_comp_value(tree: ET.ElementTree, ref: str, value: str) -> None:
+    for comp in tree.getroot().find("components").findall("comp"):
+        if comp.attrib.get("ref") == ref:
+            node = comp.find("value")
+            if node is None:
+                raise SystemExit(f"component {ref} has no value")
+            node.text = value
+            return
+    raise SystemExit(f"component {ref} not found")
 
 
 def as_netlist(tree: ET.ElementTree, tmp: Path) -> Netlist:
@@ -132,6 +145,29 @@ def main() -> None:
     tree = load_tree(master)
     rename_net_node(tree, "U5", "19", "0V")
     expect_fail("master address OE tied to 0V", check_master(as_netlist(tree, tmp)), "tied to")
+
+    tree = load_tree(client)
+    set_comp_value(tree, "R1", "4k7")
+    expect_fail("client OE pull-up R1 changed to 4k7", check_client(as_netlist(tree, tmp)), "no 3.3 V pull-up")
+
+    tree = load_tree(master)
+    set_comp_value(tree, "R47", "1k")
+    expect_fail("master OE pull-up R47 changed to 1k", check_master(as_netlist(tree, tmp)), "no pull-up")
+
+    repo = HERE.parents[1]
+    master_xdc = (repo / "s100-bus-master-fpga" / "te0725_s100.xdc").read_text()
+    client_xdc = (repo / "s100-bus-client-fpga" / "te0725_s100_client_rev2.xdc").read_text()
+    if check_xdc_pullups(master_xdc, client_xdc):
+        raise SystemExit("positive XDC pull-up check failed on the real constraints")
+    dropped = client_xdc.replace(
+        "PULLUP true} [get_ports {exp[7]}]",
+        "} [get_ports {exp[7]}]",
+    )
+    expect_fail(
+        "client XDC PULLUP dropped on exp[7]",
+        check_xdc_pullups(master_xdc, dropped),
+        "missing PULLUP on exp[7]",
+    )
 
     print("NETLIST RULE NEGATIVE RESULT: PASS")
 

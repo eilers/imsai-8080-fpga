@@ -35,7 +35,9 @@ from pathlib import Path
 from typing import Dict, List, Optional, Set, Tuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from netlist_rules import check_adapter, check_client, check_master  # noqa: E402
+from netlist_rules import (  # noqa: E402
+    check_adapter, check_client, check_master, check_xdc_pullups,
+)
 
 KICAD_CLI_MACOS = Path("/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli")
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -735,12 +737,22 @@ def emit_board_vhdl(
         if pname in ("clk_100mhz", "led"):
             continue
         if board_kind == "client" and pname == "exp":
-            # J5 is a board port, the adapter side is outside the netlist model
-            w(f"  alias fpga_{pname} : std_logic_vector({vp.high} downto {vp.low}) is exp;")
+            # FPGA side of the J5 series resistors. The board port exp is the
+            # connector side (EXPn_J5).
+            w(f"  signal fpga_{pname} : std_logic_vector({vp.high} downto {vp.low});")
         elif vp.is_vec:
             w(f"  signal fpga_{pname} : std_logic_vector({vp.high} downto {vp.low});")
         else:
             w(f"  signal fpga_{pname} : std_logic;")
+    w("  -- Disconnected FPGA pins used only while FPGA_UNCONFIGURED is true")
+    w("  signal cfg_led : std_logic;")
+    for pname, vp in sorted(vhdl_ports.items()):
+        if pname in ("clk_100mhz", "led"):
+            continue
+        if vp.is_vec:
+            w(f"  signal cfg_{pname} : std_logic_vector({vp.high} downto {vp.low});")
+        else:
+            w(f"  signal cfg_{pname} : std_logic;")
     w("")
 
     # FPGA-side copies of the in/out ports: the pad buffer delay sits between
@@ -795,6 +807,10 @@ def emit_board_vhdl(
             return p1_net_to_port[net]
         if net in j5_cd_nets:
             return j5_cd_nets[net]
+        if board_kind == "client" and net.endswith("_J5") and net.startswith("EXP"):
+            idx = net[3:-3]
+            if idx.isdigit():
+                return f"exp({idx})"
         if net in led_q_nets:
             return led_q_nets[net]
         if net.startswith("unconnected-"):
@@ -842,45 +858,71 @@ def emit_board_vhdl(
     w("  rail_3v3 <= '1';")
     w("  rail_5v  <= '1';")
     w("  clk_fpga <= '0' when FPGA_UNCONFIGURED else clk_100mhz;")
-    w("  sim_fd_strong <= <<signal u_fpga.sim_fd_strong : std_logic>>;")
+    w("")
+
+    def emit_fpga(prefix_mode: str, led_name: str) -> None:
+        w(f"    u_fpga : entity work.{fpga_entity}")
+        w("      generic map (")
+        if board_kind == "master":
+            w("        POC_CLKS => POC_CLKS")
+        else:
+            w("        ENABLE_PORT_FE => ENABLE_PORT_FE,")
+            w("        ENABLE_WP_INT  => ENABLE_WP_INT,")
+            for gname, _gtype, _gdef in CLIENT_PERSONALITY_GENERICS:
+                w(f"        {gname} => {gname},")
+            w("        DMA_CTRL_EN    => DMA_CTRL_EN")
+        w("      )")
+        w("      port map (")
+        fpga_maps = ["clk_100mhz => clk_fpga", f"led => {led_name}"]
+        for pname in sorted(vhdl_ports):
+            if pname in ("clk_100mhz", "led"):
+                continue
+            if prefix_mode == "cfg":
+                dest = f"cfg_{pname}"
+            else:
+                dest = ("core_" if pname in padded_ports else "fpga_") + pname
+            fpga_maps.append(f"{pname} => {dest}")
+        for i, fm in enumerate(fpga_maps):
+            sep = "," if i < len(fpga_maps) - 1 else ""
+            w(f"        {fm}{sep}")
+        w("      );")
+
+    w("  -- Configured FPGA: pins follow the board nets.")
+    w("  gen_fpga_run : if not FPGA_UNCONFIGURED generate")
+    emit_fpga("run", "led")
+    w("    sim_fd_strong <= <<signal u_fpga.sim_fd_strong : std_logic>>;")
     if board_kind == "client":
-        w("  sim_as_strong <= <<signal u_fpga.sim_as_strong : std_logic>>;")
-    w("")
-
-    # Instantiate FPGA top level
-    w("  -- FPGA instance")
-    w(f"  u_fpga : entity work.{fpga_entity}")
-    w("    generic map (")
-    if board_kind == "master":
-        w("      POC_CLKS => POC_CLKS")
-    else:
-        w("      ENABLE_PORT_FE => ENABLE_PORT_FE,")
-        w("      ENABLE_WP_INT  => ENABLE_WP_INT,")
-        for gname, _gtype, _gdef in CLIENT_PERSONALITY_GENERICS:
-            w(f"      {gname} => {gname},")
-        w("      DMA_CTRL_EN    => DMA_CTRL_EN")
-    w("    )")
-    w("    port map (")
-    fpga_maps = ["clk_100mhz => clk_fpga", "led => led"]
-    for pname in sorted(vhdl_ports):
-        if pname in ("clk_100mhz", "led"):
-            continue
-        prefix = "core_" if pname in padded_ports else "fpga_"
-        fpga_maps.append(f"{pname} => {prefix}{pname}")
-    for i, fm in enumerate(fpga_maps):
-        sep = "," if i < len(fpga_maps) - 1 else ""
-        w(f"      {fm}{sep}")
-    w("    );")
-    w("")
-
+        w("    sim_as_strong <= <<signal u_fpga.sim_as_strong : std_logic>>;")
     if padded_ports:
-        w("  -- FPGA pad buffers on in/out ports (zero unless TIMING_EN)")
+        w("    -- FPGA pad buffers on in/out ports (zero unless TIMING_EN)")
         for pname in padded_ports:
             sfx = "_S" if re.sub(r"_o$", "", pname) in STROBE_FPGA_PORTS else ""
             if vhdl_ports[pname].direction == "in":
-                w(f"  core_{pname} <= transport fpga_{pname} after T_IBUF{sfx};")
+                w(f"    core_{pname} <= transport fpga_{pname} after T_IBUF{sfx};")
             else:
-                w(f"  fpga_{pname} <= transport core_{pname} after T_OBUF{sfx};")
+                w(f"    fpga_{pname} <= transport core_{pname} after T_OBUF{sfx};")
+    w("  end generate;")
+    w("")
+    w("  -- Unconfigured FPGA: the image is present, the pins are not wired to")
+    w("  -- the board nets, and the clock is held low. Translators stay off only")
+    w("  -- through the schematic pull-ups.")
+    w("  gen_fpga_cfg : if FPGA_UNCONFIGURED generate")
+    emit_fpga("cfg", "cfg_led")
+    w("    sim_fd_strong <= '0';")
+    if board_kind == "client":
+        w("    sim_as_strong <= '0';")
+    w("    led <= '0';")
+    w("  end generate;")
+    w("")
+
+    if board_kind == "client":
+        w("  -- J5 220 ohm series resistors. Board port exp is the connector side.")
+        for i in range(16):
+            w(f"  u_j5_r{i} : entity work.series_220")
+            w(f"    port map (a => fpga_exp({i}), b => exp({i}));")
+        w("  -- XDC PULLUP on the FPGA-side J5 inputs.")
+        for i in (1, 3, 5, 7, 8, 9):
+            w(f"  fpga_exp({i}) <= 'H';")
         w("")
 
     inout_ports = {pn for pn, vp in vhdl_ports.items() if vp.direction == "inout"}
@@ -1107,7 +1149,7 @@ def emit_board_vhdl(
         w("    wait on core_f_phlda;")
         w("    if to_x01(prev) = '1' and to_x01(core_f_phlda) = '0' then")
         w("      ctl_giveback_ok <= true;")
-        w("      wait for 200 ns;")
+        w("      wait for 320 ns;")
         w("      ctl_giveback_ok <= false;")
         w("    end if;")
         w("    prev := core_f_phlda;")
@@ -1125,8 +1167,9 @@ def emit_board_vhdl(
         w("        if u14_a_drv(i) = '1' then n := n + 1; end if;")
         w("        assert n <= 1 report \"master F_D has two strong drivers\" severity error;")
         w("      end loop;")
+        w("      -- pHLDA high with the disable lines still high is the tOV overlap.")
         w("      if to_x01(core_ls_bus_oe_n) = '0' and")
-        w("         (to_x01(fpga_f_phlda) = '1' or to_x01(fpga_f_adsb_n) = '0' or")
+        w("         (to_x01(fpga_f_adsb_n) = '0' or")
         w("          to_x01(fpga_f_cdsb_n) = '0' or to_x01(fpga_f_sdsb_n) = '0') then")
         w("        assert false report \"master bus transmit enable is on outside the ownership window\" severity error;")
         w("      end if;")
@@ -1222,6 +1265,12 @@ def main() -> None:
 
     m_xdc = parse_xdc(MASTER_XDC)
     c_xdc = parse_xdc(CLIENT_XDC)
+    xdc_err = check_xdc_pullups(MASTER_XDC.read_text(), CLIENT_XDC.read_text())
+    if xdc_err:
+        for msg in xdc_err:
+            print(f"STATIC CHECK ERROR: {msg}", file=sys.stderr)
+        sys.exit(1)
+    print("[OK] XDC PULLUP on open-collector inputs and unused J5 inputs")
 
     # Build and cross-verify canonical TE0725 ball <-> (J3/J4, pin) table across both XDC files
     ball_to_hdr: Dict[str, Tuple[str, int]] = {}

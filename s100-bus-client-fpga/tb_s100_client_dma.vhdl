@@ -18,7 +18,8 @@
 -- Models
 --   * Permanent master: behaves like s100_master.vhdl. It starts cycles with
 --     pSYNC/pDBIN at 2 MHz, grants HOLD* only between cycles (pHLDA 16 ns after
---     the PHI edge), floats ALL its drivers 19 ns after pHLDA, honours the four
+--     the PHI edge), floats ALL its drivers after the board translator disable
+--     (74ACT245 disable plus pad, modelled as 40 ns), honours the four
 --     disable lines through a 20 ns synchronizer, and drives again as soon as
 --     pHLDA is low and no disable line is low.
 --   * CP-A: MWRT = pWR* low AND sOUT low, 40 ns delay.
@@ -27,8 +28,9 @@
 --   * Bus terminator: every undriven line is pulled to a weak high.
 --
 -- Checks (each stops the simulation with a message):
---   * no line is ever driven '0' and '1' at once (contention)
---   * break before make: 20 ns between disabling one translator group and
+--   * no line is ever driven '0' and '1' at once, and two strong drivers fail
+--     even when they drive the same level
+--   * break before make: 19 ns between disabling one translator group and
 --     enabling a conflicting one
 --   * XS I/XS II order and times (see s100_client_bus_control.vhdl)
 --   * every MWRT pulse belongs to an announced write with the right address
@@ -290,13 +292,13 @@ begin
   m_do_oe_n  <= '0' when (m_phlda_r = '0' and dodsb_d = '1') else '1';
 
   u_m_as : entity work.tb_tri_buf
-    generic map (W => 20, T_PD => 0 ns, T_EN => 16 ns, T_DIS => 19 ns)
+    generic map (W => 20, T_PD => 0 ns, T_EN => 16 ns, T_DIS => 40 ns)
     port map (d => m_as, oe_n => m_bus_oe_n, q => b_as);
   u_m_ctl : entity work.tb_tri_buf
-    generic map (W => 3, T_PD => 0 ns, T_EN => 16 ns, T_DIS => 19 ns)
+    generic map (W => 3, T_PD => 0 ns, T_EN => 16 ns, T_DIS => 40 ns)
     port map (d => m_ctl, oe_n => m_bus_oe_n, q => b_ctl);
   u_m_do : entity work.tb_tri_buf
-    generic map (W => 8, T_PD => 0 ns, T_EN => 16 ns, T_DIS => 19 ns)
+    generic map (W => 8, T_PD => 0 ns, T_EN => 16 ns, T_DIS => 40 ns)
     port map (d => m_do, oe_n => m_do_oe_n, q => b_do);
 
   b_phlda <= transport m_phlda_r after 16 ns;
@@ -335,6 +337,10 @@ begin
         if hold_d = '0' and not mask_hold then
           m_phlda_r <= '1' after GRANT_NS * 1 ns;
           st := M_HOLD;
+        elsif p_ctl_tx_oe_n = '0' then
+          -- The client still holds the control lines for IEEE 696 tOV.
+          -- Starting pSYNC now would fight that idle drive.
+          null;
         else
           start_cycle;
         end if;
@@ -406,7 +412,10 @@ begin
   -----------------------------------------------------------------------------
   -- Checks
   -----------------------------------------------------------------------------
-  contention : process (b_as, b_ctl, b_do, b_di, b_phlda, mwrt, f_as, f_d)
+  contention : process (b_as, b_ctl, b_do, b_di, b_phlda, mwrt, f_as, f_d,
+                        m_bus_oe_n, m_do_oe_n, p_dma_tx_oe_n, p_ctl_tx_oe_n,
+                        p_do_tx_oe_n, p_di_tx_oe_n, rd_oe_n, b_cdsb_n)
+    variable ctl_overlap : boolean;
   begin
     if now > 200 ns then
       assert not hasx(b_as)  report "contention on address/status lines: " & to_string(b_as) & " master_oe_n=" & std_logic'image(m_bus_oe_n) & " dma_tx_oe_n=" & std_logic'image(p_dma_tx_oe_n) & " own=" & to_string(own_code) severity failure;
@@ -416,6 +425,17 @@ begin
       assert not hasx(f_as)  report "contention on FPGA address nets"       severity failure;
       assert not hasx(f_d)   report "contention on FPGA data nets"          severity failure;
       assert mwrt /= 'X'     report "undefined MWRT"                        severity failure;
+      -- Same-level fights leave the resolved line at 0 or 1. Count the enables.
+      assert not (m_bus_oe_n = '0' and p_dma_tx_oe_n = '0')
+        report "second strong driver on address/status" severity failure;
+      assert not (m_do_oe_n = '0' and p_do_tx_oe_n = '0')
+        report "second strong driver on DO" severity failure;
+      assert not (rd_oe_n = '0' and p_di_tx_oe_n = '0')
+        report "second strong driver on DI" severity failure;
+      ctl_overlap := (b_phlda = '1' and b_cdsb_n /= '0')
+                     or (b_phlda = '0' and b_phlda'last_event < 220 ns);
+      assert ctl_overlap or not (m_bus_oe_n = '0' and p_ctl_tx_oe_n = '0')
+        report "second strong driver on pSYNC/pDBIN/pWR*" severity failure;
     end if;
   end process;
 
@@ -578,25 +598,30 @@ begin
     end if;
   end process;
 
-  -- Gap in which pSYNC floats during the take over.
+  -- Gap in which pSYNC floats during the take over. The measurement starts
+  -- when the master releases, even if the line never reaches 'H'.
   gap : process
     variable t1 : time;
   begin
     wait until rising_edge(b_phlda);
     if gap_check_en = '1' then
-      wait until b_ctl(2) = 'H' for 200 ns;
-      if b_ctl(2) = 'H' then
-        t1 := now;
-        wait until b_ctl(2) = '0' for 2 us;
-        assert b_ctl(2) = '0' report "pSYNC never driven after pHLDA" severity failure;
-        gap_count <= gap_count + 1;
-        if now - t1 > gap_max then
-          gap_max <= now - t1;
-        end if;
-        assert now - t1 <= 40 ns
-          report "pSYNC floated for more than 40 ns during the take over"
-          severity failure;
+      -- wait until does not fire when the master enable is already off.
+      if m_bus_oe_n /= '1' then
+        wait until m_bus_oe_n = '1' for 200 ns;
       end if;
+      assert m_bus_oe_n = '1' report "master did not release pSYNC after pHLDA" severity failure;
+      t1 := now;
+      if p_ctl_tx_oe_n /= '0' then
+        wait until p_ctl_tx_oe_n = '0' for 2 us;
+      end if;
+      assert p_ctl_tx_oe_n = '0' report "pSYNC never driven after pHLDA" severity failure;
+      gap_count <= gap_count + 1;
+      if now - t1 > gap_max then
+        gap_max <= now - t1;
+      end if;
+      assert now - t1 <= 80 ns
+        report "pSYNC take-over gap " & time'image(now - t1) & " exceeded 80 ns"
+        severity failure;
     end if;
   end process;
 
@@ -677,9 +702,30 @@ begin
       assert dma_ready = '1' report "XS I did not finish" severity failure;
     end procedure;
 
+    procedure after_reset is
+    begin
+      wait until slave_ok = '1' for 60 us;
+      assert slave_ok = '1' report "no slave mode after reset" severity failure;
+      wait for 200 ns;
+      assert p_hold_n = '1' report "HOLD* stayed asserted after reset" severity failure;
+      assert p_dsb_n = '1' and p_cdsb_n = '1'
+        report "a disable line stayed asserted after reset" severity failure;
+      assert m_bus_oe_n = '0' report "master did not drive the bus again after reset" severity failure;
+      assert p_dma_tx_oe_n = '1' and p_ctl_tx_oe_n = '1' and p_do_tx_oe_n = '1'
+        report "client still drove the bus after reset" severity failure;
+    end procedure;
+
     procedure close_bus is
+      variable t0 : time;
     begin
       dma_req <= '0';
+      wait until b_phlda = '0' for 60 us;
+      t0 := now;
+      wait until p_ctl_tx_oe_n = '1' for 2 us;
+      assert p_ctl_tx_oe_n = '1' report "client control drivers stayed on after give-back" severity failure;
+      assert now - t0 >= 200 ns
+        report "give-back hold " & time'image(now - t0) & " is shorter than IEEE 696 tOV 200 ns"
+        severity failure;
       wait until slave_ok = '1' for 60 us;
       assert slave_ok = '1' report "XS II did not finish" severity failure;
     end procedure;
@@ -813,8 +859,7 @@ begin
     rst <= '1';
     wait for 30 ns;
     rst <= '0';
-    wait until slave_ok = '1' for 60 us;
-    assert slave_ok = '1' report "no slave mode after reset" severity failure;
+    after_reset;
     master_runs;
 
     -- 5. The card works again after the reset.
@@ -841,8 +886,7 @@ begin
     rst <= '1';
     wait for 30 ns;
     rst <= '0';
-    wait until slave_ok = '1' for 60 us;
-    assert slave_ok = '1' report "no slave mode after reset in the strobe" severity failure;
+    after_reset;
     wait for 200 ns;
     assert mem(784) = x"66" report "write interrupted by reset lost its data" severity failure;
     master_runs;
@@ -856,8 +900,7 @@ begin
       rst <= '1';
       wait for 30 ns;
       rst <= '0';
-      wait until slave_ok = '1' for 60 us;
-      assert slave_ok = '1' report "no slave mode after reset in XS I" severity failure;
+      after_reset;
       wait for 1 us;
     end loop;
     master_runs;
@@ -871,8 +914,7 @@ begin
       rst <= '1';
       wait for 30 ns;
       rst <= '0';
-      wait until slave_ok = '1' for 60 us;
-      assert slave_ok = '1' report "no slave mode after reset in XS II" severity failure;
+      after_reset;
       wait for 1 us;
     end loop;
     master_runs;

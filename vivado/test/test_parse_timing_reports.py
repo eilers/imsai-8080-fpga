@@ -22,9 +22,9 @@ COMMITTED = HERE.parents[1] / "sim" / "models" / "fpga_pad_delays_pkg.vhdl"
 
 MEASURED = {
     "MASTER_IBUF": "constant MASTER_IBUF : mmm_t := (mn => 0.231 ns, tp => 0.8695 ns, mx => 1.508 ns);",
-    "MASTER_OBUF": "constant MASTER_OBUF : mmm_t := (mn => 1.212 ns, tp => 2.4585 ns, mx => 3.705 ns);",
+    "MASTER_OBUF": "constant MASTER_OBUF : mmm_t := (mn => 1.212 ns, tp => 2.4635 ns, mx => 3.715 ns);",
     "CLIENT_IBUF": "constant CLIENT_IBUF : mmm_t := (mn => 0.224 ns, tp => 0.8715 ns, mx => 1.519 ns);",
-    "CLIENT_OBUF": "constant CLIENT_OBUF : mmm_t := (mn => 1.219 ns, tp => 2.493 ns, mx => 3.767 ns);",
+    "CLIENT_OBUF": "constant CLIENT_OBUF : mmm_t := (mn => 1.219 ns, tp => 2.4905 ns, mx => 3.762 ns);",
 }
 
 
@@ -110,7 +110,13 @@ class ParserTest(unittest.TestCase):
             r = run("--client", str(client), "--master", str(master), "--out", str(out))
             self.assertEqual(r.returncode, 0, r.stderr)
             text = out.read_text()
-        for line in MEASURED.values():
+        # These reports are synthetic. They are not the committed package.
+        for line in (
+            "constant MASTER_IBUF : mmm_t := (mn => 0.231 ns, tp => 0.8695 ns, mx => 1.508 ns);",
+            "constant MASTER_OBUF : mmm_t := (mn => 1.212 ns, tp => 2.4585 ns, mx => 3.705 ns);",
+            "constant CLIENT_IBUF : mmm_t := (mn => 0.224 ns, tp => 0.8715 ns, mx => 1.519 ns);",
+            "constant CLIENT_OBUF : mmm_t := (mn => 1.219 ns, tp => 2.493 ns, mx => 3.767 ns);",
+        ):
             self.assertIn(line, text)
         self.assertNotIn("tp => 0.870 ns", text)
         self.assertNotIn("tp => 2.459 ns", text)
@@ -145,6 +151,38 @@ Slack (MET) :             1.000ns
         self.assertIn("CLIENT_IBUF : mmm_t := (mn => 0.250 ns, tp => 0.825 ns, mx => 1.400 ns);", text)
         self.assertIn("CLIENT_OBUF : mmm_t := (mn => 1.300 ns, tp => 2.400 ns, mx => 3.500 ns);", text)
         self.assertIn("typical is the mean and was not measured", text)
+
+    def test_one_sided_report_is_an_error(self):
+        setup_only = """
+Slack (MET) :             1.000ns
+  Source:                 f_pdbin
+  Destination:            ls_di_tx_oe_n
+  Path Type:              Setup (Max at Slow Process Corner)
+  Data Path Delay:        4.000ns
+    M4                   IBUF (Prop_ibuf_I_O)         1.400     1.400 r  f_pdbin_IBUF_inst/O
+    E5                   OBUF (Prop_obuf_I_O)         3.500     4.900 r  ls_di_tx_oe_n_OBUF_inst/O
+"""
+        hold_only = """
+Slack (MET) :             1.000ns
+  Source:                 f_pdbin
+  Destination:            ls_di_tx_oe_n
+  Path Type:              Hold (Min at Fast Process Corner)
+  Data Path Delay:        2.000ns
+    M4                   IBUF (Prop_ibuf_I_O)         0.250     0.250 r  f_pdbin_IBUF_inst/O
+    E5                   OBUF (Prop_obuf_I_O)         1.300     1.550 r  ls_di_tx_oe_n_OBUF_inst/O
+"""
+        with tempfile.TemporaryDirectory() as tmp:
+            setup = Path(tmp) / "setup.rpt"
+            hold = Path(tmp) / "hold.rpt"
+            setup.write_text(setup_only)
+            hold.write_text(hold_only)
+            out = Path(tmp) / "pkg.vhdl"
+            r_setup = run("--client", str(setup), "--master", str(setup), "--out", str(out))
+            r_hold = run("--client", str(hold), "--master", str(hold), "--out", str(out))
+            self.assertNotEqual(r_setup.returncode, 0, r_setup.stdout)
+            self.assertNotEqual(r_hold.returncode, 0, r_hold.stdout)
+            self.assertIn("one-sided report", r_setup.stderr + r_setup.stdout)
+            self.assertFalse(out.exists())
 
     def test_clock_pin_ibuf_on_hold_and_setup_is_excluded(self):
         # Clock maximum 1.500 ns is larger than the data-pad maximum 1.200 ns.

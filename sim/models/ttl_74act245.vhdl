@@ -74,6 +74,14 @@ begin
 
   b <= to_strong(a_dly) when (oe_eff = '0' and dir_x = '1') else (others => 'Z');
   a <= to_strong(b_dly) when (oe_eff = '0' and dir_x = '0') else (others => 'Z');
-  b_drv <= (others => '1') when (oe_eff = '0' and dir_x = '1') else (others => '0');
-  a_drv <= (others => '1') when (oe_eff = '0' and dir_x = '0') else (others => '0');
+  -- A flag is set only when this model actually drives a strong level.
+  -- An enabled translator whose input is 'Z' leaves the output released.
+  gen_drv : for i in 0 to 7 generate
+    b_drv(i) <= '1' when (oe_eff = '0' and dir_x = '1' and
+                          (a_dly(i) = '0' or a_dly(i) = '1' or a_dly(i) = 'L' or
+                           a_dly(i) = 'H' or a_dly(i) = 'X')) else '0';
+    a_drv(i) <= '1' when (oe_eff = '0' and dir_x = '0' and
+                          (b_dly(i) = '0' or b_dly(i) = '1' or b_dly(i) = 'L' or
+                           b_dly(i) = 'H' or b_dly(i) = 'X')) else '0';
+  end generate;
 end architecture behav;

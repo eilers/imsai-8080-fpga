@@ -390,9 +390,10 @@ begin
   win_own : postponed process (all)
   begin
     if not FPGA_UNCONFIGURED then
+      -- pHLDA high with the disable lines still high is the IEEE 696 tOV
+      -- overlap. A disable line low must turn the shared enable off.
       if to_x01(ls_bus_oe_n) = '0' and
-         (to_x01(f_phlda) = '1' or to_x01(f_adsb_n) = '0' or
-          to_x01(f_cdsb_n) = '0' or to_x01(f_sdsb_n) = '0') then
+         (to_x01(f_adsb_n) = '0' or to_x01(f_cdsb_n) = '0' or to_x01(f_sdsb_n) = '0') then
         assert false report "master bus transmit enable is on outside the ownership window" severity error;
       end if;
       if to_x01(ls_do_oe_n) = '0' and (to_x01(f_phlda) = '1' or to_x01(f_dodsb_n) = '0') then
@@ -526,6 +527,8 @@ architecture behav of client_board_behav is
   signal nc_u17_qhp  : std_logic;
   signal clk_fpga    : std_logic;
   signal pin_f_a     : std_logic_vector(15 downto 0);
+  signal pin_f_phi, pin_f_phlda, pin_f_clock, pin_f_pinte : std_logic;
+  signal pin_f_psync, pin_f_pdbin, pin_f_pwr_n, pin_f_mwrt, pin_f_sinta : std_logic;
   signal pin_f_d     : std_logic_vector(7 downto 0);
   signal pin_f_sout, pin_f_sinp, pin_f_smemr, pin_f_swo_n : std_logic;
   signal pin_ls_dma_tx_oe_n, pin_ls_do_tx_oe_n, pin_ls_bus_rx_oe_n : std_logic;
@@ -536,6 +539,7 @@ architecture behav of client_board_behav is
   signal pin_f_dsb_drv, pin_f_cdsb_drv : std_logic;
   signal pin_f_psync_o, pin_f_pdbin_o, pin_f_pwr_n_o : std_logic;
   signal pin_exp : std_logic_vector(15 downto 0);
+  signal fpga_exp : std_logic_vector(15 downto 0);
   signal pin_led : std_logic;
   signal pin_ui_sck, pin_ui_latch, pin_ui_mosi : std_logic;
   signal u5_a_drv, u6_a_drv, u8_b_drv, u9_b_drv, u10_b_drv, u12_b_drv : std_logic_vector(7 downto 0);
@@ -612,7 +616,7 @@ begin
       f_psync_o      => f_psync_o,
       f_pdbin_o      => f_pdbin_o,
       f_pwr_n_o      => f_pwr_n_o,
-      exp            => exp
+      exp            => fpga_exp
     );
     c_as_strong <= <<signal u_fpga.sim_as_strong : std_logic>>;
     c_fd_strong <= <<signal u_fpga.sim_fd_strong : std_logic>>;
@@ -633,10 +637,10 @@ begin
       )
       port map (
         clk_100mhz => clk_fpga, led => pin_led,
-        f_a => pin_f_a, f_phi => f_phi, f_phlda => f_phlda, f_clock => f_clock,
-        f_pinte => f_pinte, f_psync => f_psync, f_pdbin => f_pdbin, f_pwr_n => f_pwr_n,
-        f_mwrt => f_mwrt, f_sout => pin_f_sout, f_sinp => pin_f_sinp,
-        f_smemr => pin_f_smemr, f_sinta => f_sinta, f_swo_n => pin_f_swo_n,
+        f_a => pin_f_a, f_phi => pin_f_phi, f_phlda => pin_f_phlda, f_clock => pin_f_clock,
+        f_pinte => pin_f_pinte, f_psync => pin_f_psync, f_pdbin => pin_f_pdbin, f_pwr_n => pin_f_pwr_n,
+        f_mwrt => pin_f_mwrt, f_sout => pin_f_sout, f_sinp => pin_f_sinp,
+        f_smemr => pin_f_smemr, f_sinta => pin_f_sinta, f_swo_n => pin_f_swo_n,
         ls_dma_tx_oe_n => pin_ls_dma_tx_oe_n, ls_do_tx_oe_n => pin_ls_do_tx_oe_n,
         ls_bus_rx_oe_n => pin_ls_bus_rx_oe_n, ls_di_rx_oe_n => pin_ls_di_rx_oe_n,
         ls_do_rx_oe_n => pin_ls_do_rx_oe_n, ls_di_tx_oe_n => pin_ls_di_tx_oe_n,
@@ -663,6 +667,18 @@ begin
   ls_do_tx_oe_n  <= 'H';
   ls_di_rx_oe_n  <= 'H';
   ls_di_tx_oe_n  <= 'H';
+
+  -- J5 series resistors and XDC pull-ups on the FPGA-side inputs.
+  gen_j5 : for i in 0 to 15 generate
+    u_j5 : entity work.series_220
+      port map (a => fpga_exp(i), b => exp(i));
+  end generate;
+  fpga_exp(1) <= 'H';
+  fpga_exp(3) <= 'H';
+  fpga_exp(5) <= 'H';
+  fpga_exp(7) <= 'H';
+  fpga_exp(8) <= 'H';
+  fpga_exp(9) <= 'H';
 
   -- U5, U6 (74LVC245A RX), U8, U9 (74ACT245 TX) for A0..A15
   u5 : entity work.ttl_74lvc245a port map (dir => '0', oe_n => ls_bus_rx_oe_n, a => f_a(7 downto 0),  b => a(7 downto 0), a_drv => u5_a_drv);
@@ -817,7 +833,7 @@ begin
     wait on f_phlda;
     if to_x01(prev) = '1' and to_x01(f_phlda) = '0' then
       ctl_giveback_ok <= true;
-      wait for 200 ns;
+      wait for 320 ns;
       ctl_giveback_ok <= false;
     end if;
     prev := f_phlda;
@@ -839,8 +855,9 @@ begin
       if to_x01(ls_do_tx_oe_n) = '0' and to_x01(f_phlda) = '0' then
         assert false report "client DO transmit enable is on while pHLDA is low" severity error;
       end if;
-      -- Give-back holds the control drivers for 30 ns after pHLDA falls
-      -- (IEEE 696 tOV overlap). After that window the enable must be off.
+      -- Give-back holds the control drivers for 200 ns after pHLDA falls
+      -- (IEEE 696 tOV minimum). After that window plus translator disable
+      -- delay the enable must be off.
       if to_x01(ls_ctl_tx_oe_n) = '0' and to_x01(f_phlda) = '0' and not ctl_giveback_ok then
         assert false report "client control transmit enable is on while pHLDA is low" severity error;
       end if;

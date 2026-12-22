@@ -32,8 +32,8 @@ clock pin clk_100mhz is not a data-pad delay and is left out:
   min = smallest delay seen on any "Min ..." path
   typ = (min + max) / 2   (Vivado reports no typical corner; typical was not measured)
 
-If a report holds only one of the two path types, the missing side is taken
-from the same value (min == max) and a warning is printed. Delays are the cell
+If a report holds only one of the two path types, the parser stops. Copying
+the found side onto the missing side would hide a missing corner. Delays are the cell
 delays only; routing between the buffers and logic delays are not included.
 They show up in the "route" and "logic" parts of the full pin-to-pin path and
 are printed per path as information (--verbose).
@@ -168,12 +168,11 @@ def summarize(paths: List[PathInfo], label: str, verbose: bool) -> BufferDelays:
 def triple(mn: Optional[float], mx: Optional[float], what: str) -> Tuple[float, float, float]:
     if mn is None and mx is None:
         raise SystemExit(f"error: no {what} delay found in the reports")
-    if mn is None:
-        print(f"warning: no min {what} delay found, using max", file=sys.stderr)
-        mn = mx
-    if mx is None:
-        print(f"warning: no max {what} delay found, using min", file=sys.stderr)
-        mx = mn
+    if mn is None or mx is None:
+        raise SystemExit(
+            f"error: {what} needs both a setup/max path and a hold/min path; "
+            "a one-sided report is not copied onto the missing side"
+        )
     assert mn is not None and mx is not None
     if mn > mx:
         raise SystemExit(f"error: {what}: min {mn} ns is larger than max {mx} ns")

@@ -83,9 +83,10 @@ push-pull S-100 line, event-driven. A second strong driver fails even when both
 sides drive the same level. IEEE 696 Table 9 `tOV` (overlap time) allows both
 masters to drive `pSYNC`, `pDBIN` and `pWR*` together during the hand-over and
 give-back window. Hand-over lasts from pHLDA (hold acknowledge) rising until
-CDSB* (control-output disable) falls. Give-back lasts 200 ns after pHLDA falls,
-the Table 9 `tOV` minimum at 2 MHz. A second strong driver on those lines
-outside that window still fails.
+CDSB* (control-output disable) falls. Give-back stays open while the client still drives the control lines after
+pHLDA falls, for at most 340 ns. `tOV` is a minimum: the benches fail a
+give-back overlap shorter than 200 ns. A second strong driver on those lines
+outside the hand-over and give-back windows still fails.
 The board models also count drivers on the shared
 FPGA data and address nets, require OC FPGA pins to be only `0` or released,
 and require transmit enables to stay inside the ownership window, including
@@ -112,15 +113,11 @@ the 200 ns `tOV` window has closed, then drives `pSYNC` at the same level the
 master is driving. That run uses the stage requested on `run_cosim.sh`
 (`BEHAV`, `STRUCT`, or `TIMING`) and must stop with `second strong driver on pSYNC`.
 
-The 200 ns give-back window is the IEEE 696 Table 9 `tOV` minimum at 2 MHz.
-It is not the client's own release time. With the placeholder pad delays the
-client held `pSYNC` for 60 ns after bus `pHLDA` falls in `BEHAV`, `STRUCT`
-and TIMING MIN, 71.5 ns in TIMING TYP, and 82 ns in TIMING MAX. Those hold
-times were not remeasured after the measured pad delays were written. The
-master is already driving again before the client releases, so the overlap
-equals that hold. 200 ns is longer than that modelled overlap. The window
-stays at the standard minimum until a scope capture of `pHLDA`, `pSYNC`,
-`pDBIN` and `pWR*` during give-back shows the real hold.
+The client holds the control lines for 27 clocks (270 ns) after FPGA pHLDA
+falls, so the measured bus overlap stays at least the IEEE 696 Table 9 `tOV`
+minimum of 200 ns at 2 MHz. The master drives again when pHLDA falls, so that
+hold is the overlap. `TIMING HOLD_WC` and `TIMING HOLD_WC CPA_MODE=CORNER`
+are gating runs. A second strong driver on `pSYNC` fails the default suite.
 
 `tb_s100_system.vhdl` also runs these checks:
 

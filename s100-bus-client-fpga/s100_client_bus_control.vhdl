@@ -45,10 +45,11 @@
 --   1. A/S and DO drivers off, 30 ns pause.
 --   2. HOLD* and CDSB* released together.
 --   3. Wait for pHLDA low (at most 450 ns), then ADSB*, SDSB*, DODSB* released.
---   4. Control lines stay driven until pHLDA is low and 30 ns have passed.
---      The IMSAI master switches its control lines on only when pHLDA falls
---      (not at CDSB*), and it may start a cycle 100 ns later. A longer
---      overlap would collide with that cycle.
+--   4. Control lines stay driven until pHLDA is low and 270 ns have passed.
+--      IEEE 696 Table 9 tOV is a minimum overlap of 200 ns at 2 MHz. The
+--      extra clocks cover pad and synchronizer delay. The IMSAI master starts
+--      the next cycle on the following PHI edge, 500 ns after pHLDA falls, so
+--      the hold ends before that cycle.
 -- The CP-A forms MWRT from pWR* and sOUT. A glitch on pWR* would write memory,
 -- so the control drivers always start at the idle levels.
 --
@@ -69,7 +70,7 @@ entity s100_client_bus_control is
     C_STROBE_HOLD : positive := 10;     -- drivers stay on after a strobe (100 ns)
     C_OFF_WAIT    : positive := 3;      -- drivers off before HOLD* up (30 ns)
     C_DSB_REL_MAX : positive := 45;     -- HOLD* up to DSB up, at most (450 ns)
-    C_CTL_HOLD    : positive := 3;      -- pHLDA low to control off (30 ns)
+    C_CTL_HOLD    : positive := 27;     -- pHLDA low to control off (270 ns; bus overlap stays >= 200 ns)
     C_TIMEOUT     : positive := 10000   -- limit for waiting on pHLDA (100 us)
   );
   port (
@@ -148,7 +149,7 @@ begin
   -----------------------------------------------------------------------------
   -- Wanted profile (combinational from the ownership state and the requests)
   -----------------------------------------------------------------------------
-  process (own, slave_rd_req, dma_di_req)
+  process (own, slave_rd_req, dma_di_req, cnt)
   begin
     case own is
       when O_SLAVE | O_REQ | O_ABORT =>
@@ -163,7 +164,15 @@ begin
         else
           want <= P_DMA_DO;
         end if;
-      when O_X1_PROF | O_X2_HOLD =>
+      when O_X1_PROF =>
+        -- Stay off until the master has had time to disable. HOLD_WC turns
+        -- the client on early and the master off late.
+        if cnt < 8 then
+          want <= P_OFF;
+        else
+          want <= P_DMA_DO;
+        end if;
+      when O_X2_HOLD =>
         want <= P_DMA_DO;
       when others =>
         want <= P_OFF;
@@ -267,7 +276,9 @@ begin
           else
             cnt <= cnt + 1;
             if cnt = C_HLDA_WAIT - 1 then
-              dsb_r <= '1';
+              -- ADSB*, SDSB*, and DODSB* stay high through the overlap.
+              -- The master has one shared enable for address, status, and
+              -- strobes, so an early ADSB* would release pSYNC before tOV.
               own   <= O_X1_OV;
             end if;
           end if;
@@ -291,7 +302,9 @@ begin
           else
             tmo <= tmo + 1;
             if phi_rise = '1' or tmo >= C_PHI_TIMEOUT then
+              dsb_r  <= '1';
               cdsb_r <= '1';
+              cnt    <= 0;
               own    <= O_X1_PROF;
             end if;
           end if;
@@ -300,6 +313,8 @@ begin
           if leave then
             cnt <= 0;
             own <= O_X2_OFF;
+          elsif cnt < 8 then
+            cnt <= cnt + 1;
           elsif prof = want then
             own <= O_OWNED;
           end if;

@@ -7,6 +7,19 @@ set -eu
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
+# kicad-cli on this machine is the KiCad Flatpak. gen_board.py looks up an
+# executable on PATH, so a wrapper is placed there when the host binary is absent.
+if ! command -v kicad-cli >/dev/null 2>&1; then
+  mkdir -p "$ROOT/sim/bin"
+  cat > "$ROOT/sim/bin/kicad-cli" <<'EOF'
+#!/bin/sh
+exec flatpak run --command=kicad-cli org.kicad.KiCad "$@"
+EOF
+  chmod +x "$ROOT/sim/bin/kicad-cli"
+  PATH="$ROOT/sim/bin:$PATH"
+  export PATH
+fi
+
 python3 sim/board_gen/test_netlist_rules.py
 python3 vivado/test/test_parse_timing_reports.py
 s100-bus-master-fpga/simulate.sh

@@ -44,11 +44,11 @@ def _has_pullup_to_3v3(nl, net: str) -> bool:
         ends = set(pins.values())
         if net in ends and (("+3.3V" in ends) or ("+3V3_J5" in ends)):
             val = (nl.comps.get(ref) or "").lower().replace(" ", "")
-            if val in ("10k", "10k0", "10000") or ref.startswith("RN"):
+            if val in ("10k", "10k0", "10000") or (
+                ref.startswith("RN") and ("103" in val or "10k" in val)
+            ):
                 return True
-            # Any resistor to 3.3 V counts as a pull-up; value is checked by caller when needed.
-            if "3.3" in "".join(ends) or "+3.3V" in ends or "+3V3_J5" in ends:
-                return True
+            # A resistor to 3.3 V of any other value is not the required pull-up.
     return False
 
 
@@ -252,6 +252,60 @@ def _check_oc_topology(nl, board: str) -> List[str]:
         low_side = pin1 == "0V" and pin2 and pin3
         if not (pass_fet or low_side):
             err.append(f"[{board}] {ref} OC topology changed: S={pin1} G={pin2} D={pin3}")
+    return err
+
+
+# FPGA pins that the constraints must keep pulled up. A missing PULLUP leaves
+# an open-collector or unused J5 input floating.
+MASTER_XDC_PULLUPS = (
+    "f_rdy", "f_xrdy", "f_int_n", "f_nmi_n", "f_hold_n", "f_mwrt", "f_pwrfail_n",
+    "f_sdsb_n", "f_cdsb_n", "f_adsb_n", "f_dodsb_n",
+    "f_reset_n", "f_slave_clr_n", "f_poc_n", "f_phantom_n", "f_ssw_dsb_n",
+)
+CLIENT_XDC_PULLUPS = (
+    "f_rdy", "f_xrdy", "f_int_n", "f_hold_n",
+    "f_reset_n", "f_slave_clr_n", "f_poc_n", "f_phantom_n",
+    "exp[1]", "exp[3]", "exp[5]", "exp[7]", "exp[8]", "exp[9]",
+)
+MASTER_OE_PORTS = ("ls_bus_oe_n", "ls_do_oe_n", "ls_di_oe_n")
+CLIENT_OE_PORTS = (
+    "ls_dma_tx_oe_n", "ls_do_tx_oe_n", "ls_bus_rx_oe_n",
+    "ls_di_rx_oe_n", "ls_do_rx_oe_n", "ls_di_tx_oe_n", "ls_ctl_tx_oe_n",
+)
+
+
+def _xdc_has_pullup(text: str, port: str) -> bool:
+    for line in text.splitlines():
+        if "PULLUP" not in line or "PACKAGE_PIN" not in line:
+            continue
+        if f"{{{port}}}" in line or f"get_ports {port}" in line:
+            return True
+    return False
+
+
+def check_xdc_pullups(master_xdc: str, client_xdc: str) -> List[str]:
+    err: List[str] = []
+    for port in MASTER_XDC_PULLUPS:
+        if not _xdc_has_pullup(master_xdc, port):
+            err.append(f"[master] XDC is missing PULLUP on {port}")
+    for i in range(8):
+        if not _xdc_has_pullup(master_xdc, f"f_vi_n[{i}]"):
+            err.append(f"[master] XDC is missing PULLUP on f_vi_n[{i}]")
+    for i in range(4):
+        if not _xdc_has_pullup(master_xdc, f"f_tma_n[{i}]"):
+            err.append(f"[master] XDC is missing PULLUP on f_tma_n[{i}]")
+    for port in CLIENT_XDC_PULLUPS:
+        if not _xdc_has_pullup(client_xdc, port):
+            err.append(f"[client] XDC is missing PULLUP on {port}")
+    for i in range(8):
+        if not _xdc_has_pullup(client_xdc, f"f_vi_n[{i}]"):
+            err.append(f"[client] XDC is missing PULLUP on f_vi_n[{i}]")
+    for port in MASTER_OE_PORTS:
+        if f"get_ports {{{port}}}" not in master_xdc and f"get_ports {port}" not in master_xdc:
+            err.append(f"[master] XDC has no port {port} for the translator enable")
+    for port in CLIENT_OE_PORTS:
+        if f"get_ports {{{port}}}" not in client_xdc and f"get_ports {port}" not in client_xdc:
+            err.append(f"[client] XDC has no port {port} for the translator enable")
     return err
 
 

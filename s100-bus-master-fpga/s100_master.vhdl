@@ -512,7 +512,10 @@ begin
   -- bus outputs
   ---------------------------------------------------------------------------
   bus_out.master     <= '1';
-  bus_out.bus_enable <= (not phlda_r) and adsb_s(1) and cdsb_s(1) and sdsb_s(1);
+  -- Address, status, and strobes share one enable. pHLDA alone does not drop
+  -- it: IEEE 696 tOV needs the master to keep driving the control lines until
+  -- the temporary master asserts a disable line. tOV = overlap time.
+  bus_out.bus_enable <= adsb_s(1) and cdsb_s(1) and sdsb_s(1);
 
   bus_out.a     <= a_r;
   bus_out.sm1   <= status_r(SB_M1);

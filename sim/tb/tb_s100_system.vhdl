@@ -117,6 +117,8 @@ architecture sim of tb_s100_system is
   -- a client take-over or give-back. The DMA GHDL bench uses 40 ns against
   -- its ideal master. The 40 ns limit was set before the measured pad delays.
   constant T_FLOAT_MAX : time := 40 ns;
+  -- IEEE 696 Table 9 tOV minimum at 2 MHz. tOV = control-line overlap time.
+  constant T_IEEE_TOV  : time := 200 ns;
   -- Dead time required on the master's FPGA data port between the DI
   -- transceiver enable going off and the FPGA driving f_d (and vice versa):
   -- U16 74HCT32 about 30 ns worst case + U13 74LVC245A disable 7.5 ns +
@@ -180,6 +182,7 @@ architecture sim of tb_s100_system is
   signal m_led        : std_logic;
   signal c_led        : std_logic;
   signal c_ui_leds    : std_logic_vector(7 downto 0);
+  signal c_exp        : std_logic_vector(15 downto 0);
   signal cpa_cd       : std_logic_vector(7 downto 0);
   signal status_bus   : std_logic_vector(7 downto 0);
   signal a_dly        : std_logic_vector(15 downto 0);
@@ -326,6 +329,35 @@ architecture sim of tb_s100_system is
   signal cov_wrsetup       : natural := 0;
   signal cov_stwr          : natural := 0;
   signal cov_wrwait        : natural := 0;
+  signal cov_gb_psync      : natural := 0;
+  signal cov_gb_pdbin      : natural := 0;
+  signal cov_gb_pwr        : natural := 0;
+  signal cov_tov_ov        : natural := 0;
+
+  function any_drv(v : std_logic_vector) return boolean is
+  begin
+    for i in v'range loop
+      if v(i) = '1' then
+        return true;
+      end if;
+    end loop;
+    return false;
+  end function;
+
+  function client_off(d : push_drv_t) return boolean is
+  begin
+    return not any_drv(d.a) and not any_drv(d.do_bus) and not any_drv(d.di_bus)
+      and d.psync = '0' and d.pdbin = '0' and d.pwr_n = '0'
+      and d.sout = '0' and d.sinp = '0' and d.smemr = '0' and d.swo_n = '0';
+  end function;
+
+  -- After the master has the bus again, the client may drive DI to answer a read.
+  function client_dma_off(d : push_drv_t) return boolean is
+  begin
+    return not any_drv(d.a) and not any_drv(d.do_bus)
+      and d.psync = '0' and d.pdbin = '0' and d.pwr_n = '0'
+      and d.sout = '0' and d.sinp = '0' and d.smemr = '0' and d.swo_n = '0';
+  end function;
 
   function wr_kind(is_dma : boolean) return string is
   begin
@@ -400,9 +432,9 @@ begin
 
   watchdog : process
   begin
-    wait for 500 us;
+    wait for 800 us;
     if not sim_done then
-      assert false report "WATCHDOG TIMEOUT at 500 us" severity failure;
+      assert false report "WATCHDOG TIMEOUT at 800 us" severity failure;
     end if;
     wait;
   end process;
@@ -440,7 +472,7 @@ begin
         rdy => rdy, xrdy => xrdy, int_n => int_n, hold_n => hold_n, vi_n => vi_n,
         adsb_n => adsb_n, sdsb_n => sdsb_n, dodsb_n => dodsb_n, cdsb_n => cdsb_n,
         reset_n => reset_n, slave_clr_n => slave_clr_n, poc_n => poc_n, phantom_n => phantom_n,
-        bus_drv => c_bus_drv
+        exp => c_exp, bus_drv => c_bus_drv
       );
 
     m_d_oe  <= <<signal .tb_s100_system.gen_behav.u_master.gen_fpga_run.u_fpga.d_oe  : std_logic>>;
@@ -491,11 +523,11 @@ begin
         rdy => rdy, xrdy => xrdy, int_n => int_n, hold_n => hold_n, vi_n => vi_n,
         adsb_n => adsb_n, sdsb_n => sdsb_n, dodsb_n => dodsb_n, cdsb_n => cdsb_n,
         reset_n => reset_n, slave_clr_n => slave_clr_n, poc_n => poc_n, phantom_n => phantom_n,
-        bus_drv => c_bus_drv
+        exp => c_exp, bus_drv => c_bus_drv
       );
 
-    m_d_oe  <= <<signal .tb_s100_system.gen_struct.u_master.u_fpga.d_oe  : std_logic>>;
-    m_di_en <= <<signal .tb_s100_system.gen_struct.u_master.u_fpga.di_en : std_logic>>;
+    m_d_oe  <= <<signal .tb_s100_system.gen_struct.u_master.gen_fpga_run.u_fpga.d_oe  : std_logic>>;
+    m_di_en <= <<signal .tb_s100_system.gen_struct.u_master.gen_fpga_run.u_fpga.di_en : std_logic>>;
   end generate;
 
   -----------------------------------------------------------------------------
@@ -590,7 +622,8 @@ begin
   -- IEEE 696 Table 9 tOV: both masters may drive the control lines together
   -- during the hand-over and give-back window. tOV = overlap time.
   u_tov : entity work.s100_tov_window
-    port map (phlda => phlda, cdsb_n => cdsb_n, overlap_ok => ctl_overlap_ok);
+    port map (phlda => phlda, cdsb_n => cdsb_n, client_ctl => c_bus_drv.psync,
+              overlap_ok => ctl_overlap_ok);
 
   -- Float time of pSYNC, pDBIN and pWR* while the bus changes master.
   -- Take-over starts when the master releases the line after pHLDA rises.
@@ -624,8 +657,22 @@ begin
       end if;
       wait until to_x01(phlda) = '0';
       if took then
+        -- Measure how long the client keeps driving after pHLDA falls.
+        -- A zero float because the master is already driving is not a hold.
+        t0 := now;
         if c_bus_drv.psync = '1' then
           wait until c_bus_drv.psync = '0' for 2 us;
+        end if;
+        gap := now - t0;
+        if CLIENT_DMA then
+          cov_gb_psync <= cov_gb_psync + 1;
+          assert c_bus_drv.psync = '0'
+            report "pSYNC client still driving 2 us after give-back"
+            severity error;
+          assert gap >= T_IEEE_TOV
+            report "pSYNC give-back hold " & time'image(gap) & " is shorter than tOV " &
+                   time'image(T_IEEE_TOV)
+            severity error;
         end if;
         t0 := now;
         if m_bus_drv.psync /= '1' and c_bus_drv.psync /= '1' then
@@ -670,8 +717,20 @@ begin
       end if;
       wait until to_x01(phlda) = '0';
       if took then
+        t0 := now;
         if c_bus_drv.pdbin = '1' then
           wait until c_bus_drv.pdbin = '0' for 2 us;
+        end if;
+        gap := now - t0;
+        if CLIENT_DMA then
+          cov_gb_pdbin <= cov_gb_pdbin + 1;
+          assert c_bus_drv.pdbin = '0'
+            report "pDBIN client still driving 2 us after give-back"
+            severity error;
+          assert gap >= T_IEEE_TOV
+            report "pDBIN give-back hold " & time'image(gap) & " is shorter than tOV " &
+                   time'image(T_IEEE_TOV)
+            severity error;
         end if;
         t0 := now;
         if m_bus_drv.pdbin /= '1' and c_bus_drv.pdbin /= '1' then
@@ -716,8 +775,20 @@ begin
       end if;
       wait until to_x01(phlda) = '0';
       if took then
+        t0 := now;
         if c_bus_drv.pwr_n = '1' then
           wait until c_bus_drv.pwr_n = '0' for 2 us;
+        end if;
+        gap := now - t0;
+        if CLIENT_DMA then
+          cov_gb_pwr <= cov_gb_pwr + 1;
+          assert c_bus_drv.pwr_n = '0'
+            report "pWR* client still driving 2 us after give-back"
+            severity error;
+          assert gap >= T_IEEE_TOV
+            report "pWR* give-back hold " & time'image(gap) & " is shorter than tOV " &
+                   time'image(T_IEEE_TOV)
+            severity error;
         end if;
         t0 := now;
         if m_bus_drv.pwr_n /= '1' and c_bus_drv.pwr_n /= '1' then
@@ -734,6 +805,83 @@ begin
         end if;
       end if;
     end loop;
+  end process;
+
+  -- tOV is a minimum overlap. A client take-over or give-back that overlaps
+  -- for less than 200 ns fails even when no second driver sits outside the window.
+  tov_min : process
+    variable t0 : time;
+    variable saw : boolean;
+  begin
+    wait until poc_released;
+    loop
+      wait until to_x01(phlda) = '1';
+      -- Driver flags settle after the pad delay, so look through the hand-over.
+      saw := m_bus_drv.psync = '1' and c_bus_drv.psync = '1';
+      t0 := now;
+      while not saw and to_x01(phlda) = '1' and now - t0 < 2 us loop
+        wait until (m_bus_drv.psync = '1' and c_bus_drv.psync = '1') or to_x01(phlda) = '0'
+          for 2 us - (now - t0);
+        saw := m_bus_drv.psync = '1' and c_bus_drv.psync = '1';
+      end loop;
+      if saw then
+        t0 := now;
+        wait until m_bus_drv.psync /= '1' or c_bus_drv.psync /= '1' for 2 us;
+        if CLIENT_DMA then
+          cov_tov_ov <= cov_tov_ov + 1;
+          assert now - t0 >= T_IEEE_TOV
+            report "pSYNC take-over overlap " & time'image(now - t0) &
+                   " is shorter than IEEE 696 tOV " & time'image(T_IEEE_TOV)
+            severity error;
+        end if;
+      elsif CLIENT_DMA and c_bus_drv.psync = '1' then
+        assert false
+          report "pSYNC take-over had no overlap between the master and the client"
+          severity error;
+      end if;
+      if to_x01(phlda) = '1' then
+        wait until to_x01(phlda) = '0';
+      end if;
+      -- A bench HOLD* that the client did not request is not a give-back.
+      if c_bus_drv.psync = '1' then
+        saw := m_bus_drv.psync = '1' and c_bus_drv.psync = '1';
+        t0 := now;
+        while not saw and c_bus_drv.psync = '1' and now - t0 < 2 us loop
+          wait until (m_bus_drv.psync = '1' and c_bus_drv.psync = '1') or c_bus_drv.psync = '0'
+            for 2 us - (now - t0);
+          saw := m_bus_drv.psync = '1' and c_bus_drv.psync = '1';
+        end loop;
+        if saw then
+          t0 := now;
+          wait until m_bus_drv.psync /= '1' or c_bus_drv.psync /= '1' for 2 us;
+          if CLIENT_DMA then
+            cov_tov_ov <= cov_tov_ov + 1;
+            assert now - t0 >= T_IEEE_TOV
+              report "pSYNC give-back overlap " & time'image(now - t0) &
+                     " is shorter than IEEE 696 tOV " & time'image(T_IEEE_TOV)
+              severity error;
+          end if;
+        elsif CLIENT_DMA then
+          assert false
+            report "pSYNC give-back had no overlap between the master and the client"
+            severity error;
+        end if;
+      end if;
+    end loop;
+  end process;
+
+  -- Unused J5 connector pins must not be driven by the client.
+  j5_mon : process (c_exp)
+  begin
+    if poc_released then
+      for i in c_exp'range loop
+        if (i = 4 or i = 6 or i = 7 or i = 8 or i = 9 or (i >= 12 and i <= 15))
+           and (c_exp(i) = '0' or c_exp(i) = '1') then
+          assert false report "J5 EXP" & integer'image(i) &
+            " is strongly driven during the DMA co-simulation" severity error;
+        end if;
+      end loop;
+    end if;
   end process;
 
   -- Driver-count monitor: a second strong driver fails even when the levels match.
@@ -1682,8 +1830,11 @@ begin
       wait for 5 us;
       check(to_x01(hold_n) = '1', "DMA_OFF: client asserted HOLD* with DMA_CTRL_EN false");
       check(to_x01(phlda) = '0', "DMA_OFF: master raised pHLDA with DMA_CTRL_EN false");
-      check(c_bus_drv.psync = '0' and c_bus_drv.a(0) = '0',
+      check(client_off(c_bus_drv),
             "DMA_OFF: client drove the bus with DMA_CTRL_EN false");
+      check(to_x01(hold_n) = '1' and to_x01(adsb_n) /= '0' and to_x01(sdsb_n) /= '0'
+            and to_x01(dodsb_n) /= '0' and to_x01(cdsb_n) /= '0',
+            "DMA_OFF: client pulled HOLD* or a disable line with DMA_CTRL_EN false");
       run_bus_cycle(CYC_MEM_READ, '0', '0', x"0010", x"00", rd);
       check(rd = x"3C", "DMA_OFF: master lost the bus after the ignored DMA request");
       if fail_cnt = 0 and cont_err_cnt = 0 then
@@ -1963,11 +2114,36 @@ begin
     wait for 3 us;
     check(not hold_granted_in_b2b or cosim_rsp.cyc_count > cyc_at_grant,
           "S6a: back-to-back cycles did not resume after the DMA hand-back");
+    -- Reset while the client owns the next DMA cycle.
+    run_dma_via_io(false, x"1234", x"00", rd, false, true);
+    if to_x01(hold_n) /= '0' then
+      wait until to_x01(hold_n) = '0' for 5 us;
+    end if;
+    if to_x01(phlda) /= '1' then
+      wait until to_x01(phlda) = '1' for 5 us;
+    end if;
+    tb_reset_pull <= '1';
+    wait for 500 ns;
+    check(client_off(c_bus_drv),
+          "S6a: client still drove the bus during RESET* while it owned the DMA cycle");
+    check(to_x01(hold_n) /= '0',
+          "S6a: HOLD* stayed low during RESET* while the client owned the DMA cycle");
+    tb_reset_pull <= '0';
+    wait until cosim_rsp.reset = '0' for 20 us;
+    wait for 1 us;
+    check(to_x01(hold_n) = '1', "S6a: HOLD* stayed low after RESET* during DMA");
+    check(to_x01(phlda) = '0', "S6a: pHLDA stayed high after RESET* during DMA");
+    check(client_dma_off(c_bus_drv),
+          "S6a: client still drove the bus after RESET* during DMA");
+    check(to_x01(adsb_n) /= '0' and to_x01(cdsb_n) /= '0',
+          "S6a: a disable line stayed low after RESET* during DMA");
     cosim_cmd.b2b_loop <= '0';
     wait for 2 us;
     wait for 600 ns;
     run_bus_cycle(CYC_IO_READ, '0', '0', x"00FB", x"00", rd);
-    check(rd(1) = '1' and rd(0) = '0', "S6a recovery: DMA status port FBh unexpected: " & to_hstring(rd));
+    check(rd = x"00", "S6a: RESET* during DMA did not clear the DMA status, got " & to_hstring(rd));
+    run_dma_via_io(false, x"1234", x"00", rd, false, false);
+    check(rd = x"D7", "S6a: DMA read after RESET* expected D7h, got " & to_hstring(rd));
     end_scenario("Scenario 6a: HOLD* handover during back-to-back cycles (ST_T3->ST_T1)", sc_fail);
 
     ---------------------------------------------------------------------------
@@ -2026,7 +2202,18 @@ begin
     end if;
     check(to_x01(phlda) = '1', "S8: master did not grant HOLD* while halted");
     wait for 1 us;
-    check(c_bus_drv.psync = '0', "S8: client drove pSYNC for a HOLD* it did not request");
+    check(client_off(c_bus_drv), "S8: client drove the bus for a HOLD* it did not request");
+    check(to_x01(adsb_n) /= '0' and to_x01(sdsb_n) /= '0' and to_x01(dodsb_n) /= '0'
+          and to_x01(cdsb_n) /= '0',
+          "S8: client pulled a disable line for a HOLD* it did not request");
+    tb_reset_pull <= '1';
+    wait for 500 ns;
+    check(client_off(c_bus_drv), "S8: client drove the bus during RESET* while HOLD* was granted");
+    check(to_x01(adsb_n) /= '0' and to_x01(cdsb_n) /= '0',
+          "S8: client pulled a disable line during RESET* while HOLD* was granted");
+    tb_reset_pull <= '0';
+    wait until cosim_rsp.reset = '0' for 20 us;
+    wait for 200 ns;
     tb_hold_pull <= '0';
     if to_x01(phlda) /= '0' then
       wait until to_x01(phlda) = '0' for 5 us;
@@ -2069,6 +2256,11 @@ begin
       wait until to_x01(phlda) = '1' for 10 us;
     end if;
     check(to_x01(phlda) = '1', "S9: pHLDA did not rise after XRDY was released");
+    wait for 500 ns;
+    check(client_off(c_bus_drv), "S9: client drove the bus for a HOLD* it did not request");
+    check(to_x01(adsb_n) /= '0' and to_x01(sdsb_n) /= '0' and to_x01(dodsb_n) /= '0'
+          and to_x01(cdsb_n) /= '0',
+          "S9: client pulled a disable line for a HOLD* it did not request");
     tb_hold_pull <= '0';
     if cosim_rsp.ack /= '1' then
       wait until cosim_rsp.ack = '1' for 10 us;
@@ -2095,32 +2287,44 @@ begin
     wait for 500 ns;
     tb_adsb_pull <= '1';
     wait for 300 ns;
-    check(m_bus_drv.a(0) = '0', "S10: master still drove A0 while ADSB* was low");
+    check(not any_drv(m_bus_drv.a), "S10: master still drove an address bit while ADSB* was low");
+    check(m_bus_drv.smemr = '0' and m_bus_drv.psync = '0',
+          "S10: ADSB* did not release the shared status and control drivers");
+    check(any_drv(m_bus_drv.do_bus), "S10: ADSB* released DO, which DODSB* owns");
     tb_adsb_pull <= '0';
     wait for 300 ns;
-    check(m_bus_drv.a(0) = '1', "S10: master did not drive A0 again after ADSB* rose");
+    check(any_drv(m_bus_drv.a), "S10: master did not drive the address bus again after ADSB* rose");
 
     tb_sdsb_pull <= '1';
     wait for 300 ns;
-    check(m_bus_drv.smemr = '0', "S10: master still drove sMEMR while SDSB* was low");
+    check(m_bus_drv.smemr = '0' and m_bus_drv.sout = '0' and m_bus_drv.sinp = '0'
+          and m_bus_drv.swo_n = '0',
+          "S10: master still drove a status line while SDSB* was low");
+    check(not any_drv(m_bus_drv.a) and m_bus_drv.psync = '0',
+          "S10: SDSB* did not release the shared address and control drivers");
     tb_sdsb_pull <= '0';
     wait for 300 ns;
     check(m_bus_drv.smemr = '1', "S10: master did not drive sMEMR again after SDSB* rose");
 
     tb_cdsb_pull <= '1';
     wait for 300 ns;
-    check(m_bus_drv.psync = '0', "S10: master still drove pSYNC while CDSB* was low");
+    check(m_bus_drv.psync = '0' and m_bus_drv.pdbin = '0' and m_bus_drv.pwr_n = '0',
+          "S10: master still drove a control strobe while CDSB* was low");
+    check(not any_drv(m_bus_drv.a) and m_bus_drv.smemr = '0',
+          "S10: CDSB* did not release the shared address and status drivers");
     tb_cdsb_pull <= '0';
     wait for 300 ns;
     check(m_bus_drv.psync = '1', "S10: master did not drive pSYNC again after CDSB* rose");
 
-    check(m_bus_drv.do_bus(0) = '1', "S10: master was not driving DO0 before DODSB*");
+    check(any_drv(m_bus_drv.do_bus), "S10: master was not driving DO before DODSB*");
     tb_dodsb_pull <= '1';
     wait for 300 ns;
-    check(m_bus_drv.do_bus(0) = '0', "S10: master still drove DO0 while DODSB* was low");
+    check(not any_drv(m_bus_drv.do_bus), "S10: master still drove DO while DODSB* was low");
+    check(any_drv(m_bus_drv.a) and m_bus_drv.psync = '1',
+          "S10: DODSB* released address or control, which the shared bus enable owns");
     tb_dodsb_pull <= '0';
     wait for 300 ns;
-    check(m_bus_drv.do_bus(0) = '1', "S10: master did not drive DO0 again after DODSB* rose");
+    check(any_drv(m_bus_drv.do_bus), "S10: master did not drive DO again after DODSB* rose");
     ext_dma_mem_en <= '1';
     end_scenario("Scenario 10: master release on ADSB*, SDSB*, CDSB* and DODSB*", sc_fail);
 
@@ -2153,6 +2357,10 @@ begin
     cov_check("wr setup (tDWR)",         cov_wrsetup,     COV_MIN_WRSETUP);
     cov_check("wr setup (tSTWR)",        cov_stwr,        COV_MIN_STWR);
     cov_check("wr strobe in wait states", cov_wrwait,     COV_MIN_WRWAIT);
+    if CLIENT_DMA then
+      cov_check("give-back hold measured", cov_gb_psync + cov_gb_pdbin + cov_gb_pwr, 1);
+      cov_check("tOV overlap measured",    cov_tov_ov,  1);
+    end if;
     report "=== Co-Simulation Summary [" & SIM_STAGE & "] ===" severity note;
     report "  Assertions passed: " & integer'image(pass_cnt) &
            ", failed: " & integer'image(fail_cnt) &

@@ -12,10 +12,12 @@ library ieee;
 use ieee.std_logic_1164.all;
 use std.env.all;
 use work.s100_own_pkg.all;
+use work.s100_timing_pkg.all;
 
 entity tb_harmful_neg is
   generic (
-    FAULT : string := "DI_SAME"
+    FAULT     : string := "DI_SAME";
+    SIM_STAGE : string := "BEHAV"
   );
 end entity tb_harmful_neg;
 
@@ -60,37 +62,79 @@ begin
       phantom_n => phantom_n, ssw_dsb_n => ssw_dsb_n
     );
 
-  u_master : entity work.master_board_behav
-    generic map (POC_CLKS => 40, JP1_CLOSED => FAULT = "JP1_CPA")
-    port map (
-      clk_100mhz => clk, led => m_led,
-      a => a, do_bus => do_bus, di_bus => di_bus,
-      psync => psync, pstval_n => pstval_n, pdbin => pdbin, pwr_n => pwr_n, mwrt => mwrt,
-      sm1 => sm1, sout => sout, sinp => sinp, smemr => smemr,
-      shlta => shlta, sinta => sinta, swo_n => swo_n, sstack => sstack,
-      phi => phi, clock => clock, phlda => phlda, pwait => pwait, pinte => pinte,
-      rdy => rdy, xrdy => xrdy, int_n => int_n, nmi_n => nmi_n, hold_n => hold_n,
-      pwrfail_n => pwrfail_n, vi_n => vi_n, tma_n => tma_n,
-      adsb_n => adsb_n, sdsb_n => sdsb_n, dodsb_n => dodsb_n, cdsb_n => cdsb_n,
-      reset_n => reset_n, slave_clr_n => slave_clr_n, poc_n => poc_n,
-      phantom_n => phantom_n, ssw_dsb_n => ssw_dsb_n, cpa_cd => cpa_cd,
-      bus_drv => m_drv
-    );
+  gen_behav : if SIM_STAGE = "BEHAV" generate
+    u_master : entity work.master_board_behav
+      generic map (POC_CLKS => 40, JP1_CLOSED => FAULT = "JP1_CPA")
+      port map (
+        clk_100mhz => clk, led => m_led,
+        a => a, do_bus => do_bus, di_bus => di_bus,
+        psync => psync, pstval_n => pstval_n, pdbin => pdbin, pwr_n => pwr_n, mwrt => mwrt,
+        sm1 => sm1, sout => sout, sinp => sinp, smemr => smemr,
+        shlta => shlta, sinta => sinta, swo_n => swo_n, sstack => sstack,
+        phi => phi, clock => clock, phlda => phlda, pwait => pwait, pinte => pinte,
+        rdy => rdy, xrdy => xrdy, int_n => int_n, nmi_n => nmi_n, hold_n => hold_n,
+        pwrfail_n => pwrfail_n, vi_n => vi_n, tma_n => tma_n,
+        adsb_n => adsb_n, sdsb_n => sdsb_n, dodsb_n => dodsb_n, cdsb_n => cdsb_n,
+        reset_n => reset_n, slave_clr_n => slave_clr_n, poc_n => poc_n,
+        phantom_n => phantom_n, ssw_dsb_n => ssw_dsb_n, cpa_cd => cpa_cd,
+        bus_drv => m_drv
+      );
 
-  u_client : entity work.client_board_behav
-    generic map (DMA_CTRL_EN => false)
-    port map (
-      clk_100mhz => clk, led => c_led, ui_leds => c_ui,
-      a => a(15 downto 0), do_bus => do_bus, di_bus => di_bus,
-      psync => psync, pdbin => pdbin, pwr_n => pwr_n, mwrt => mwrt,
-      sm1 => sm1, sout => sout, sinp => sinp, smemr => smemr,
-      shlta => shlta, sinta => sinta, swo_n => swo_n, sstack => sstack,
-      phi => phi, clock => clock, phlda => phlda, pinte => pinte,
-      rdy => rdy, xrdy => xrdy, int_n => int_n, hold_n => hold_n, vi_n => vi_n,
-      adsb_n => adsb_n, sdsb_n => sdsb_n, dodsb_n => dodsb_n, cdsb_n => cdsb_n,
-      reset_n => reset_n, slave_clr_n => slave_clr_n, poc_n => poc_n, phantom_n => phantom_n,
-      exp => exp, bus_drv => c_drv
-    );
+    u_client : entity work.client_board_behav
+      generic map (DMA_CTRL_EN => false)
+      port map (
+        clk_100mhz => clk, led => c_led, ui_leds => c_ui,
+        a => a(15 downto 0), do_bus => do_bus, di_bus => di_bus,
+        psync => psync, pdbin => pdbin, pwr_n => pwr_n, mwrt => mwrt,
+        sm1 => sm1, sout => sout, sinp => sinp, smemr => smemr,
+        shlta => shlta, sinta => sinta, swo_n => swo_n, sstack => sstack,
+        phi => phi, clock => clock, phlda => phlda, pinte => pinte,
+        rdy => rdy, xrdy => xrdy, int_n => int_n, hold_n => hold_n, vi_n => vi_n,
+        adsb_n => adsb_n, sdsb_n => sdsb_n, dodsb_n => dodsb_n, cdsb_n => cdsb_n,
+        reset_n => reset_n, slave_clr_n => slave_clr_n, poc_n => poc_n, phantom_n => phantom_n,
+        exp => exp, bus_drv => c_drv
+      );
+  end generate;
+
+  gen_struct : if SIM_STAGE = "STRUCT" or SIM_STAGE = "TIMING" generate
+    u_master : entity work.master_board_struct
+      generic map (
+        POC_CLKS => 40, JP1_CLOSED => FAULT = "JP1_CPA",
+        TIMING_EN => (SIM_STAGE = "TIMING"), CORNER => C_TYP
+      )
+      port map (
+        clk_100mhz => clk, led => m_led,
+        a => a, do_bus => do_bus, di_bus => di_bus,
+        psync => psync, pstval_n => pstval_n, pdbin => pdbin, pwr_n => pwr_n, mwrt => mwrt,
+        sm1 => sm1, sout => sout, sinp => sinp, smemr => smemr,
+        shlta => shlta, sinta => sinta, swo_n => swo_n, sstack => sstack,
+        phi => phi, clock => clock, phlda => phlda, pwait => pwait, pinte => pinte,
+        rdy => rdy, xrdy => xrdy, int_n => int_n, nmi_n => nmi_n, hold_n => hold_n,
+        pwrfail_n => pwrfail_n, vi_n => vi_n, tma_n => tma_n,
+        adsb_n => adsb_n, sdsb_n => sdsb_n, dodsb_n => dodsb_n, cdsb_n => cdsb_n,
+        reset_n => reset_n, slave_clr_n => slave_clr_n, poc_n => poc_n,
+        phantom_n => phantom_n, ssw_dsb_n => ssw_dsb_n, cpa_cd => cpa_cd,
+        bus_drv => m_drv
+      );
+
+    u_client : entity work.client_board_struct
+      generic map (
+        DMA_CTRL_EN => false,
+        TIMING_EN => (SIM_STAGE = "TIMING"), CORNER => C_TYP
+      )
+      port map (
+        clk_100mhz => clk, led => c_led, ui_leds => c_ui,
+        a => a(15 downto 0), do_bus => do_bus, di_bus => di_bus,
+        psync => psync, pdbin => pdbin, pwr_n => pwr_n, mwrt => mwrt,
+        sm1 => sm1, sout => sout, sinp => sinp, smemr => smemr,
+        shlta => shlta, sinta => sinta, swo_n => swo_n, sstack => sstack,
+        phi => phi, clock => clock, phlda => phlda, pinte => pinte,
+        rdy => rdy, xrdy => xrdy, int_n => int_n, hold_n => hold_n, vi_n => vi_n,
+        adsb_n => adsb_n, sdsb_n => sdsb_n, dodsb_n => dodsb_n, cdsb_n => cdsb_n,
+        reset_n => reset_n, slave_clr_n => slave_clr_n, poc_n => poc_n, phantom_n => phantom_n,
+        exp => exp, bus_drv => c_drv
+      );
+  end generate;
 
   u_cpa : entity work.cpa_mwrt
     port map (pwr_n => pwr_n, sout => sout, mwrt => mwrt, mwrt_strong => cpa_strong);
@@ -155,6 +199,11 @@ begin
     elsif FAULT = "ADDR_SAME" then
       tb_a <= to_x01(a(15 downto 0));
     elsif FAULT = "CTL_SAME" then
+      -- Same-level fight on pSYNC. Drive the level the master is already
+      -- driving so an X-only monitor would stay quiet.
+      tb_psync <= to_x01(psync);
+    elsif FAULT = "CTL_MC" then
+      -- Master and a second control driver at the same level.
       tb_psync <= to_x01(psync);
     elsif FAULT = "JP1_CPA" then
       null; -- JP1 is closed from time 0; CP-A always drives MWRT

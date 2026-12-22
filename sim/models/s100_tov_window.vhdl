@@ -5,13 +5,14 @@
 -- during a bus transfer. Table 9 sets a minimum of 0.4 cycle, 200 ns at
 -- 2 MHz. This block marks the hand-over and give-back intervals in which
 -- that overlap is legal. A second strong driver outside those intervals
--- is still a fight.
+-- is still a fight. The benches also require that a client take-over or
+-- give-back overlap lasts at least 200 ns.
 --
--- Hand-over (XS I): from pHLDA rising until CDSB* falls, and for at most
--- 1 us. The client waits 250 ns and then the next PHI edge before CDSB*.
--- Give-back (XS II): 200 ns after pHLDA falls, the Table 9 tOV minimum.
--- The client holds the control lines for 30 ns after synchronized pHLDA
--- is low, and the translators add their disable delay.
+-- Hand-over (XS I): while pHLDA is high and CDSB* has not fallen, and for
+-- 80 ns after CDSB* falls so the master disable delay is inside the window.
+-- Give-back (XS II): while the client still drives the control lines after
+-- pHLDA falls, and only when the client drove them. tOV is a minimum, so
+-- the window stays open until the client releases, at most 340 ns.
 --
 -- Abbreviations: IEEE = Institute of Electrical and Electronics Engineers;
 -- pHLDA = hold acknowledge; CDSB* = control-output disable, active low;
@@ -24,37 +25,54 @@ entity s100_tov_window is
   port (
     phlda      : in  std_logic;
     cdsb_n     : in  std_logic;
+    client_ctl : in  std_logic := '0';
     overlap_ok : out boolean := false
   );
 end entity s100_tov_window;
 
 architecture sim of s100_tov_window is
-  constant T_XS1_MAX : time := 1 us;
-  constant T_XS2     : time := 200 ns;
+  constant T_XS2_MAX : time := 340 ns;
+  constant T_DIS_TAIL : time := 80 ns;
   signal xs1_ok : boolean := false;
+  signal xs1_tail : boolean := false;
   signal xs2_ok : boolean := false;
 begin
-  overlap_ok <= xs1_ok or xs2_ok;
+  -- Level check: CDSB* still high while pHLDA is high is the overlap itself.
+  xs1_ok <= to_x01(phlda) = '1' and to_x01(cdsb_n) /= '0';
+  overlap_ok <= xs1_ok or xs1_tail or xs2_ok;
 
-  xs1 : process
+  xs1_release : process
   begin
-    wait until to_x01(phlda) = '1';
-    xs1_ok <= true;
-    -- End at CDSB* low, at pHLDA low, or at the 1 us cap.
-    wait until to_x01(cdsb_n) = '0' or to_x01(phlda) = '0' for T_XS1_MAX;
-    xs1_ok <= false;
-    wait until to_x01(phlda) = '0';
+    wait until to_x01(cdsb_n) = '0' and to_x01(phlda) = '1';
+    xs1_tail <= true;
+    wait for T_DIS_TAIL;
+    xs1_tail <= false;
+    wait until to_x01(cdsb_n) /= '0' or to_x01(phlda) /= '1';
   end process;
 
   xs2 : process
     variable prev : std_logic := '0';
+    variable t0   : time := 0 ns;
   begin
-    wait on phlda;
-    -- Open on the falling edge only. A level check would reopen while
-    -- pHLDA stays low.
-    if to_x01(prev) = '1' and to_x01(phlda) = '0' then
+    wait on phlda, client_ctl;
+    if to_x01(phlda) = '1' then
+      xs2_ok <= false;
+    elsif phlda'event and to_x01(prev) = '1' and to_x01(phlda) = '0' and
+          to_x01(client_ctl) = '1' then
       xs2_ok <= true;
-      wait for T_XS2;
+      t0 := now;
+      loop
+        wait on phlda, client_ctl for T_XS2_MAX - (now - t0);
+        if to_x01(phlda) = '1' then
+          exit;
+        elsif phlda'event and to_x01(phlda) = '0' then
+          t0 := now;
+        elsif to_x01(client_ctl) /= '1' then
+          exit;
+        elsif (now - t0) >= T_XS2_MAX then
+          exit;
+        end if;
+      end loop;
       xs2_ok <= false;
     end if;
     prev := phlda;

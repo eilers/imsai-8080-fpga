@@ -144,6 +144,8 @@ architecture sim of tb_s100_sio2 is
 
   -- J5 and the host side of the serial adapter
   signal exp          : std_logic_vector(15 downto 0);
+  signal tb_j5_low    : std_logic_vector(15 downto 0) := (others => 'Z');
+  signal dma_busy     : std_logic := '0';
   signal term_rxd     : std_logic;
   signal term_txd     : std_logic;
   signal term_rts_n   : std_logic;
@@ -447,12 +449,14 @@ begin
   exp(1)     <= rxd_line;
   exp(3)     <= tb_cts_n;
   exp(5)     <= tb_dsr_n;
-  exp(4)     <= 'H';
-  exp(6)     <= 'H';
-  exp(7)     <= 'H';
-  exp(8)     <= 'H';
-  exp(9)     <= 'H';
-  exp(15 downto 12) <= (others => 'H');
+  -- Unused J5 pins stay undriven. A board or XDC pull-up then reads 'H'.
+  -- Driving them high from the bench would hide a missing pull-up.
+  exp(4)     <= tb_j5_low(4);
+  exp(6)     <= 'Z';
+  exp(7)     <= tb_j5_low(7);
+  exp(8)     <= tb_j5_low(8);
+  exp(9)     <= tb_j5_low(9);
+  exp(15 downto 12) <= tb_j5_low(15 downto 12);
 
   -- J5 pins that must stay Hi-Z (EXP4, EXP6 unless forced, EXP7..9 inputs/tied off,
   -- EXP12..15 reserved), TXD1/RTS1_N/LEDs never undefined after the power-on clear.
@@ -467,14 +471,14 @@ begin
       cov_exp_chk <= cov_exp_chk + 1;
       for i in exp'range loop
         case i is
-          when 4 | 7 | 8 | 9 | 12 | 13 | 14 | 15 =>
-            if exp(i) /= 'H' then
+          when 4 | 12 | 13 | 14 | 15 =>
+            if exp(i) = '0' or exp(i) = '1' then
               exp_err_cnt <= exp_err_cnt + 1;
               assert false report "J5 EXP" & integer'image(i) & " is " & std_logic'image(exp(i)) &
-                                  ", expected Hi-Z (reserved/unused pin driven by the FPGA)" severity error;
+                                  ", reserved pin driven by the FPGA" severity error;
             end if;
           when 6 =>
-            if not cfg_force_adp and exp(6) /= 'H' then
+            if not cfg_force_adp and (exp(6) = '0' or exp(6) = '1') then
               exp_err_cnt <= exp_err_cnt + 1;
               assert false report "ADP_OE_N (EXP6) driven although ADP_FORCE_ENABLE is false" severity error;
             end if;
@@ -490,12 +494,45 @@ begin
     end if;
   end process;
 
+  -- The 220 ohm series model needs a moment to pass a pull-up or a low drive.
+  -- A level that is still wrong after 20 ns is a missing pull-up or a stuck drive.
+  j5_in_mon : process
+    variable bad : boolean;
+  begin
+    wait on exp(7), exp(8), exp(9), tb_j5_low, poc_released;
+    if poc_released then
+      bad := false;
+      for i in 7 to 9 loop
+        if tb_j5_low(i) = '0' then
+          bad := bad or exp(i) /= '0';
+        else
+          bad := bad or exp(i) /= 'H';
+        end if;
+      end loop;
+      if bad then
+        wait for 20 ns;
+        for i in 7 to 9 loop
+          if tb_j5_low(i) = '0' then
+            if exp(i) /= '0' then
+              assert false report "J5 EXP" & integer'image(i) &
+                " did not follow the bench pull to low" severity error;
+            end if;
+          elsif exp(i) /= 'H' then
+            assert false report "J5 EXP" & integer'image(i) & " is " & std_logic'image(exp(i)) &
+                                ", expected the XDC pull-up (missing pull-up or FPGA drive)" severity error;
+          end if;
+        end loop;
+      end if;
+    end if;
+  end process;
+
   -----------------------------------------------------------------------------
   -- Bus monitors
   -----------------------------------------------------------------------------
   -- IEEE 696 Table 9 tOV window. tOV = control-line overlap time.
   u_tov : entity work.s100_tov_window
-    port map (phlda => phlda, cdsb_n => cdsb_n, overlap_ok => ctl_overlap_ok);
+    port map (phlda => phlda, cdsb_n => cdsb_n, client_ctl => c_bus_drv.psync,
+              overlap_ok => ctl_overlap_ok);
 
   -- Postponed so the tOV window flag has settled in the same time step as pHLDA.
   own_mon : postponed process (all)
@@ -519,7 +556,7 @@ begin
     end loop;
     both.mwrt := add_drv(both.mwrt, cpa_mwrt_strong);
     if poc_released then
-      for i in 0 to 15 loop
+      for i in 0 to 23 loop
         flag("A(" & integer'image(i) & ")", both.a(i));
       end loop;
       for i in 0 to 7 loop
@@ -552,11 +589,11 @@ begin
     if rising_edge(clk_100mhz) then
       if poc_released then
         cov_cont_cycles <= cov_cont_cycles + 1;
-        if has_x_or_u(a(15 downto 0)) or has_x_or_u(do_bus) or has_x_or_u(di_bus) or
+        if has_x_or_u(a) or has_x_or_u(do_bus) or has_x_or_u(di_bus) or
            psync = 'X' or pdbin = 'X' or pwr_n = 'X' or sout = 'X' or sinp = 'X' or
            smemr = 'X' or swo_n = 'X' or phantom_n = 'X' then
           cont_err_cnt <= cont_err_cnt + 1;
-          assert false report "Contention/X detected on the S-100 bus: A=" & to_string(a(15 downto 0)) &
+          assert false report "Contention/X detected on the S-100 bus: A=" & to_string(a) &
                               " DO=" & to_string(do_bus) & " DI=" & to_string(di_bus) &
                               " pSYNC/pDBIN/pWR*=" & std_logic'image(psync) & std_logic'image(pdbin) &
                               std_logic'image(pwr_n) & " sOUT/sINP/sMEMR=" & std_logic'image(sout) &
@@ -828,22 +865,39 @@ begin
         t_end   := now;
         was_low := to_x01(phantom_n) = '0';
         wait for T_IEEE_TPOV;
-        cov_ph_hold <= cov_ph_hold + 1;
         d := phantom_n'last_event;
         if d < T_IEEE_TPOV then
           min_ph_edge_after <= t_min(min_ph_edge_after, T_IEEE_TPOV - d);
         end if;
-        if was_low and ph_rise_t > t_end and ph_rise_t < t_end + T_IEEE_TPOV then
+        -- A release at the same simulation time as the strobe end is a tPOV miss.
+        -- Coverage counts only a measured hold: PHANTOM* stayed low, or a rise
+        -- after the strobe end was recorded.
+        if was_low and ph_rise_t >= t_end and ph_rise_t < t_end + T_IEEE_TPOV then
+          cov_ph_hold <= cov_ph_hold + 1;
           min_ph_hold <= t_min(min_ph_hold, ph_rise_t - t_end);
           ph_err_hld <= ph_err_hld + 1;
           assert false report "IEEE 696 tPOV: PHANTOM* released " & time'image(ph_rise_t - t_end) &
                               " after the strobe ended (minimum overlap " & time'image(T_IEEE_TPOV) & ")"
                               severity error;
-        elsif was_low and ph_rise_t > t_end then
-          min_ph_hold <= t_min(min_ph_hold, ph_rise_t - t_end);
+        elsif was_low and (ph_rise_t > t_end or to_x01(phantom_n) = '0') then
+          cov_ph_hold <= cov_ph_hold + 1;
+          if ph_rise_t > t_end then
+            min_ph_hold <= t_min(min_ph_hold, ph_rise_t - t_end);
+          else
+            min_ph_hold <= t_min(min_ph_hold, T_IEEE_TPOV);
+          end if;
         end if;
       end if;
     end loop;
+  end process;
+
+  -- DMA control is enabled in this bench. HOLD* must stay released unless a
+  -- DMA request is in progress.
+  hold_idle : process (hold_n)
+  begin
+    if poc_released and to_x01(hold_n) = '0' and dma_busy = '0' then
+      assert false report "SIO-2: HOLD* fell although no DMA request was issued" severity error;
+    end if;
   end process;
 
   -- Event-driven contention check on DI (the clocked check above can miss a few ns).
@@ -1172,7 +1226,9 @@ begin
     if cfg_force_adp then
       check(exp(6) = '0', "S0: ADP_OE_N must be low with ADP_FORCE_ENABLE after reset");
     else
-      check(exp(6) = 'H', "S0: ADP_OE_N must stay Hi-Z without ADP_FORCE_ENABLE");
+      check(exp(6) = 'Z' or exp(6) = 'H',
+            "S0: ADP_OE_N must stay released without ADP_FORCE_ENABLE, got " &
+            std_logic'image(exp(6)));
     end if;
     io_in(x"10", rd);
     check(rd = x"FF", "S0: unclaimed I/O port 10h must read FFh (bus pull-up), got " & to_hstring(rd));
@@ -1185,6 +1241,23 @@ begin
       check(rd = x"FF", "S0: without RAM and ROM a memory read must see the bus pull-up, got " & to_hstring(rd));
     end if;
     end_scenario("S0: J5 pin states after reset, unclaimed ports", sc_fail);
+
+    sc_fail := fail_cnt;
+    check(to_x01(hold_n) /= '0', "S0b: HOLD* was low with DMA control enabled and no request");
+    tb_j5_low(7) <= '0';
+    tb_j5_low(8) <= '0';
+    tb_j5_low(9) <= '0';
+    wait for 200 ns;
+    check(exp(7) = '0' and exp(8) = '0' and exp(9) = '0',
+          "S0b: J5 interrupt or I2C input did not follow a low drive");
+    tb_j5_low(7) <= 'Z';
+    tb_j5_low(8) <= 'Z';
+    tb_j5_low(9) <= 'Z';
+    wait for 200 ns;
+    check(exp(7) = 'H' and exp(8) = 'H' and exp(9) = 'H',
+          "S0b: J5 interrupt or I2C input did not return to the pull-up, got " &
+          std_logic'image(exp(7)) & std_logic'image(exp(8)) & std_logic'image(exp(9)));
+    end_scenario("S0b: unused J5 inputs pulled low, HOLD* stays released", sc_fail);
 
     ---------------------------------------------------------------------------
     -- Boot ROM and RAM regression
@@ -2152,6 +2225,59 @@ begin
     end if;
 
     ---------------------------------------------------------------------------
+    -- DMA hand-over while the serial or boot ROM personality is present.
+    ---------------------------------------------------------------------------
+    if cfg_ram or cfg_rom then
+      sc_fail := fail_cnt;
+      if cfg_ram then
+        mem_wr(x"1234", x"5A");
+      end if;
+      dma_busy <= '1';
+      io_out(x"F8", x"34");
+      io_out(x"F9", x"12");
+      io_out(x"FA", x"D7");
+      io_out(x"FB", x"03");
+      if to_x01(hold_n) /= '0' then
+        wait until to_x01(hold_n) = '0' for 10 us;
+      end if;
+      check(to_x01(hold_n) = '0', "DMA: client did not assert HOLD*");
+      if to_x01(phlda) /= '1' then
+        wait until to_x01(phlda) = '1' for 10 us;
+      end if;
+      check(to_x01(phlda) = '1', "DMA: master did not grant the bus");
+      if to_x01(phlda) /= '0' then
+        wait until to_x01(phlda) = '0' for 30 us;
+      end if;
+      check(to_x01(phlda) = '0' and to_x01(hold_n) /= '0', "DMA: hand-back did not finish");
+      dma_busy <= '0';
+      wait for 1 us;
+      io_in(x"FB", rd);
+      check(rd(1) = '1' and rd(0) = '0',
+            "DMA: status port FBh did not show a finished cycle, got " & to_hstring(rd));
+      if cfg_ram then
+        -- The RAM answers only while the client is a slave. A DMA cycle must
+        -- not change that byte, and the master must read it after the hand-back.
+        mem_rd(x"1234", rd);
+        check(rd = x"5A", "DMA: RAM byte changed or did not answer after the hand-over, got " & to_hstring(rd));
+        mem_wr(x"1234", x"C3");
+        mem_rd(x"1234", rd);
+        check(rd = x"C3", "DMA: master RAM write failed after the hand-over, got " & to_hstring(rd));
+      end if;
+      if cfg_rom then
+        -- OUT FDh in the earlier scenarios turns the overlay off. RESET*
+        -- turns it on again, which is the state the DMA hand-over must leave intact.
+        tb_reset_pull <= '1';
+        wait for 500 ns;
+        tb_reset_pull <= '0';
+        wait for 2 us;
+        mem_rd(x"0000", rd);
+        check(rd = BOOTROM_IMAGE(0),
+              "DMA: boot ROM window did not answer after the hand-over, got " & to_hstring(rd));
+      end if;
+      end_scenario("DMA: hand-over with SIO-2 or boot ROM enabled", sc_fail);
+    end if;
+
+    ---------------------------------------------------------------------------
     -- Final summary
     ---------------------------------------------------------------------------
     wait for 1 us;
@@ -2194,7 +2320,9 @@ begin
       cov_check("PHANTOM* checks at window strobes (overlay on)", cov_ph_stb_on, 300);
       cov_check("PHANTOM* checks at window strobes (overlay off)", cov_ph_stb_off, 200);
       cov_check("PHANTOM* checks at strobes outside the window", cov_ph_stb_nw, 80);
-      cov_check("PHANTOM* hold checks after the strobe", cov_ph_hold, 600);
+      -- Only a measured hold counts. The old minimum of 600 also counted
+      -- strobes where PHANTOM* was never low.
+      cov_check("PHANTOM* hold checks after the strobe", cov_ph_hold, 300);
       cov_check("PHANTOM* low-level samples with a window address in RESET*", cov_ph_rst_win, 500);
       cov_check("PHANTOM* low-level samples with a window address, overlay off", cov_ph_off_win, 20000);
       cov_check("other card: reads blocked by PHANTOM*", oc_rd_blk, 300);

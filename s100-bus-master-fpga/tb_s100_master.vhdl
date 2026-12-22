@@ -355,8 +355,10 @@ begin
         report "HOLD test: pHLDA not at the rising PHI edge that ends the cycle" severity failure;
       assert bus_out.psync = '0' and bus_out.pdbin = '0' and bus_out.pwr_n = '1'
         report "HOLD test: a strobe is still active at pHLDA" severity failure;
-      assert bus_out.bus_enable = '0' and bus_out.do_enable = '0' and bus_out.di_enable = '0'
-        report "HOLD test: bus drivers not released with pHLDA" severity failure;
+      -- Shared bus enable stays on until a disable line falls, so the control
+      -- lines can overlap. DO and DI still release with pHLDA.
+      assert bus_out.bus_enable = '1' and bus_out.do_enable = '0' and bus_out.di_enable = '0'
+        report "HOLD test: DO or DI stayed on, or the shared bus enable dropped at pHLDA" severity failure;
       -- no cycle while HOLD* is low, although the request is pending
       wait until bus_out.psync = '1' or bus_out.phlda = '0' for 2 us;
       assert bus_out.psync = '0' and bus_out.phlda = '1'
@@ -423,8 +425,8 @@ begin
     assert bus_out.phlda = '1' report "HALT hold: no pHLDA while halted" severity failure;
     assert bus_out.phi = '1' and bus_out.phi'last_event <= 10 ns
       report "HALT hold: pHLDA not on a rising PHI edge" severity failure;
-    assert bus_out.bus_enable = '0' and bus_out.do_enable = '0'
-      report "HALT hold: bus drivers still on after pHLDA" severity failure;
+    assert bus_out.bus_enable = '1' and bus_out.do_enable = '0'
+      report "HALT hold: DO stayed on, or the shared bus enable dropped at pHLDA" severity failure;
     wait for 2 us;
     assert bus_out.phlda = '1' and bus_out.psync = '0'
       report "HALT hold: cycle started while HOLD* is low" severity failure;

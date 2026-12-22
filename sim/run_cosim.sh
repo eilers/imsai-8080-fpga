@@ -11,7 +11,7 @@
 #                                       # (no kicad-cli needed; XML may be stale)
 #   KICAD_CLI=/path/to/kicad-cli ./sim/run_cosim.sh   # kicad-cli location (default: PATH, then macOS app)
 #   ./sim/run_cosim.sh --no-sweep       # TIMING: only the typical corner, no phase/ppm/corner matrix
-#   ./sim/run_cosim.sh --strict         # also gate on the findings (HOLD_WC, CP-A corner runs)
+#   ./sim/run_cosim.sh --strict         # also gate on the remaining CP-A corner findings
 #   ./sim/run_cosim.sh --verbose        # print the full simulator log of every run
 #   Exit code 0 only if every gating run passes (no error, PASS verdict).
 set -eu
@@ -119,6 +119,7 @@ nvc --std=2008 --work="$WORK_DIR" -a \
   sim/models/s100_tov_window.vhdl \
   sim/models/ttl_74act245.vhdl \
   sim/models/ttl_74lvc245a.vhdl \
+  sim/models/series_220.vhdl \
   sim/models/ttl_74hc595.vhdl \
   sim/models/oc_mosfet_stage.vhdl \
   sim/models/s100_backplane.vhdl \
@@ -142,50 +143,54 @@ nvc --std=2008 --work="$WORK_DIR" -a \
 echo "[3/3] Running co-simulation..."
 
 # Configuration window and negative ownership tests. The negative runs must fail.
-CFG_LOG="$(mktemp -t cosim_cfg.XXXXXX)"
-nvc --std=2008 --work="$WORK_DIR" -e tb_s100_config >/dev/null
-if nvc --std=2008 --work="$WORK_DIR" -r --exit-severity=error tb_s100_config >"$CFG_LOG" 2>&1 \
-   && grep -q "CONFIG RESULT: PASS" "$CFG_LOG"; then
-  echo ">>> CONFIG: PASS"
-else
-  echo ">>> CONFIG: FAIL"
-  cat "$CFG_LOG"
-  exit 1
-fi
-rm -f "$CFG_LOG"
-
-for fault in DI_SAME ADDR_SAME CTL_SAME JP1_CPA; do
-  NEG_LOG="$(mktemp -t cosim_neg.XXXXXX)"
-  nvc --std=2008 --work="$WORK_DIR" -e -gFAULT="$fault" tb_harmful_neg >/dev/null
-  set +e
-  nvc --std=2008 --work="$WORK_DIR" -r --exit-severity=error tb_harmful_neg >"$NEG_LOG" 2>&1
-  neg_rc=$?
-  set -e
-  if [[ $neg_rc -ne 0 ]] && grep -q "NEG: second strong driver" "$NEG_LOG"; then
-    echo ">>> NEG $fault: FAIL as required"
+# Each requested stage is run. A STRUCT or TIMING request must not fall back
+# to the behavioural boards.
+for st in "${STAGES[@]}"; do
+  CFG_LOG="$(mktemp -t cosim_cfg.XXXXXX)"
+  nvc --std=2008 --work="$WORK_DIR" -e -gSIM_STAGE="$st" tb_s100_config >/dev/null
+  if nvc --std=2008 --work="$WORK_DIR" -r --exit-severity=error tb_s100_config >"$CFG_LOG" 2>&1 \
+     && grep -q "CONFIG RESULT: PASS" "$CFG_LOG"; then
+    echo ">>> CONFIG $st: PASS"
   else
-    echo ">>> NEG $fault: monitor did not fail"
-    cat "$NEG_LOG"
+    echo ">>> CONFIG $st: FAIL"
+    cat "$CFG_LOG"
     exit 1
   fi
-  rm -f "$NEG_LOG"
+  rm -f "$CFG_LOG"
+
+  for fault in DI_SAME ADDR_SAME CTL_SAME CTL_MC JP1_CPA; do
+    NEG_LOG="$(mktemp -t cosim_neg.XXXXXX)"
+    nvc --std=2008 --work="$WORK_DIR" -e -gSIM_STAGE="$st" -gFAULT="$fault" tb_harmful_neg >/dev/null
+    set +e
+    nvc --std=2008 --work="$WORK_DIR" -r --exit-severity=error tb_harmful_neg >"$NEG_LOG" 2>&1
+    neg_rc=$?
+    set -e
+    if [[ $neg_rc -ne 0 ]] && grep -q "NEG: second strong driver" "$NEG_LOG"; then
+      echo ">>> NEG $fault $st: FAIL as required"
+    else
+      echo ">>> NEG $fault $st: monitor did not fail"
+      cat "$NEG_LOG"
+      exit 1
+    fi
+    rm -f "$NEG_LOG"
+  done
 done
 
 # Each safety assert must fail on its injected fault. NEEDLE is the message
 # the assert prints. A run that exits 0, or fails for another reason, is blind.
 run_safety_neg() {
-  local fault="$1" needle="$2" top="$3"
+  local fault="$1" needle="$2" top="$3" st="$4"
   local log rc
   log="$(mktemp -t cosim_safety.XXXXXX)"
-  nvc --std=2008 --work="$WORK_DIR" -e -gFAULT="$fault" "$top" >/dev/null
+  nvc --std=2008 --work="$WORK_DIR" -e -gSIM_STAGE="$st" -gFAULT="$fault" "$top" >/dev/null
   set +e
   nvc --std=2008 --work="$WORK_DIR" -r --exit-severity=error "$top" >"$log" 2>&1
   rc=$?
   set -e
   if [[ $rc -ne 0 ]] && grep -q "$needle" "$log"; then
-    echo ">>> NEG $fault: FAIL as required"
+    echo ">>> NEG $fault $st: FAIL as required"
   else
-    echo ">>> NEG $fault: assert did not fail"
+    echo ">>> NEG $fault $st: assert did not fail"
     cat "$log"
     rm -f "$log"
     exit 1
@@ -193,14 +198,33 @@ run_safety_neg() {
   rm -f "$log"
 }
 
-run_safety_neg OC_MASTER "master open-collector FPGA pin is not 0 or released" tb_safety_neg
-run_safety_neg OC_CLIENT "client open-collector FPGA pin is not 0 or released" tb_safety_neg
-run_safety_neg WIN_MASTER "master bus transmit enable is on outside the ownership window" tb_safety_neg
-run_safety_neg WIN_CLIENT "client control transmit enable is on while pHLDA is low" tb_safety_neg
-run_safety_neg FD_MASTER "master F_D" tb_safety_neg
-run_safety_neg FD_CLIENT "client F_D" tb_safety_neg
-run_safety_neg CFG_OE "CONFIG: a board is driving the address bus" tb_s100_config
-run_safety_neg CFG_PHI "CONFIG: PHI is not low" tb_s100_config
+for st in "${STAGES[@]}"; do
+  run_safety_neg OC_MASTER "master open-collector FPGA pin is not 0 or released" tb_safety_neg "$st"
+  run_safety_neg OC_MASTER_INT "master open-collector FPGA pin is not 0 or released" tb_safety_neg "$st"
+  run_safety_neg OC_MASTER_PHANTOM "master open-collector FPGA pin is not 0 or released" tb_safety_neg "$st"
+  run_safety_neg OC_MASTER_RESET "master open-collector FPGA pin is not 0 or released" tb_safety_neg "$st"
+  run_safety_neg OC_MASTER_POC "master open-collector FPGA pin is not 0 or released" tb_safety_neg "$st"
+  run_safety_neg OC_MASTER_ADSB "master open-collector FPGA pin is not 0 or released" tb_safety_neg "$st"
+  run_safety_neg OC_MASTER_VI "master open-collector FPGA pin is not 0 or released" tb_safety_neg "$st"
+  run_safety_neg OC_CLIENT "client open-collector FPGA pin is not 0 or released" tb_safety_neg "$st"
+  run_safety_neg OC_CLIENT_INT "client open-collector FPGA pin is not 0 or released" tb_safety_neg "$st"
+  run_safety_neg OC_CLIENT_PHANTOM "client open-collector FPGA pin is not 0 or released" tb_safety_neg "$st"
+  run_safety_neg OC_CLIENT_RESET "client open-collector FPGA pin is not 0 or released" tb_safety_neg "$st"
+  run_safety_neg OC_CLIENT_POC "client open-collector FPGA pin is not 0 or released" tb_safety_neg "$st"
+  run_safety_neg OC_CLIENT_VI "client open-collector FPGA pin is not 0 or released" tb_safety_neg "$st"
+  run_safety_neg WIN_MASTER "master bus transmit enable is on outside the ownership window" tb_safety_neg "$st"
+  run_safety_neg WIN_CLIENT "client control transmit enable is on while pHLDA is low" tb_safety_neg "$st"
+  run_safety_neg WIN_CLIENT_ADDR "client address" tb_safety_neg "$st"
+  run_safety_neg WIN_CLIENT_DO "client DO transmit enable is on while pHLDA is low" tb_safety_neg "$st"
+  run_safety_neg FD_MASTER "master F_D" tb_safety_neg "$st"
+  run_safety_neg FD_CLIENT "client F_D" tb_safety_neg "$st"
+  # Unconfigured FPGA address pins float, so an enabled translator can leave
+  # the address at the terminator. The configuration check must still fail,
+  # for example because a pulled status pin is then driven onto the bus.
+  run_safety_neg CFG_OE "CONFIG: a " tb_s100_config "$st"
+  run_safety_neg CFG_OE_CLIENT "CONFIG: a " tb_s100_config "$st"
+  run_safety_neg CFG_PHI "CONFIG: PHI is not low" tb_s100_config "$st"
+done
 
 # A second driver left on pSYNC after the give-back window must fail.
 # The negative uses the same stage as this invocation. A STRUCT or TIMING
@@ -371,10 +395,11 @@ for st in "${STAGES[@]}"; do
       run_sio2 "SIO2 PHANTOM TIMING $corner phase=3000ps" TIMING PHANTOM CORNER="$corner" CLIENT_PHASE_PS=3000
       run_sio2 "SIO2 LOADER TIMING $corner phase=3000ps" TIMING LOADER CORNER="$corner" CLIENT_PHASE_PS=3000
     done
-    # Known findings: stress corner with independent strobe/data chip skew, and
-    # the CP-A MWRT delay at its min/max instead of the 40 ns assumption.
-    run_one "TIMING HOLD_WC (strobe path late, data path early)" TIMING finding CORNER=HOLD_WC
-    for corner in MIN MAX HOLD_WC SETUP_WC; do
+    # HOLD_WC is a gating corner. A second strong driver on pSYNC fails the suite.
+    run_one "TIMING HOLD_WC (strobe path late, data path early)" TIMING gate CORNER=HOLD_WC
+    run_one "TIMING HOLD_WC CPA_MODE=CORNER (CP-A 12..65 ns)" TIMING gate CORNER=HOLD_WC CPA_MODE=CORNER
+    # Known findings: the CP-A MWRT delay at its min/max instead of the 40 ns assumption.
+    for corner in MIN MAX SETUP_WC; do
       run_one "TIMING $corner CPA_MODE=CORNER (CP-A 12..65 ns)" TIMING finding CORNER="$corner" CPA_MODE=CORNER
     done
     for corner in MIN MAX; do

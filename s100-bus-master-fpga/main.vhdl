@@ -215,10 +215,10 @@ begin
   end process;
 
   ls_bus_dir  <= dir_pin(bus_to_bus);
-  -- Drop the bus transmitters in the same cycle pHLDA rises or a disable
-  -- line falls. The synchronized bus_enable alone leaves the translators on
-  -- after the ownership window has closed.
-  ls_bus_oe_n <= '0' when bus_out.bus_enable = '1' and bus_out.phlda = '0' and
+  -- Drop the bus transmitters in the same cycle a disable line falls.
+  -- pHLDA alone leaves them on so the control lines overlap the temporary
+  -- master for IEEE 696 tOV. tOV = overlap time.
+  ls_bus_oe_n <= '0' when bus_out.bus_enable = '1' and
                           to_x01(f_adsb_n) = '1' and to_x01(f_cdsb_n) = '1' and
                           to_x01(f_sdsb_n) = '1'
                  else '1';
