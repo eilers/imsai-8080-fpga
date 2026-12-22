@@ -31,10 +31,9 @@ exist.
 
 ## Simulation
 
-`tb_s100_client_ram.vhdl` writes a byte, reads it back, and checks that an
-output-port write (`sOUT` high) does not change the RAM. `./simulate.sh` runs
-it with GHDL (GNU VHDL simulator): a local `ghdl` if installed, otherwise the
-Docker image `ghdl/ghdl`. The bench does not test `RESET*` and `POC*`.
+`./simulate.sh` runs the revision 2 bus-control and DMA bench
+(`simulate_bus_control.sh`) with GHDL (GNU VHDL simulator). The revision 1
+RAM bench `tb_s100_client_ram.vhdl` is not the client image.
 
 ## Revision 2: bus hand-over and DMA (direct memory access)
 

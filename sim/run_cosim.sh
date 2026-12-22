@@ -341,6 +341,13 @@ run_sio2_set() {
 }
 
 for st in "${STAGES[@]}"; do
+  # Default client image: DMA_CTRL_EN false. A write to the DMA ports must
+  # not take the bus. One run per requested stage; TIMING uses the TYP corner.
+  if [[ "$st" == "TIMING" ]]; then
+    run_one "DMA_OFF $st" "$st" gate CLIENT_DMA=false CORNER=TYP
+  else
+    run_one "DMA_OFF $st" "$st" gate CLIENT_DMA=false
+  fi
   if [[ "$st" != "TIMING" ]]; then
     run_one "$st" "$st" gate
     run_sio2_set "$st"

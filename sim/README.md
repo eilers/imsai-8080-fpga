@@ -19,6 +19,7 @@ KiCad netlists), `TIMING` (structural plus delay models, see below).
 
 ```bash
 ./sim/run_cosim.sh                       # everything (generator + all stages)
+./sim/run_suite.sh                       # netlist rules, parser test, GHDL benches, then co-simulation
 KICAD_CLI=/opt/kicad/bin/kicad-cli ./sim/run_cosim.sh   # explicit kicad-cli
 ./sim/run_cosim.sh --no-export           # reuse sim/board_gen/*_netlist.xml, no kicad-cli
 ./sim/run_cosim.sh --no-gen              # reuse the generated *_board_struct.vhdl too
@@ -111,6 +112,45 @@ on the matching assert.
 the 200 ns `tOV` window has closed, then drives `pSYNC` at the same level the
 master is driving. That run uses the stage requested on `run_cosim.sh`
 (`BEHAV`, `STRUCT`, or `TIMING`) and must stop with `second strong driver on pSYNC`.
+
+The 200 ns give-back window is the IEEE 696 Table 9 `tOV` minimum at 2 MHz.
+It is not the client's own release time. With the current delay models the
+client holds `pSYNC` for 60 ns after bus `pHLDA` falls in `BEHAV`, `STRUCT`
+and TIMING MIN, 71.5 ns in TIMING TYP, and 82 ns in TIMING MAX. The master
+is already driving again before the client releases, so the overlap equals
+that hold. 200 ns is longer than that modelled overlap. Pad delays are still
+placeholders, so the window stays at the standard minimum until a scope
+capture of `pHLDA`, `pSYNC`, `pDBIN` and `pWR*` during give-back shows the
+real hold.
+
+`tb_s100_system.vhdl` also runs these checks:
+
+- Scenario 8: HOLD* (hold request) while the master is halted. The bench
+  pulls HOLD* because a halted master cannot run the `OUT` that starts
+  client DMA (direct memory access).
+- Scenario 9: HOLD* while XRDY (the external ready line) is low. pHLDA
+  must stay low until the wait state ends.
+- Scenario 10: ADSB* (address disable), SDSB* (status disable), CDSB*
+  (control disable) and DODSB* (data-out disable) each release the matching
+  master drivers. This master drops its shared bus enable when ADSB*,
+  SDSB* or CDSB* is low, so pDBIN and the status lines float to the
+  terminator. The external device model drives DI (data in) only for a
+  strongly driven strobe, not for that floating high.
+- `CLIENT_DMA=false`: the default client image ignores the DMA ports and
+  does not assert HOLD*. `run_cosim.sh` runs this once per requested stage.
+- Control-line float: pSYNC, pDBIN and pWR* may be driven by neither
+  master for at most 40 ns during a client take-over or give-back. TIMING
+  MAX measured 21.61 ns on take-over and no give-back float, because the
+  master drives again before the client releases. Recheck the 40 ns limit
+  after Vivado pad delays replace the placeholders.
+
+JP1 (the master MWRT jumper) closed against the CP-A is already the
+`JP1_CPA` negative run.
+
+Not done on this machine: Vivado implementation and real pad delays, board
+commissioning, and measurement of the CP-A MWRT delay, translator overlap
+current, and J5 series resistance. Those placeholders stay until the boards
+are measured. `vivado/README.md` is the owner checklist.
 
 ## Gating checks: IEEE 696 limits
 

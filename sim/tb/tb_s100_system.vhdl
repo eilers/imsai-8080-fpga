@@ -41,7 +41,9 @@ entity tb_s100_system is
     -- Empty is the legal run. CTL_LATE drives pSYNC again after the give-back
     -- window and must fail the driver-count monitor. The runner sets
     -- SIM_STAGE to the stage requested for that invocation.
-    FAULT           : string := ""
+    FAULT           : string := "";
+    -- false runs the default client image, which must not take the bus.
+    CLIENT_DMA      : boolean := true
   );
 end entity tb_s100_system;
 
@@ -111,6 +113,11 @@ architecture sim of tb_s100_system is
   -- Project limit without an IEEE 696 entry: the DMA master (client) must hold
   -- the address this long before pSYNC rises. (tAphi refers to phi, not to pSYNC.)
   constant T_DMA_ADDR_BEFORE_PSYNC : time := 80 ns;
+  -- Neither master drives pSYNC, pDBIN or pWR* for longer than this during
+  -- a client take-over or give-back. The DMA GHDL bench uses 40 ns against
+  -- its ideal master. TIMING MAX measured 21.61 ns. Recheck after Vivado
+  -- pad delays replace the placeholders.
+  constant T_FLOAT_MAX : time := 40 ns;
   -- Dead time required on the master's FPGA data port between the DI
   -- transceiver enable going off and the FPGA driving f_d (and vice versa):
   -- U16 74HCT32 about 30 ns worst case + U13 74LVC245A disable 7.5 ns +
@@ -186,6 +193,11 @@ architecture sim of tb_s100_system is
   signal tb_rdy_pull       : std_logic := '0';
   signal tb_xrdy_pull      : std_logic := '0';
   signal tb_deposit        : std_logic := '0';
+  signal tb_adsb_pull      : std_logic := '0';
+  signal tb_sdsb_pull      : std_logic := '0';
+  signal tb_dodsb_pull     : std_logic := '0';
+  signal tb_cdsb_pull      : std_logic := '0';
+  signal tb_hold_pull      : std_logic := '0';
   signal ext_irq_arm       : std_logic := '0';
   signal ext_phantom_en    : std_logic := '0';
   signal ext_dma_mem_en    : std_logic := '1';
@@ -418,7 +430,7 @@ begin
       );
 
     u_client : entity work.client_board_behav
-      generic map (DMA_CTRL_EN => true, ENABLE_PORT_FE => true, ENABLE_WP_INT => true)
+      generic map (DMA_CTRL_EN => CLIENT_DMA, ENABLE_PORT_FE => true, ENABLE_WP_INT => true)
       port map (
         clk_100mhz => clk_client, led => c_led, ui_leds => c_ui_leds,
         a => a(15 downto 0), do_bus => do_bus, di_bus => di_bus,
@@ -464,7 +476,7 @@ begin
 
     u_client : entity work.client_board_struct
       generic map (
-        DMA_CTRL_EN    => true,
+        DMA_CTRL_EN    => CLIENT_DMA,
         ENABLE_PORT_FE => true,
         ENABLE_WP_INT  => true,
         TIMING_EN      => (SIM_STAGE = "TIMING"),
@@ -545,6 +557,11 @@ begin
   slave_clr_n <= '0' when tb_slave_clr_pull = '1' else 'Z';
   rdy         <= '0' when tb_rdy_pull       = '1' else 'Z';
   xrdy        <= '0' when tb_xrdy_pull      = '1' else 'Z';
+  hold_n      <= '0' when tb_hold_pull      = '1' else 'Z';
+  adsb_n      <= '0' when tb_adsb_pull      = '1' else 'Z';
+  sdsb_n      <= '0' when tb_sdsb_pull      = '1' else 'Z';
+  dodsb_n     <= '0' when tb_dodsb_pull     = '1' else 'Z';
+  cdsb_n      <= '0' when tb_cdsb_pull      = '1' else 'Z';
 
   -- Late second driver on pSYNC, after the IEEE 696 tOV give-back window.
   -- The legal run leaves this driver at 'Z'. The driver count includes it,
@@ -575,6 +592,150 @@ begin
   -- during the hand-over and give-back window. tOV = overlap time.
   u_tov : entity work.s100_tov_window
     port map (phlda => phlda, cdsb_n => cdsb_n, overlap_ok => ctl_overlap_ok);
+
+  -- Float time of pSYNC, pDBIN and pWR* while the bus changes master.
+  -- Take-over starts when the master releases the line after pHLDA rises.
+  -- Give-back starts when the client releases the line after pHLDA falls.
+  -- A gap ends when one master drives the line again.
+  -- A bench HOLD that the client did not request leaves the client off the
+  -- control lines, so that hand-over is not a client take-over.
+  float_psync : process
+    variable t0 : time;
+    variable gap : time;
+    variable took : boolean;
+  begin
+    wait until poc_released;
+    loop
+      wait until to_x01(phlda) = '1';
+      t0 := now;
+      took := false;
+      while to_x01(phlda) = '1' and c_bus_drv.psync /= '1' and m_bus_drv.psync = '1' and now - t0 < 2 us loop
+        wait until c_bus_drv.psync = '1' or m_bus_drv.psync = '0' or to_x01(phlda) = '0' for 2 us - (now - t0);
+      end loop;
+      t0 := now;
+      while to_x01(phlda) = '1' and c_bus_drv.psync /= '1' and m_bus_drv.psync /= '1' and now - t0 < 2 us loop
+        wait until c_bus_drv.psync = '1' or m_bus_drv.psync = '1' or to_x01(phlda) = '0' for 2 us - (now - t0);
+      end loop;
+      took := c_bus_drv.psync = '1';
+      if CLIENT_DMA and took then
+        gap := now - t0;
+        assert gap <= T_FLOAT_MAX
+          report "pSYNC take-over gap " & time'image(gap) & " exceeds " & time'image(T_FLOAT_MAX)
+          severity error;
+      end if;
+      wait until to_x01(phlda) = '0';
+      if took then
+        if c_bus_drv.psync = '1' then
+          wait until c_bus_drv.psync = '0' for 2 us;
+        end if;
+        t0 := now;
+        if m_bus_drv.psync /= '1' and c_bus_drv.psync /= '1' then
+          wait until m_bus_drv.psync = '1' or c_bus_drv.psync = '1' for 2 us;
+        end if;
+        gap := now - t0;
+        if CLIENT_DMA then
+          assert m_bus_drv.psync = '1' or c_bus_drv.psync = '1'
+            report "pSYNC stayed floating after give-back"
+            severity error;
+          assert gap <= T_FLOAT_MAX
+            report "pSYNC give-back gap " & time'image(gap) & " exceeds " & time'image(T_FLOAT_MAX)
+            severity error;
+        end if;
+      end if;
+    end loop;
+  end process;
+
+  float_pdbin : process
+    variable t0 : time;
+    variable gap : time;
+    variable took : boolean;
+  begin
+    wait until poc_released;
+    loop
+      wait until to_x01(phlda) = '1';
+      t0 := now;
+      took := false;
+      while to_x01(phlda) = '1' and c_bus_drv.pdbin /= '1' and m_bus_drv.pdbin = '1' and now - t0 < 2 us loop
+        wait until c_bus_drv.pdbin = '1' or m_bus_drv.pdbin = '0' or to_x01(phlda) = '0' for 2 us - (now - t0);
+      end loop;
+      t0 := now;
+      while to_x01(phlda) = '1' and c_bus_drv.pdbin /= '1' and m_bus_drv.pdbin /= '1' and now - t0 < 2 us loop
+        wait until c_bus_drv.pdbin = '1' or m_bus_drv.pdbin = '1' or to_x01(phlda) = '0' for 2 us - (now - t0);
+      end loop;
+      took := c_bus_drv.pdbin = '1';
+      if CLIENT_DMA and took then
+        gap := now - t0;
+        assert gap <= T_FLOAT_MAX
+          report "pDBIN take-over gap " & time'image(gap) & " exceeds " & time'image(T_FLOAT_MAX)
+          severity error;
+      end if;
+      wait until to_x01(phlda) = '0';
+      if took then
+        if c_bus_drv.pdbin = '1' then
+          wait until c_bus_drv.pdbin = '0' for 2 us;
+        end if;
+        t0 := now;
+        if m_bus_drv.pdbin /= '1' and c_bus_drv.pdbin /= '1' then
+          wait until m_bus_drv.pdbin = '1' or c_bus_drv.pdbin = '1' for 2 us;
+        end if;
+        gap := now - t0;
+        if CLIENT_DMA then
+          assert m_bus_drv.pdbin = '1' or c_bus_drv.pdbin = '1'
+            report "pDBIN stayed floating after give-back"
+            severity error;
+          assert gap <= T_FLOAT_MAX
+            report "pDBIN give-back gap " & time'image(gap) & " exceeds " & time'image(T_FLOAT_MAX)
+            severity error;
+        end if;
+      end if;
+    end loop;
+  end process;
+
+  float_pwr : process
+    variable t0 : time;
+    variable gap : time;
+    variable took : boolean;
+  begin
+    wait until poc_released;
+    loop
+      wait until to_x01(phlda) = '1';
+      t0 := now;
+      took := false;
+      while to_x01(phlda) = '1' and c_bus_drv.pwr_n /= '1' and m_bus_drv.pwr_n = '1' and now - t0 < 2 us loop
+        wait until c_bus_drv.pwr_n = '1' or m_bus_drv.pwr_n = '0' or to_x01(phlda) = '0' for 2 us - (now - t0);
+      end loop;
+      t0 := now;
+      while to_x01(phlda) = '1' and c_bus_drv.pwr_n /= '1' and m_bus_drv.pwr_n /= '1' and now - t0 < 2 us loop
+        wait until c_bus_drv.pwr_n = '1' or m_bus_drv.pwr_n = '1' or to_x01(phlda) = '0' for 2 us - (now - t0);
+      end loop;
+      took := c_bus_drv.pwr_n = '1';
+      if CLIENT_DMA and took then
+        gap := now - t0;
+        assert gap <= T_FLOAT_MAX
+          report "pWR* take-over gap " & time'image(gap) & " exceeds " & time'image(T_FLOAT_MAX)
+          severity error;
+      end if;
+      wait until to_x01(phlda) = '0';
+      if took then
+        if c_bus_drv.pwr_n = '1' then
+          wait until c_bus_drv.pwr_n = '0' for 2 us;
+        end if;
+        t0 := now;
+        if m_bus_drv.pwr_n /= '1' and c_bus_drv.pwr_n /= '1' then
+          wait until m_bus_drv.pwr_n = '1' or c_bus_drv.pwr_n = '1' for 2 us;
+        end if;
+        gap := now - t0;
+        if CLIENT_DMA then
+          assert m_bus_drv.pwr_n = '1' or c_bus_drv.pwr_n = '1'
+            report "pWR* stayed floating after give-back"
+            severity error;
+          assert gap <= T_FLOAT_MAX
+            report "pWR* give-back gap " & time'image(gap) & " exceeds " & time'image(T_FLOAT_MAX)
+            severity error;
+        end if;
+      end if;
+    end loop;
+  end process;
 
   -- Driver-count monitor: a second strong driver fails even when the levels match.
   -- Event-driven, so a fight shorter than one 100 MHz clock still fails.
@@ -1510,6 +1671,32 @@ begin
     check(rd = x"5A", "S1: RAM content 0410h not preserved across SLAVE_CLR*");
     end_scenario("Scenario 1: POC*, RESET*, SLAVE_CLR*, RAM retention & protection reset", sc_fail);
 
+    if not CLIENT_DMA then
+      -- Default client image: slave cycles work, and a DMA port write must not take the bus.
+      run_bus_cycle(CYC_MEM_WRITE, '0', '0', x"0010", x"3C", rd);
+      run_bus_cycle(CYC_MEM_READ, '0', '0', x"0010", x"00", rd);
+      check(rd = x"3C", "DMA_OFF: slave RAM read expected 3Ch, got " & to_hstring(rd));
+      run_bus_cycle(CYC_IO_WRITE, '0', '0', x"00F8", x"34", rd);
+      run_bus_cycle(CYC_IO_WRITE, '0', '0', x"00F9", x"12", rd);
+      run_bus_cycle(CYC_IO_WRITE, '0', '0', x"00FA", x"D7", rd);
+      run_bus_cycle(CYC_IO_WRITE, '0', '0', x"00FB", x"03", rd);
+      wait for 5 us;
+      check(to_x01(hold_n) = '1', "DMA_OFF: client asserted HOLD* with DMA_CTRL_EN false");
+      check(to_x01(phlda) = '0', "DMA_OFF: master raised pHLDA with DMA_CTRL_EN false");
+      check(c_bus_drv.psync = '0' and c_bus_drv.a(0) = '0',
+            "DMA_OFF: client drove the bus with DMA_CTRL_EN false");
+      run_bus_cycle(CYC_MEM_READ, '0', '0', x"0010", x"00", rd);
+      check(rd = x"3C", "DMA_OFF: master lost the bus after the ignored DMA request");
+      if fail_cnt = 0 and cont_err_cnt = 0 then
+        report "COSIM RESULT [" & SIM_STAGE & "]: PASS" severity note;
+      else
+        report "COSIM RESULT [" & SIM_STAGE & "]: FAIL" severity error;
+      end if;
+      sim_done <= true;
+      wait for 20 ns;
+      finish;
+    end if;
+
     ---------------------------------------------------------------------------
     -- SCENARIO 2: Memory Write/Read, Status Words (A2/82/00/Stack), Port FEh
     ---------------------------------------------------------------------------
@@ -1819,6 +2006,124 @@ begin
     run_bus_cycle(CYC_MEM_READ, '0', '0', x"2000", x"00", rd);
     check(rd = x"77", "S7: Client RAM was overwritten while PHANTOM* was active! got=" & to_hstring(rd));
     end_scenario("Scenario 7: PHANTOM* overlay read & write suppression", sc_fail);
+
+    ---------------------------------------------------------------------------
+    -- SCENARIO 8: HALT plus HOLD. The master grants the bus while halted and
+    -- returns to HALT afterwards. The bench pulls HOLD* because a halted
+    -- master cannot run the OUT that starts a client DMA cycle. The client
+    -- stays on the bus and must not drive the control lines for this grant.
+    ---------------------------------------------------------------------------
+    sc_fail := fail_cnt;
+    cosim_cmd.halt_req <= '1';
+    if to_x01(shlta) /= '1' then
+      wait until to_x01(shlta) = '1' for 10 us;
+    end if;
+    check(to_x01(shlta) = '1', "S8: master did not halt");
+    wait for 1 us;
+    check(to_x01(pwait) = '1', "S8: PWAIT was not high while halted");
+    tb_hold_pull <= '1';
+    if to_x01(phlda) /= '1' then
+      wait until to_x01(phlda) = '1' for 5 us;
+    end if;
+    check(to_x01(phlda) = '1', "S8: master did not grant HOLD* while halted");
+    wait for 1 us;
+    check(c_bus_drv.psync = '0', "S8: client drove pSYNC for a HOLD* it did not request");
+    tb_hold_pull <= '0';
+    if to_x01(phlda) /= '0' then
+      wait until to_x01(phlda) = '0' for 5 us;
+    end if;
+    check(to_x01(phlda) = '0', "S8: pHLDA did not fall after HOLD* was released");
+    wait for 1 us;
+    check(to_x01(shlta) = '1' and to_x01(pwait) = '1',
+          "S8: master did not stay halted after the hold");
+    cosim_cmd.halt_req <= '0';
+    wait for 2 us;
+    run_bus_cycle(CYC_MEM_READ, '0', '0', x"0010", x"00", rd);
+    check(rd = x"3C", "S8: master did not resume after HALT and HOLD");
+    run_dma_via_io(false, x"1234", x"00", rd, false, false);
+    check(rd = x"D7", "S8: DMA read after HALT expected D7h, got " & to_hstring(rd));
+    end_scenario("Scenario 8: HOLD while the master is halted", sc_fail);
+
+    ---------------------------------------------------------------------------
+    -- SCENARIO 9: HOLD while XRDY is low. Grant waits until the wait state ends.
+    -- The client stays on the bus. HOLD* is pulled by the bench because the
+    -- client can start HOLD* only after an OUT cycle, and that cycle cannot
+    -- finish while XRDY is already low.
+    ---------------------------------------------------------------------------
+    sc_fail := fail_cnt;
+    tb_xrdy_pull <= '1';
+    cosim_cmd.kind       <= CYC_MEM_READ;
+    cosim_cmd.m1         <= '0';
+    cosim_cmd.stack      <= '0';
+    cosim_cmd.addr       <= x"000010";
+    cosim_cmd.wdata      <= x"00";
+    cosim_cmd.req        <= '1';
+    if to_x01(pwait) /= '1' then
+      wait until to_x01(pwait) = '1' for 5 us;
+    end if;
+    check(to_x01(pwait) = '1', "S9: master did not enter the XRDY wait");
+    tb_hold_pull <= '1';
+    wait for 2 us;
+    check(to_x01(phlda) = '0', "S9: pHLDA rose while XRDY was low");
+    tb_xrdy_pull <= '0';
+    if to_x01(phlda) /= '1' then
+      wait until to_x01(phlda) = '1' for 10 us;
+    end if;
+    check(to_x01(phlda) = '1', "S9: pHLDA did not rise after XRDY was released");
+    tb_hold_pull <= '0';
+    if cosim_rsp.ack /= '1' then
+      wait until cosim_rsp.ack = '1' for 10 us;
+    end if;
+    check(cosim_rsp.ack = '1', "S9: the waited read did not finish");
+    cosim_cmd.req <= '0';
+    wait until cosim_rsp.ack = '0' for 5 us;
+    if to_x01(phlda) /= '0' then
+      wait until to_x01(phlda) = '0' for 10 us;
+    end if;
+    check(to_x01(phlda) = '0', "S9: pHLDA did not fall after HOLD* was released");
+    run_bus_cycle(CYC_MEM_READ, '0', '0', x"0010", x"00", rd);
+    check(rd = x"3C", "S9: master did not resume after the XRDY hold");
+    end_scenario("Scenario 9: HOLD while XRDY is low", sc_fail);
+
+    ---------------------------------------------------------------------------
+    -- SCENARIO 10: each disable line releases the matching master drivers.
+    ---------------------------------------------------------------------------
+    sc_fail := fail_cnt;
+    -- ADSB*, SDSB* and CDSB* drop the master's shared bus enable, so pHLDA,
+    -- pDBIN and sMEMR float high. The DMA memory model would then drive DI
+    -- together with the client. Keep that model off for this check.
+    ext_dma_mem_en <= '0';
+    wait for 500 ns;
+    tb_adsb_pull <= '1';
+    wait for 300 ns;
+    check(m_bus_drv.a(0) = '0', "S10: master still drove A0 while ADSB* was low");
+    tb_adsb_pull <= '0';
+    wait for 300 ns;
+    check(m_bus_drv.a(0) = '1', "S10: master did not drive A0 again after ADSB* rose");
+
+    tb_sdsb_pull <= '1';
+    wait for 300 ns;
+    check(m_bus_drv.smemr = '0', "S10: master still drove sMEMR while SDSB* was low");
+    tb_sdsb_pull <= '0';
+    wait for 300 ns;
+    check(m_bus_drv.smemr = '1', "S10: master did not drive sMEMR again after SDSB* rose");
+
+    tb_cdsb_pull <= '1';
+    wait for 300 ns;
+    check(m_bus_drv.psync = '0', "S10: master still drove pSYNC while CDSB* was low");
+    tb_cdsb_pull <= '0';
+    wait for 300 ns;
+    check(m_bus_drv.psync = '1', "S10: master did not drive pSYNC again after CDSB* rose");
+
+    check(m_bus_drv.do_bus(0) = '1', "S10: master was not driving DO0 before DODSB*");
+    tb_dodsb_pull <= '1';
+    wait for 300 ns;
+    check(m_bus_drv.do_bus(0) = '0', "S10: master still drove DO0 while DODSB* was low");
+    tb_dodsb_pull <= '0';
+    wait for 300 ns;
+    check(m_bus_drv.do_bus(0) = '1', "S10: master did not drive DO0 again after DODSB* rose");
+    ext_dma_mem_en <= '1';
+    end_scenario("Scenario 10: master release on ADSB*, SDSB*, CDSB* and DODSB*", sc_fail);
 
     ---------------------------------------------------------------------------
     -- Final Summary Report
