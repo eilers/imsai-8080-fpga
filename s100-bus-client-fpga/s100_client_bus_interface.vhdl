@@ -83,6 +83,7 @@ architecture rtl of s100_client_bus_interface is
   signal phi_q      : std_logic_vector(2 downto 0) := "000";
   attribute ASYNC_REG : string;
   attribute ASYNC_REG of phlda_q : signal is "TRUE";
+  attribute ASYNC_REG of phi_q   : signal is "TRUE";
   attribute DONT_TOUCH : string;
   attribute DONT_TOUCH of phlda_q : signal is "TRUE";
   signal phlda_s    : std_logic;
