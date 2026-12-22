@@ -103,7 +103,9 @@ set_property -dict {PACKAGE_PIN D8 IOSTANDARD LVCMOS33 PULLUP true} [get_ports {
 
 ## ---------------------------------------------------------------------------
 ## Timing proposals
-## PROPOSAL, UNVERIFIED: not run through Vivado. Numbers need review before use.
+## Vivado 2022.2 ran this master XDC on 22 December 2026. The path
+## f_ssw_dsb_n to f_d[7] was 9.631 ns against the 12 ns limit. See
+## vivado/REMAINING_CHECKS.md. Hardware was not programmed.
 ## ---------------------------------------------------------------------------
 ## The synchronizer flops of f_ssw_dsb_n. ASYNC_REG keeps the two flops together
 ## and stops synthesis from merging or moving them; it also makes report_cdc treat

@@ -190,8 +190,8 @@ Short form of the citations: "Manual p. X" = "IMSAI SIO-2 Manual, page X, sectio
 * A Vivado 2022.2 implementation of the SIO-2 client (`ENABLE_SIO2=true`, `ADP_FORCE_ENABLE=true`) ran on 22 December 2026 on pull request 9 head `52cf3d7`. Timing at 100 MHz was met: WNS +0.256 ns, WHS +0.024 ns. The optional SIO-2 plus boot ROM build also met timing. CDC, DRC and `report_io` results are in `vivado/REMAINING_CHECKS.md`. New paths at top level (`exp`) are covered in the XDC by `set_false_path` on `exp[*]`.
 * Simulation only; the loader is 8080 machine code, untested against real hardware or z80pack.
 
-## XDC proposals (proposal only, nothing changed)
+## XDC notes
 
-* `PULLUP true` for `exp[1]` (RXD1), `exp[3]` (CTS1_N), `exp[5]` (DSR1_N), and `exp[7]` (ADP_INT_N), so that open inputs without an adapter are read as "idle/inactive"; alternative: external pull-up on the adapter (as provided in the profile).
-* Avoid `PULLUP true` on `exp[6]` (`ADP_OE_N`) as long as the adapter itself carries the pull-up; otherwise a double pull-up.
-* `DRIVE 8` and `SLEW SLOW` for `exp[0]`, `exp[2]`, `exp[10]`, and `exp[11]` (slow signals, less overshoot on the ribbon cable).
+* `PULLUP true` is already set in `te0725_s100_client_rev2.xdc` for `exp[1]` (RXD1), `exp[3]` (CTS1_N), `exp[5]` (DSR1_N), `exp[7]` (ADP_INT_N), `exp[8]` (SCL), and `exp[9]` (SDA). Vivado 2022.2 `report_io` on 22 December 2026 showed those pull-ups. Hardware was not checked.
+* `exp[6]` (`ADP_OE_N`) has no FPGA pull-up. The adapter holds that line high.
+* `DRIVE 8` and `SLEW SLOW` for `exp[0]`, `exp[2]`, `exp[10]`, and `exp[11]` are still not set. Those pins use the Vivado default.

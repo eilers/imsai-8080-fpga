@@ -135,7 +135,8 @@ set_property -dict {PACKAGE_PIN T4  IOSTANDARD LVCMOS33 SLEW FAST DRIVE 12} [get
 ## Expansion header (3.3 V only, 16 pins), order exp[0] to exp[15]
 ## ---------------------------------------------------------------------------
 
-## PROPOSAL, UNVERIFIED (no Vivado run, not checked on hardware): internal weak pull-ups
+## Internal weak pull-ups. Vivado 2022.2 report_io on 22 December 2026 showed
+## PULLUP on these pins. Hardware was not checked.
 ## on the J5 profile "serial v1" lines that float when no adapter is plugged in.
 ## Source: s100-j5-serial-adapter/pin-profile.md section 3.2 and
 ## s100-bus-client-fpga/docs/sio2-personality.md ("XDC-Vorschlaege"). PACKAGE_PIN and
@@ -194,15 +195,18 @@ set_output_delay -clock clk_100mhz -max 1.000 [get_ports {f_psync_o f_pdbin_o f_
 ## Two combinational paths are deliberate and must not be left unconstrained:
 ##   f_pdbin  -> ls_di_tx_oe_n  (slave read: data on the bus within 70 ns of pDBIN)
 ##   f_phlda  -> ls_ctl_tx_oe_n (take over of pSYNC/pDBIN/pWR* without a gap)
-## The limits below are planning values (not yet checked with Vivado): the pad
-## to pad delay inside the FPGA must be small against the 70 ns budget of
-## port-plan.md section 8. Check them in the Vivado timing report.
+## The limits below are planning values. On 22 December 2026 Vivado 2022.2
+## measured f_pdbin to ls_di_tx_oe_n under 12 ns on every client build.
+## f_phlda to ls_ctl_tx_oe_n had no path, because ls_ctl_tx_oe_n was constant 1.
+## See vivado/REMAINING_CHECKS.md. The pad to pad delay inside the FPGA must
+## be small against the 70 ns budget of port-plan.md section 8.
 set_max_delay -from [get_ports f_pdbin] -to [get_ports ls_di_tx_oe_n]  12.000
 set_max_delay -from [get_ports f_phlda] -to [get_ports ls_ctl_tx_oe_n] 12.000
 
-## PROPOSAL, UNVERIFIED (no Vivado run). f_phlda is the second input of the same
-## expression as f_pdbin, so it needs the same limit as f_pdbin above. 12.000 ns is
-## the existing planning value, not a derived one.
+## f_phlda is the second input of the same expression as f_pdbin, so it needs
+## the same limit as f_pdbin above. 12.000 ns is the existing planning value,
+## not a derived one. On 22 December 2026 Vivado 2022.2 measured this path
+## under 12 ns on every client build. See vivado/REMAINING_CHECKS.md.
 set_max_delay -from [get_ports f_phlda] -to [get_ports ls_di_tx_oe_n] 12.000
 
 ## ASYNC_REG on the synchronizer flops (two stages each: *_meta and *_s in
