@@ -213,6 +213,13 @@ architecture sim of tb_s100_system is
   signal tb_late_drv       : std_logic := '0';
   signal m_bus_drv         : push_drv_t;
   signal c_bus_drv         : push_drv_t;
+  -- FPGA pins whose board pulls keep the translator driving after the FPGA
+  -- releases the pin. '0' or '1' means the FPGA is still driving.
+  signal m_f_phi           : std_logic;
+  signal m_f_clock         : std_logic;
+  signal m_f_pwait         : std_logic;
+  signal m_f_pinte         : std_logic;
+  signal m_f_sstack        : std_logic;
   signal ext_di_strong     : std_logic_vector(7 downto 0);
   signal cpa_mwrt_strong   : std_logic;
   signal b2b_probe_active  : boolean := false;
@@ -376,6 +383,21 @@ architecture sim of tb_s100_system is
       and master_state_on(d);
   end function;
 
+  -- R9, R11, R12, R13, and RN2.3 pull these FPGA nets to L or H. The
+  -- translator drive flag stays set after the FPGA releases the pin, so the
+  -- keep check must see a strong FPGA level.
+  function fpga_drives(v : std_logic) return boolean is
+  begin
+    return v = '0' or v = '1';
+  end function;
+
+  function master_fpga_holds_pulled(phi_pin, clock_pin, pwait_pin, pinte_pin, sstack_pin : std_logic)
+    return boolean is
+  begin
+    return fpga_drives(phi_pin) and fpga_drives(clock_pin) and fpga_drives(pwait_pin)
+      and fpga_drives(pinte_pin) and fpga_drives(sstack_pin);
+  end function;
+
   function master_shared_off(d : push_drv_t) return boolean is
   begin
     return not any_drv(d.a)
@@ -518,6 +540,11 @@ begin
 
     m_d_oe  <= <<signal .tb_s100_system.gen_behav.u_master.gen_fpga_run.u_fpga.d_oe  : std_logic>>;
     m_di_en <= <<signal .tb_s100_system.gen_behav.u_master.gen_fpga_run.u_fpga.di_en : std_logic>>;
+    m_f_phi    <= <<signal .tb_s100_system.gen_behav.u_master.f_phi    : std_logic>>;
+    m_f_clock  <= <<signal .tb_s100_system.gen_behav.u_master.f_clock  : std_logic>>;
+    m_f_pwait  <= <<signal .tb_s100_system.gen_behav.u_master.f_pwait  : std_logic>>;
+    m_f_pinte  <= <<signal .tb_s100_system.gen_behav.u_master.f_pinte  : std_logic>>;
+    m_f_sstack <= <<signal .tb_s100_system.gen_behav.u_master.f_sstack : std_logic>>;
   end generate;
 
   -----------------------------------------------------------------------------
@@ -569,6 +596,11 @@ begin
 
     m_d_oe  <= <<signal .tb_s100_system.gen_struct.u_master.gen_fpga_run.u_fpga.d_oe  : std_logic>>;
     m_di_en <= <<signal .tb_s100_system.gen_struct.u_master.gen_fpga_run.u_fpga.di_en : std_logic>>;
+    m_f_phi    <= <<signal .tb_s100_system.gen_struct.u_master.fpga_f_phi    : std_logic>>;
+    m_f_clock  <= <<signal .tb_s100_system.gen_struct.u_master.fpga_f_clock  : std_logic>>;
+    m_f_pwait  <= <<signal .tb_s100_system.gen_struct.u_master.fpga_f_pwait  : std_logic>>;
+    m_f_pinte  <= <<signal .tb_s100_system.gen_struct.u_master.fpga_f_pinte  : std_logic>>;
+    m_f_sstack <= <<signal .tb_s100_system.gen_struct.u_master.fpga_f_sstack : std_logic>>;
   end generate;
 
   -----------------------------------------------------------------------------
@@ -676,16 +708,18 @@ begin
       wait until to_x01(phlda) = '1';
       while to_x01(phlda) = '1' loop
         if to_x01(adsb_n) /= '0' and to_x01(sdsb_n) /= '0' and to_x01(cdsb_n) /= '0' then
-          if not master_holds_bus(m_bus_drv) then
+          if not master_holds_bus(m_bus_drv)
+             or not master_fpga_holds_pulled(m_f_phi, m_f_clock, m_f_pwait, m_f_pinte, m_f_sstack) then
             dma_keep_err_cnt <= dma_keep_err_cnt + 1;
             assert false
-              report "DMA: master released an address bit, a status line, pSYNC, pSTVAL*, pDBIN, pWR*, or a state line after pHLDA and before a disable line fell"
+              report "DMA: master released an address bit, a status line, pSYNC, pSTVAL*, pDBIN, pWR*, or a state line, or the FPGA released PHI, CLOCK, PWAIT, PINTE, or sSTACK, after pHLDA and before a disable line fell"
               severity error;
           end if;
         end if;
         exit when to_x01(phlda) /= '1'
                or to_x01(adsb_n) = '0' or to_x01(sdsb_n) = '0' or to_x01(cdsb_n) = '0';
-        wait on phlda, adsb_n, sdsb_n, cdsb_n, m_bus_drv;
+        wait on phlda, adsb_n, sdsb_n, cdsb_n, m_bus_drv,
+                m_f_phi, m_f_clock, m_f_pwait, m_f_pinte, m_f_sstack;
       end loop;
       if to_x01(phlda) = '1' then
         wait until to_x01(phlda) /= '1';
@@ -1800,9 +1834,11 @@ begin
       while to_x01(phlda) = '1' and to_x01(adsb_n) /= '0'
             and to_x01(sdsb_n) /= '0' and to_x01(cdsb_n) /= '0'
             and now < t_keep_end loop
-        check(master_holds_bus(m_bus_drv),
-              "DMA: master released an address bit, a status line, pSYNC, pSTVAL*, pDBIN, pWR*, or a state line after pHLDA and before a disable line fell");
-        wait on m_bus_drv, adsb_n, sdsb_n, cdsb_n, phlda for 2 us;
+        check(master_holds_bus(m_bus_drv)
+              and master_fpga_holds_pulled(m_f_phi, m_f_clock, m_f_pwait, m_f_pinte, m_f_sstack),
+              "DMA: master released an address bit, a status line, pSYNC, pSTVAL*, pDBIN, pWR*, or a state line, or the FPGA released PHI, CLOCK, PWAIT, PINTE, or sSTACK, after pHLDA and before a disable line fell");
+        wait on m_bus_drv, adsb_n, sdsb_n, cdsb_n, phlda,
+                m_f_phi, m_f_clock, m_f_pwait, m_f_pinte, m_f_sstack for 2 us;
         exit when to_x01(adsb_n) = '0' or to_x01(sdsb_n) = '0'
                or to_x01(cdsb_n) = '0' or to_x01(phlda) = '0';
       end loop;
