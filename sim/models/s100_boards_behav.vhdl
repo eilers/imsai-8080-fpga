@@ -435,7 +435,8 @@ entity client_board_behav is
     ADP_FORCE_ENABLE : boolean  := false;
     BOOTROM_DRIVE_PHANTOM : boolean := true;
     FPGA_UNCONFIGURED     : boolean := false;
-    J5_FPGA_FIGHT         : boolean := false
+    J5_FPGA_FIGHT         : boolean := false;
+    J5_FPGA_PORT_FIGHT    : boolean := false
   );
   port (
     clk_100mhz  : in    std_logic;
@@ -540,7 +541,9 @@ architecture behav of client_board_behav is
   signal pin_f_dsb_drv, pin_f_cdsb_drv : std_logic;
   signal pin_f_psync_o, pin_f_pdbin_o, pin_f_pwr_n_o : std_logic;
   signal pin_exp : std_logic_vector(15 downto 0);
-  signal fpga_exp_sl : std_logic_vector(15 downto 0);
+  -- FPGA expansion port net. Each FPGA std_logic pin is connected to one
+  -- j5_logic element, so two strong drivers resolve to 'X'.
+  signal fpga_port : work.j5_pkg.j5_logic_vector(15 downto 0);
   -- FPGA expansion pin net. j5_logic makes a same-level second driver 'X'.
   signal fpga_pin : work.j5_pkg.j5_logic_vector(15 downto 0);
   signal fpga_exp : work.j5_pkg.j5_logic_vector(15 downto 0);
@@ -622,7 +625,22 @@ begin
       f_psync_o      => f_psync_o,
       f_pdbin_o      => f_pdbin_o,
       f_pwr_n_o      => f_pwr_n_o,
-      exp            => fpga_exp_sl
+      exp(0)         => fpga_port(0),
+      exp(1)         => fpga_port(1),
+      exp(2)         => fpga_port(2),
+      exp(3)         => fpga_port(3),
+      exp(4)         => fpga_port(4),
+      exp(5)         => fpga_port(5),
+      exp(6)         => fpga_port(6),
+      exp(7)         => fpga_port(7),
+      exp(8)         => fpga_port(8),
+      exp(9)         => fpga_port(9),
+      exp(10)        => fpga_port(10),
+      exp(11)        => fpga_port(11),
+      exp(12)        => fpga_port(12),
+      exp(13)        => fpga_port(13),
+      exp(14)        => fpga_port(14),
+      exp(15)        => fpga_port(15)
     );
     c_as_strong <= <<signal u_fpga.sim_as_strong : std_logic>>;
     c_fd_strong <= <<signal u_fpga.sim_fd_strong : std_logic>>;
@@ -675,8 +693,11 @@ begin
   ls_di_tx_oe_n  <= 'H';
 
   -- J5 series resistors and XDC pull-ups on the FPGA-side inputs.
+  -- Negative run: two same-level drivers on the FPGA expansion port.
+  fpga_port(12) <= '1' when J5_FPGA_PORT_FIGHT else 'Z';
+  fpga_port(12) <= '1' when J5_FPGA_PORT_FIGHT else 'Z';
   u_j5_pin : entity work.j5_pin_adapt
-    port map (fpga => fpga_exp_sl, pin => fpga_pin);
+    port map (fpga => fpga_port, pin => fpga_pin);
   -- Negative run: two same-level drivers on the FPGA expansion pin.
   fpga_pin(12) <= '1' when J5_FPGA_FIGHT else 'Z';
   fpga_pin(12) <= '1' when J5_FPGA_FIGHT else 'Z';

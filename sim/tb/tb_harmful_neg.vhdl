@@ -9,8 +9,10 @@
 --   CTL_SAME  testbench drives pSYNC while the master drives it
 --   J5_SAME   two testbench drivers put the same level on J5 EXP12
 --   J5_FPGA_SAME  two same-level drivers on the FPGA expansion pin net
+--   J5_FPGA_PORT_SAME  two same-level drivers on the FPGA expansion port
+--   J5_FPGA_CONN  the FPGA and a connector driver fight on J5 EXP0
 --
--- Abbreviations: J5 = client expansion header.
+-- Abbreviations: J5 = client expansion header; EXP = expansion-header pin.
 -------------------------------------------------------------------------------
 library ieee;
 use ieee.std_logic_1164.all;
@@ -86,7 +88,12 @@ begin
       );
 
     u_client : entity work.client_board_behav
-      generic map (DMA_CTRL_EN => false, J5_FPGA_FIGHT => FAULT = "J5_FPGA_SAME")
+      generic map (
+        DMA_CTRL_EN => false,
+        ENABLE_SIO2 => FAULT = "J5_FPGA_CONN",
+        J5_FPGA_FIGHT => FAULT = "J5_FPGA_SAME",
+        J5_FPGA_PORT_FIGHT => FAULT = "J5_FPGA_PORT_SAME"
+      )
       port map (
         clk_100mhz => clk, led => c_led, ui_leds => c_ui,
         a => a(15 downto 0), do_bus => do_bus, di_bus => di_bus,
@@ -125,7 +132,9 @@ begin
     u_client : entity work.client_board_struct
       generic map (
         DMA_CTRL_EN => false,
+        ENABLE_SIO2 => FAULT = "J5_FPGA_CONN",
         J5_FPGA_FIGHT => FAULT = "J5_FPGA_SAME",
+        J5_FPGA_PORT_FIGHT => FAULT = "J5_FPGA_PORT_SAME",
         TIMING_EN => (SIM_STAGE = "TIMING"), CORNER => C_TYP
       )
       port map (
@@ -158,8 +167,9 @@ begin
   a(15 downto 0) <= tb_a;
   psync <= tb_psync;
   -- Two drivers on one J5 net. j5_logic resolves a same-level fight to 'X'.
-  exp(12) <= tb_j5_a;
-  exp(12) <= tb_j5_b;
+  exp(12) <= tb_j5_a when FAULT /= "J5_FPGA_CONN" else 'Z';
+  exp(12) <= tb_j5_b when FAULT /= "J5_FPGA_CONN" else 'Z';
+  exp(0)  <= tb_j5_a when FAULT = "J5_FPGA_CONN" else 'Z';
 
   own_mon : process (all)
     variable both : push_drv_t;
@@ -198,6 +208,9 @@ begin
     if exp(12) = 'X' then
       assert false report "NEG: second strong driver on J5 EXP12" severity error;
     end if;
+    if exp(0) = 'X' then
+      assert false report "NEG: FPGA versus connector fight on J5 EXP0" severity error;
+    end if;
   end process;
 
   stim : process
@@ -226,6 +239,19 @@ begin
     elsif FAULT = "J5_FPGA_SAME" then
       -- The client board places two '1' drivers on the FPGA expansion pin.
       null;
+    elsif FAULT = "J5_FPGA_PORT_SAME" then
+      -- The client board places two '1' drivers on the FPGA expansion port.
+      null;
+    elsif FAULT = "J5_FPGA_CONN" then
+      -- FPGA drives EXP0. The connector drives that same level and holds it.
+      if exp(0) /= '0' and exp(0) /= '1' then
+        wait until exp(0) = '0' or exp(0) = '1' for 2 us;
+      end if;
+      if exp(0) = '0' or exp(0) = '1' then
+        tb_j5_a <= exp(0);
+      else
+        tb_j5_a <= '1';
+      end if;
     else
       assert false report "unknown FAULT" severity failure;
     end if;

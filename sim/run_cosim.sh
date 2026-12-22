@@ -161,7 +161,7 @@ for st in "${STAGES[@]}"; do
   fi
   rm -f "$CFG_LOG"
 
-  for fault in DI_SAME ADDR_SAME CTL_SAME CTL_MC JP1_CPA J5_SAME J5_FPGA_SAME; do
+  for fault in DI_SAME ADDR_SAME CTL_SAME CTL_MC JP1_CPA J5_SAME J5_FPGA_SAME J5_FPGA_PORT_SAME J5_FPGA_CONN; do
     NEG_LOG="$(mktemp -t cosim_neg.XXXXXX)"
     nvc --std=2008 --work="$WORK_DIR" -e -gSIM_STAGE="$st" -gFAULT="$fault" tb_harmful_neg >/dev/null
     set +e
@@ -169,8 +169,10 @@ for st in "${STAGES[@]}"; do
     neg_rc=$?
     set -e
     needle="NEG: second strong driver"
-    if [[ "$fault" == "J5_SAME" || "$fault" == "J5_FPGA_SAME" ]]; then
+    if [[ "$fault" == "J5_SAME" || "$fault" == "J5_FPGA_SAME" || "$fault" == "J5_FPGA_PORT_SAME" ]]; then
       needle="NEG: second strong driver on J5 EXP12"
+    elif [[ "$fault" == "J5_FPGA_CONN" ]]; then
+      needle="NEG: FPGA versus connector fight on J5 EXP0"
     fi
     if [[ $neg_rc -ne 0 ]] && grep -q "$needle" "$NEG_LOG"; then
       echo ">>> NEG $fault $st: FAIL as required"

@@ -7,10 +7,12 @@
 -- resolution returns 'X' for two strong drivers, so a same-level fight
 -- changes the net and wakes this model.
 --
--- During a fight on one side the model drives 'X' on the other side, so the
--- connector check sees the fight. It does not release both outputs. A release
--- is visible because the fighting side is left undriven by this model.
--- The delay breaks the combinational loop of the two inout ports.
+-- When both sides have an external driver, this model keeps driving both
+-- sides with a strong level. Each net then has two strong drivers and stays
+-- 'X' for the whole fight, including a same-level fight and an
+-- opposite-level fight. An 'X' that this model itself caused is not copied
+-- back as a new fight. The delay breaks the combinational loop of the two
+-- inout ports.
 --
 -- Abbreviations: J5 = client expansion header.
 -------------------------------------------------------------------------------
@@ -36,13 +38,13 @@ architecture sim of series_220 is
 
   function driven_by_other(resolved, mine : j5_logic) return boolean is
   begin
-    if mine = 'Z' or mine = 'X' then
-      -- A drive of 'X' hides the other drivers. This model does not drive 'X'.
+    if mine = 'Z' then
       return resolved = '0' or resolved = '1' or resolved = 'X'
           or resolved = 'H' or resolved = 'L';
     end if;
     -- Same-level or opposite second driver resolves to 'X'.
-    return resolved = 'X';
+    -- An 'X' that this model is driving is handled by the caller.
+    return resolved = 'X' and mine /= 'X';
   end function;
 
   function level_of(resolved, mine, held : j5_logic) return j5_logic is
@@ -92,33 +94,28 @@ begin
       a_drv := level_of(a, a_out, a_lvl);
       b_drv := level_of(b, b_out, b_lvl);
 
-      -- An 'X' on one side is a fight. Pass it through so the connector
-      -- check sees it. Leave the fighting side undriven by this model, so
-      -- the end of the fight changes that side and wakes the model.
-      -- Pass an external 'X' to the other side. An 'X' that this model is
-      -- itself driving is not a new fight, so the 'X' does not bounce back.
-      if a = 'X' and a_out /= 'X' then
-        a_out <= 'Z';
-        b_out <= transport 'X' after 1 ps;
-      elsif b = 'X' and b_out /= 'X' then
-        b_out <= 'Z';
-        a_out <= transport 'X' after 1 ps;
-      elsif b_out = 'X' and a /= 'X' then
-        -- The fight on a has ended. Drop the copied 'X' and forward again.
-        b_out <= transport 'Z' after 1 ps;
-      elsif a_out = 'X' and b /= 'X' then
-        a_out <= transport 'Z' after 1 ps;
-      elsif a = 'X' or b = 'X' then
-        null;
-      elsif a_ext and b_ext then
-        -- Keep a strong drive on the far side of each external driver.
-        -- Do not release, and do not drive 'X'.
-        if strong(b_drv) then
-          a_out <= transport b_drv after 1 ps;
-        end if;
+      -- Both sides have an external driver. Keep a strong drive on both
+      -- sides so each j5 net stays 'X' until one external driver releases.
+      if a_ext and b_ext then
         if strong(a_drv) then
           b_out <= transport a_drv after 1 ps;
+        elsif strong(b_out) then
+          b_out <= transport b_out after 1 ps;
+        elsif strong(b_lvl) then
+          b_out <= transport b_lvl after 1 ps;
         end if;
+        if strong(b_drv) then
+          a_out <= transport b_drv after 1 ps;
+        elsif strong(a_out) then
+          a_out <= transport a_out after 1 ps;
+        elsif strong(a_lvl) then
+          a_out <= transport a_lvl after 1 ps;
+        end if;
+      elsif a = 'X' and a_out = 'Z' then
+        -- An external fight 'X' on a. Pass it to b.
+        b_out <= transport 'X' after 1 ps;
+      elsif b = 'X' and b_out = 'Z' then
+        a_out <= transport 'X' after 1 ps;
       elsif a_ext and not b_ext then
         if strong(a_drv) then
           b_out <= transport a_drv after 1 ps;

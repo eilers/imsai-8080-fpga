@@ -614,7 +614,8 @@ def emit_board_vhdl(
     w("    CORNER     : corner_t := C_TYP;")
     if board_kind == "client":
         w("    FPGA_UNCONFIGURED : boolean := false;")
-        w("    J5_FPGA_FIGHT : boolean := false")
+        w("    J5_FPGA_FIGHT : boolean := false;")
+        w("    J5_FPGA_PORT_FIGHT : boolean := false")
     else:
         w("    FPGA_UNCONFIGURED : boolean := false")
     w("  );")
@@ -747,7 +748,7 @@ def emit_board_vhdl(
         if board_kind == "client" and pname == "exp":
             # FPGA side of the J5 series resistors. The board port exp is the
             # connector side (EXPn_J5).
-            w(f"  signal fpga_{pname}_sl : std_logic_vector({vp.high} downto {vp.low});")
+            w(f"  signal fpga_port : j5_logic_vector({vp.high} downto {vp.low});")
             w(f"  signal fpga_pin : j5_logic_vector({vp.high} downto {vp.low});")
             w(f"  signal fpga_{pname} : j5_logic_vector({vp.high} downto {vp.low});")
         elif vp.is_vec:
@@ -890,7 +891,11 @@ def emit_board_vhdl(
             if prefix_mode == "cfg":
                 dest = f"cfg_{pname}"
             elif board_kind == "client" and pname == "exp":
-                dest = "fpga_exp_sl"
+                # Element association keeps the FPGA std_logic pins on
+                # j5_logic nets, so a same-level second driver is 'X'.
+                for bit in range(16):
+                    fpga_maps.append(f"exp({bit}) => fpga_port({bit})")
+                continue
             else:
                 dest = ("core_" if pname in padded_ports else "fpga_") + pname
             fpga_maps.append(f"{pname} => {dest}")
@@ -928,9 +933,12 @@ def emit_board_vhdl(
     w("")
 
     if board_kind == "client":
-        w("  -- FPGA expansion pin net. j5_logic makes a same-level second driver X.")
+        w("  -- FPGA expansion port net. j5_logic makes a same-level second driver X.")
+        w("  -- Negative run: two same-level drivers on the FPGA expansion port.")
+        w("  fpga_port(12) <= '1' when J5_FPGA_PORT_FIGHT else 'Z';")
+        w("  fpga_port(12) <= '1' when J5_FPGA_PORT_FIGHT else 'Z';")
         w("  u_j5_pin : entity work.j5_pin_adapt")
-        w("    port map (fpga => fpga_exp_sl, pin => fpga_pin);")
+        w("    port map (fpga => fpga_port, pin => fpga_pin);")
         w("  -- Negative run: two same-level drivers on the FPGA expansion pin.")
         w("  fpga_pin(12) <= '1' when J5_FPGA_FIGHT else 'Z';")
         w("  fpga_pin(12) <= '1' when J5_FPGA_FIGHT else 'Z';")

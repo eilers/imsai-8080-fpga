@@ -1711,6 +1711,7 @@ begin
       variable status       : std_logic_vector(7 downto 0);
       variable ctrl         : std_logic_vector(7 downto 0);
       variable t_psync_fall : time;
+      variable t_keep_end   : time;
     begin
       run_bus_cycle(CYC_IO_WRITE, '0', '0', x"00F8", addr(7 downto 0), dummy);
       run_bus_cycle(CYC_IO_WRITE, '0', '0', x"00F9", addr(15 downto 8), dummy);
@@ -1762,6 +1763,22 @@ begin
         wait until to_x01(phlda) = '1' for 5 us;
       end if;
       check(to_x01(phlda) = '1', "DMA: pHLDA not granted by master");
+
+      -- Drive flags settle after the translator enable. Keep checking while
+      -- no disable line has fallen. A later level check is not enough:
+      -- the client pulls sM1, sHLTA, sINTA, and sSTACK low after the
+      -- disable lines fall, and the backplane pulls a released line high.
+      wait for 30 ns;
+      t_keep_end := now + 5 us;
+      while to_x01(phlda) = '1' and to_x01(adsb_n) /= '0'
+            and to_x01(sdsb_n) /= '0' and to_x01(cdsb_n) /= '0'
+            and now < t_keep_end loop
+        check(master_holds_bus(m_bus_drv),
+              "DMA: master released an address bit, a status line, pSYNC, pSTVAL*, pDBIN, pWR*, or a state line after pHLDA and before a disable line fell");
+        wait on m_bus_drv, adsb_n, sdsb_n, cdsb_n, phlda for 2 us;
+        exit when to_x01(adsb_n) = '0' or to_x01(sdsb_n) = '0'
+               or to_x01(cdsb_n) = '0' or to_x01(phlda) = '0';
+      end loop;
 
       -- Verify XS I disables & U10 status pulls once DMA T1 (pSYNC='1') begins
       if not (to_x01(adsb_n) = '0' and to_x01(cdsb_n) = '0') then

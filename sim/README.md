@@ -97,8 +97,11 @@ disconnected, translators held off only by the pull-ups. Master PHI and CLOCK
 must stay low, and address, data, strobes and J5 must stay undriven.
 
 `tb_harmful_neg.vhdl` is a negative test. `DI_SAME`, `ADDR_SAME`, `CTL_SAME`
-and `JP1_CPA` must each stop with `NEG: second strong driver`. A clean pass of
-those runs fails `run_cosim.sh`.
+and `JP1_CPA` must each stop with `NEG: second strong driver`. `J5_SAME`,
+`J5_FPGA_SAME`, and `J5_FPGA_PORT_SAME` must stop with
+`NEG: second strong driver on J5 EXP12`. `J5_FPGA_CONN` must stop with
+`NEG: FPGA versus connector fight on J5 EXP0`. EXP is an expansion-header pin.
+A clean pass of those runs fails `run_cosim.sh`.
 
 `tb_safety_neg.vhdl` forces one illegal board condition per run.
 `OC_MASTER` and `OC_CLIENT` drive an open-collector FPGA pin to `1`.
@@ -270,7 +273,7 @@ address hold; details in `docs/timing-sources.md` section 3a.
 ## Known findings (reported, not gating)
 
 These runs stay non-gating; `--strict` makes them gating. The last full run passed
-all seven finding runs.
+all five finding runs.
 
 The master and the client DMA cycle keep the status word on DO for two 10 ns clocks
 after `pSYNC` falls. That covers the 10.4 ns `HOLD_WC` skew. The client RAM waits two

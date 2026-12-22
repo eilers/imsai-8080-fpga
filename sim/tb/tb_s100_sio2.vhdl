@@ -2303,6 +2303,22 @@ begin
         wait until to_x01(phlda) = '1' for 10 us;
       end if;
       check(to_x01(phlda) = '1', "DMA: master did not grant the bus");
+      -- Sample master drive flags before a disable line falls. A later
+      -- pulled-low level on sM1, sHLTA, sINTA, or sSTACK does not prove
+      -- the master kept driving those lines, or pSTVAL*.
+      wait for 30 ns;
+      t0 := now + 5 us;
+      while to_x01(phlda) = '1' and to_x01(adsb_n) /= '0'
+            and to_x01(sdsb_n) /= '0' and to_x01(cdsb_n) /= '0'
+            and now < t0 loop
+        check(m_bus_drv.sm1 = '1' and m_bus_drv.shlta = '1' and
+              m_bus_drv.sinta = '1' and m_bus_drv.sstack = '1' and
+              m_bus_drv.pstval_n = '1',
+              "DMA: master released sM1, sHLTA, sINTA, sSTACK, or pSTVAL* after pHLDA and before a disable line fell");
+        wait on m_bus_drv, adsb_n, sdsb_n, cdsb_n, phlda for 2 us;
+        exit when to_x01(adsb_n) = '0' or to_x01(sdsb_n) = '0'
+               or to_x01(cdsb_n) = '0' or to_x01(phlda) = '0';
+      end loop;
       if to_x01(phlda) /= '0' then
         wait until to_x01(phlda) = '0' for 30 us;
       end if;
