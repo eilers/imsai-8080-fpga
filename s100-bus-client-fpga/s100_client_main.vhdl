@@ -136,6 +136,17 @@ architecture rtl of s100_client_main is
   signal reset_sync     : std_logic_vector(1 downto 0) := "00";
   signal poc_sync       : std_logic_vector(1 downto 0) := "00";
   signal slave_clr_sync : std_logic_vector(1 downto 0) := "00";
+  signal pinte_sync     : std_logic_vector(1 downto 0) := "00";
+  attribute ASYNC_REG : string;
+  attribute ASYNC_REG of reset_sync     : signal is "TRUE";
+  attribute ASYNC_REG of poc_sync       : signal is "TRUE";
+  attribute ASYNC_REG of slave_clr_sync : signal is "TRUE";
+  attribute ASYNC_REG of pinte_sync     : signal is "TRUE";
+  attribute DONT_TOUCH : string;
+  attribute DONT_TOUCH of reset_sync     : signal is "TRUE";
+  attribute DONT_TOUCH of poc_sync       : signal is "TRUE";
+  attribute DONT_TOUCH of slave_clr_sync : signal is "TRUE";
+  attribute DONT_TOUCH of pinte_sync     : signal is "TRUE";
   signal bus_rst        : std_logic := '1';
   signal ram_rst        : std_logic := '1';
 
@@ -146,6 +157,9 @@ architecture rtl of s100_client_main is
   signal f_as_oe   : std_logic;
   signal f_d_o     : std_logic_vector(7 downto 0);
   signal f_d_oe    : std_logic;
+  -- Co-simulation drive flags. '1' means this FPGA strongly drives the pins.
+  signal sim_as_strong : std_logic;
+  signal sim_fd_strong : std_logic;
   signal a_i       : std_logic_vector(15 downto 0);
   signal d_i       : std_logic_vector(7 downto 0);
   signal smemr_i   : std_logic;
@@ -224,11 +238,6 @@ architecture rtl of s100_client_main is
   signal dma_reg_wdat : std_logic_vector(7 downto 0)  := (others => '0');
   signal dma_reg_rdat : std_logic_vector(7 downto 0)  := (others => '0');
   signal dma_done_flg : std_logic := '0';
-  signal dma_a_q      : std_logic_vector(15 downto 0) := (others => '0');
-  signal dma_d_q      : std_logic_vector(7 downto 0)  := (others => '0');
-  signal dma_sout_s   : std_logic_vector(1 downto 0)  := "00";
-  signal dma_sinp_s   : std_logic_vector(1 downto 0)  := "00";
-  signal dma_pwr_s    : std_logic_vector(1 downto 0)  := "11";
   signal dma_wr_seen  : std_logic := '0';
 
   -- Heartbeat & 74HC595 LED shift-register state.
@@ -268,6 +277,7 @@ begin
       reset_sync     <= reset_sync(0)     & to_x01(f_reset_n);
       poc_sync       <= poc_sync(0)       & to_x01(f_poc_n);
       slave_clr_sync <= slave_clr_sync(0) & to_x01(f_slave_clr_n);
+      pinte_sync     <= pinte_sync(0)     & to_x01(f_pinte);
       bus_rst        <= (not reset_sync(1)) or (not poc_sync(1));
       ram_rst        <= (not reset_sync(1)) or (not poc_sync(1)) or (not slave_clr_sync(1));
     end if;
@@ -282,6 +292,8 @@ begin
   f_smemr <= f_as_o(18)          when f_as_oe = '1' else 'Z';
   f_swo_n <= f_as_o(19)          when f_as_oe = '1' else 'Z';
   f_d     <= f_d_o               when f_d_oe  = '1' else (others => 'Z');
+  sim_as_strong <= f_as_oe;
+  sim_fd_strong <= f_d_oe;
 
   a_i       <= to_x01(f_a);
   d_i       <= to_x01(f_d);
@@ -372,7 +384,10 @@ begin
   ---------------------------------------------------------------------------
   -- 64 KiB RAM 4A-4 personality
   ---------------------------------------------------------------------------
-  ram_phantom_n <= phantom_i and not rom_phantom_ovl;
+  -- The PHANTOM* pin stays asynchronous and is synchronized inside the RAM.
+  -- The overlay mask is decoded from the boot ROM address synchronizer, so it
+  -- is already in clk and must not pass that pin synchronizer.
+  ram_phantom_n <= phantom_i;
 
   gen_ram : if ENABLE_RAM generate
     u_ram : entity work.personality_ram4a4
@@ -396,6 +411,7 @@ begin
         pwr_n_i      => pwr_n_i,
         mwrt_i       => mwrt_i,
         phantom_n_i  => ram_phantom_n,
+        phantom_ovl_i => rom_phantom_ovl,
         slave_rd_req => ram_rd_req,
         slave_rdata  => ram_rdata,
         int_req      => ram_int_req,
@@ -508,22 +524,70 @@ begin
   -- Optional I/O-triggered DMA test controller (ports F8h..FBh)
   ---------------------------------------------------------------------------
   gen_dma_ctrl : if DMA_CTRL_EN generate
+    -- DMA I/O uses A7..A0 only. Address, data and status pass two-flop
+    -- synchronizers into clk. The second stage is an ungated register so
+    -- report_cdc sees a chain rather than a look-up table between the flops.
+    signal dma_a_meta    : std_logic_vector(7 downto 0) := (others => '0');
+    signal dma_a_q       : std_logic_vector(7 downto 0) := (others => '0');
+    signal dma_d_meta    : std_logic_vector(7 downto 0) := (others => '0');
+    signal dma_d_q       : std_logic_vector(7 downto 0) := (others => '0');
+    signal dma_sout_meta : std_logic := '0';
+    signal dma_sout_s    : std_logic := '0';
+    signal dma_sinp_meta : std_logic := '0';
+    signal dma_sinp_s    : std_logic := '0';
+    signal dma_pwr_meta  : std_logic := '1';
+    signal dma_pwr_s     : std_logic := '1';
+    attribute ASYNC_REG of dma_a_meta    : signal is "TRUE";
+    attribute ASYNC_REG of dma_a_q       : signal is "TRUE";
+    attribute ASYNC_REG of dma_d_meta    : signal is "TRUE";
+    attribute ASYNC_REG of dma_d_q       : signal is "TRUE";
+    attribute ASYNC_REG of dma_sout_meta : signal is "TRUE";
+    attribute ASYNC_REG of dma_sout_s    : signal is "TRUE";
+    attribute ASYNC_REG of dma_sinp_meta : signal is "TRUE";
+    attribute ASYNC_REG of dma_sinp_s    : signal is "TRUE";
+    attribute ASYNC_REG of dma_pwr_meta  : signal is "TRUE";
+    attribute ASYNC_REG of dma_pwr_s     : signal is "TRUE";
+    attribute DONT_TOUCH of dma_a_meta    : signal is "TRUE";
+    attribute DONT_TOUCH of dma_a_q       : signal is "TRUE";
+    attribute DONT_TOUCH of dma_d_meta    : signal is "TRUE";
+    attribute DONT_TOUCH of dma_d_q       : signal is "TRUE";
+    attribute DONT_TOUCH of dma_sout_meta : signal is "TRUE";
+    attribute DONT_TOUCH of dma_sout_s    : signal is "TRUE";
+    attribute DONT_TOUCH of dma_sinp_meta : signal is "TRUE";
+    attribute DONT_TOUCH of dma_sinp_s    : signal is "TRUE";
+    attribute DONT_TOUCH of dma_pwr_meta  : signal is "TRUE";
+    attribute DONT_TOUCH of dma_pwr_s     : signal is "TRUE";
+  begin
     dma_ctrl_proc : process (clk)
     begin
       if rising_edge(clk) then
-        dma_pwr_s <= dma_pwr_s(0) & to_x01(f_pwr_n);
+        dma_pwr_meta <= to_x01(f_pwr_n);
+        dma_pwr_s    <= dma_pwr_meta;
+
+        -- Second stages stay ungated. First stages hold while the receiver
+        -- is off, matching personality_ram4a4.
+        dma_a_q    <= dma_a_meta;
+        dma_d_q    <= dma_d_meta;
+        dma_sout_s <= dma_sout_meta;
+        dma_sinp_s <= dma_sinp_meta;
+
+        -- Address uses a plain clock enable, like personality_ram4a4. Nesting
+        -- the sample under slave_ok made Vivado put a hold look-up table in
+        -- front of dma_a_meta, and report_cdc then classified that bit as CDC-1.
+        if bus_rx_valid = '1' then
+          dma_a_meta <= a_i(7 downto 0);
+        end if;
 
         if slave_ok = '0' or bus_rst = '1' then
-          dma_sout_s <= "00";
-          dma_sinp_s <= "00";
+          dma_sout_meta <= '0';
+          dma_sinp_meta <= '0';
         elsif bus_rx_valid = '1' then
-          dma_a_q    <= a_i;
-          dma_sout_s <= dma_sout_s(0) & sout_i;
-          dma_sinp_s <= dma_sinp_s(0) & sinp_i;
+          dma_sout_meta <= sout_i;
+          dma_sinp_meta <= sinp_i;
         end if;
 
         if do_rx_valid = '1' then
-          dma_d_q <= d_i;
+          dma_d_meta <= d_i;
         end if;
 
         if bus_rst = '1' then
@@ -540,12 +604,12 @@ begin
           dma_reg_rdat  <= (others => '0');
         else
           -- Register writes on ports F8h..FBh
-          if dma_pwr_s(1) = '1' or dma_sout_s(1) = '0' or slave_ok = '0' then
+          if dma_pwr_s = '1' or dma_sout_s = '0' or slave_ok = '0' then
             dma_wr_seen <= '0';
-          elsif slave_ok = '1' and dma_sout_s(1) = '1' and dma_pwr_s(1) = '0' and
+          elsif slave_ok = '1' and dma_sout_s = '1' and dma_pwr_s = '0' and
                 do_rx_valid = '1' and dma_wr_seen = '0' then
             dma_wr_seen <= '1';
-            case dma_a_q(7 downto 0) is
+            case dma_a_q is
               when x"F8" => dma_reg_addr(7 downto 0)  <= dma_d_q;
               when x"F9" => dma_reg_addr(15 downto 8) <= dma_d_q;
               when x"FA" => dma_reg_wdat              <= dma_d_q;
@@ -591,10 +655,10 @@ begin
       end if;
     end process;
 
-    dma_io_rd_req <= '1' when (bus_rst = '0' and slave_ok = '1' and dma_sinp_s(1) = '1' and
-                               (dma_a_q(7 downto 0) = x"FA" or dma_a_q(7 downto 0) = x"FB"))
+    dma_io_rd_req <= '1' when (bus_rst = '0' and slave_ok = '1' and dma_sinp_s = '1' and
+                               (dma_a_q = x"FA" or dma_a_q = x"FB"))
                      else '0';
-    dma_io_rdata <= dma_reg_rdat when dma_a_q(7 downto 0) = x"FA"
+    dma_io_rdata <= dma_reg_rdat when dma_a_q = x"FA"
                     else ("000000" & dma_done_flg & dma_req);
   end generate;
 
@@ -692,12 +756,12 @@ begin
 
       led_byte <= dma_ready &
                   slave_ok &
-                  (not to_x01(f_poc_n)) &
+                  (not poc_sync(1)) &
                   ram_int_req &
                   wp_active &
                   wr_led &
                   rd_led &
-                  to_x01(f_pinte);
+                  pinte_sync(1);
     end if;
   end process;
 

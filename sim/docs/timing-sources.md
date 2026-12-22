@@ -323,6 +323,15 @@ measured on the hardware setup.
 
 ### 4.3 FPGA `XC7A15T-1CSG324C` on Trenz `TE0725-04-21C-1-A` (`sim/models/fpga_pad_delays_pkg.vhdl`)
 
+The committed package holds the measured data-pad delays from the Vivado 2022.2
+run on 22 December 2026 after the bus-enable change. Master input buffer
+0.231 / 0.8695 / 1.508 ns, master output buffer 1.212 / 2.4635 / 3.715 ns,
+client input buffer 0.224 / 0.8715 / 1.519 ns, client output buffer
+1.219 / 2.4905 / 3.762 ns. Typical is the
+arithmetic mean and was not measured. The table below is the DS181 datasheet
+source. Its placeholder minimum and typical values are not the committed
+package.
+
 The device and speed grade are uniquely documented in the repository (`README.md`,
 `s100-bus-client/docs/port-plan.md` Sect. 2, both XDC files,
 `vivado/README.md`) and agree with the Trenz product page:
@@ -438,7 +447,8 @@ In the pessimistic corner `HOLD_WC` (strobe 10.4 ns later than the data lines),
 the remaining margin is **+44.6 ns** (A, max) and **+51.6 ns** (B, max). The finding runs
 `HOLD_WC` and `SETUP_WC` with the CP-A corner pass in the last run. The status word
 remains on `DO` for two clocks after `pSYNC`. The client RAM waits two clocks after synchronized
-`MWRT` before it writes.
+`MWRT` before it writes, and it applies the boot overlay mask from the FPGA clock
+at that decision.
 
 ### 5.4 Width of `pWR*` against `tWR`: `pWR*` begins in the second half of T2
 
@@ -541,8 +551,8 @@ and extracted characteristic values.
 
 ## 7. Note on the FPGA input buffer (`IBUF`)
 
-`MASTER_IBUF` and `CLIENT_IBUF` are set to the datasheet cell value
-`TIOPI` = **1.41 ns** (max). The value includes **no** routing (pad to the cell, not
-to the first flip-flop) and no clock tree. It must be confirmed by a Vivado report
-(`vivado/run_vivado.sh`, `vivado/README.md`) that Stefan will generate later
-on his computer; until then it does not count as evidence.
+`MASTER_IBUF` and `CLIENT_IBUF` are the data-pad minimum and maximum from the
+Vivado 2022.2 run on 22 December 2026. Master input buffer 0.231 ns to 1.508 ns.
+Client input buffer 0.224 ns to 1.519 ns. Typical is the arithmetic mean and was
+not measured. Clock-pin input-buffer delays are not included. The values include
+no routing after the buffer and no clock tree.

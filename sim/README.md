@@ -19,6 +19,7 @@ KiCad netlists), `TIMING` (structural plus delay models, see below).
 
 ```bash
 ./sim/run_cosim.sh                       # everything (generator + all stages)
+./sim/run_suite.sh                       # netlist rules, parser test, GHDL benches, then co-simulation
 KICAD_CLI=/opt/kicad/bin/kicad-cli ./sim/run_cosim.sh   # explicit kicad-cli
 ./sim/run_cosim.sh --no-export           # reuse sim/board_gen/*_netlist.xml, no kicad-cli
 ./sim/run_cosim.sh --no-gen              # reuse the generated *_board_struct.vhdl too
@@ -41,7 +42,7 @@ exits 0 after an error-severity assert unless `--exit-severity=error` is given (
 
 | Axis | Values |
 |---|---|
-| Delay corner (`CORNER`) | `TYP`, `MIN`, `MAX`, `SETUP_WC` (gating); `HOLD_WC` (finding) |
+| Delay corner (`CORNER`) | `TYP`, `MIN`, `MAX`, `SETUP_WC`, `HOLD_WC` (gating) |
 | Client clock phase (`CLIENT_PHASE_PS`) | 0 to 9 ns in 1 ns steps against the master clock |
 | Client clock offset (`CLIENT_PPM`) | -100, +100 (assumed oscillator tolerance), -2000, +2000 |
 | CP-A delay (`CPA_MODE`) | `ASSUMED` = 40 ns (gating); `CORNER` = 12 / 34 / 65 ns (finding runs, 3x7400+8T97); `CORNER_LS` = 12 / 38 / 58 ns (finding runs, 3x74LS00+8T97, ECO 24-0001) |
@@ -53,16 +54,105 @@ SCAS452H / onsemi 74ACT245/D (min/typ/max); 74HCT04/32/02 typ and max from TI
 DS20005941A (**min/typ are placeholders**); CP-A `CPA_MWRT` typ/max calculated from
 TI SN7400 + Signetics N8T97 (**min partially placeholder**; `CPA_ASSUMED` = 40 ns
 stays the default until measured); FPGA pad delays in
-`sim/models/fpga_pad_delays_pkg.vhdl` use DS181 v1.27.1 Table 17 (`XC7A15T-1`) max
-values with **min/typ placeholders** (no routing) until Vivado reports are parsed
-(`vivado/README.md`). The `IBUF` value (1.41 ns, DS181 `TIOPI`) is the cell only, without
-routing and clock tree: it is not evidence until a Vivado report confirms it (the report
-is run on the owner's machine, not here). `SETUP_WC` and `HOLD_WC` mix min and max per path role
+`sim/models/fpga_pad_delays_pkg.vhdl` are the data-pad minimum and maximum from
+the Vivado 2022.2 run. Typical is the arithmetic mean of those two and was not
+measured. Clock-pin input-buffer delays are not included. Clock-tree insertion
+delay and fabric routing are not included. `SETUP_WC` and `HOLD_WC` mix min and max per path role
 (data and enables vs. strobes, disable and CP-A) to maximise the skew between them.
 
 Every monitor must make a minimum number of measurements (`COV_MIN_*` in
 `tb/tb_s100_system.vhdl`); otherwise the run fails with `COVERAGE FAIL`. A monitor
 that never triggers can therefore no longer pass silently.
+
+## Ownership, configuration and netlist safety
+
+Abbreviations: OE = output enable of a level translator; OC = open collector;
+FPGA = Field Programmable Gate Array; J5 = client expansion header; TVS =
+transient-voltage suppressor; PTC = positive-temperature-coefficient fuse;
+MWRT = memory-write strobe; CP-A = IMSAI front panel.
+
+`gen_board.py` fails unless the master, client and adapter netlists still have
+an OE pull-up on every FPGA-driven translator enable, the master U10 pull-downs,
+the J5 220 ohm series resistors, TVS diodes and PTC fuses, the adapter OE
+pull-up, no client driver on MWRT, and the unchanged OC topology.
+`test_netlist_rules.py` removes or rewires each of those parts and requires the
+checker to report the fault.
+
+`tb_s100_system.vhdl` and `tb_s100_sio2.vhdl` count strong drivers on every
+push-pull S-100 line, event-driven. A second strong driver fails even when both
+sides drive the same level. IEEE 696 Table 9 `tOV` (overlap time) allows both
+masters to drive `pSYNC`, `pDBIN` and `pWR*` together during the hand-over and
+give-back window. Hand-over lasts from pHLDA (hold acknowledge) rising until
+CDSB* (control-output disable) falls. Give-back stays open while the client still drives the control lines after
+pHLDA falls, for at most 340 ns. `tOV` is a minimum: the benches fail a
+give-back overlap shorter than 200 ns. A second strong driver on those lines
+outside the hand-over and give-back windows still fails.
+The board models also count drivers on the shared
+FPGA data and address nets, require OC FPGA pins to be only `0` or released,
+and require transmit enables to stay inside the ownership window, including
+client `F_D` receive/transmit exclusion.
+
+`tb_s100_config.vhdl` holds both FPGAs unconfigured: clocks low, FPGA pins
+disconnected, translators held off only by the pull-ups. Master PHI and CLOCK
+must stay low, and address, data, strobes and J5 must stay undriven.
+
+`tb_harmful_neg.vhdl` is a negative test. EXP means an expansion-header pin.
+`DI_SAME`, `ADDR_SAME`, `CTL_SAME`
+and `JP1_CPA` must each stop with `NEG: second strong driver`. `J5_SAME`,
+`J5_FPGA_SAME`, and `J5_FPGA_PORT_SAME` must stop with
+`NEG: second strong driver on J5 EXP12`. `J5_FPGA_CONN` must stop with
+`NEG: FPGA versus connector fight on J5 EXP0`. A clean pass of those runs
+fails `run_cosim.sh`.
+
+`tb_safety_neg.vhdl` forces one illegal board condition per run.
+`OC_MASTER` and `OC_CLIENT` drive an open-collector FPGA pin to `1`.
+`WIN_MASTER` and `WIN_CLIENT` turn a transmit enable on outside its ownership
+window. `FD_MASTER` and `FD_CLIENT` put two strong drivers on an FPGA data net.
+`tb_s100_config.vhdl` generics `CFG_OE` and `CFG_PHI` turn a translator on and
+drive PHI high during the configuration window. Each of those runs must fail
+on the matching assert.
+
+`CTL_LATE` waits until a DMA (direct memory access) give-back has finished and 300 ns have passed, so
+the 200 ns `tOV` window has closed, then drives `pSYNC` at the same level the
+master is driving. That run uses the stage requested on `run_cosim.sh`
+(`BEHAV`, `STRUCT`, or `TIMING`) and must stop with `second strong driver on pSYNC`.
+
+The client holds the control lines for 27 clocks (270 ns) after FPGA pHLDA
+falls, so the measured bus overlap stays at least the IEEE 696 Table 9 `tOV`
+minimum of 200 ns at 2 MHz. The master drives again when pHLDA falls, so that
+hold is the overlap. `TIMING HOLD_WC` and `TIMING HOLD_WC CPA_MODE=CORNER`
+are gating runs. A second strong driver on `pSYNC` fails the default suite.
+
+`tb_s100_system.vhdl` also runs these checks:
+
+- Scenario 8: HOLD* (hold request) while the master is halted. The bench
+  pulls HOLD* because a halted master cannot run the `OUT` that starts
+  client DMA (direct memory access).
+- Scenario 9: HOLD* while XRDY (the external ready line) is low. pHLDA
+  must stay low until the wait state ends.
+- Scenario 10: ADSB* (address disable), SDSB* (status disable), CDSB*
+  (control disable) and DODSB* (data-out disable) each release the matching
+  master drivers. This master drops its shared bus enable when ADSB*,
+  SDSB* or CDSB* is low, so pDBIN and the status lines float to the
+  terminator. The external device model drives DI (data in) only for a
+  strongly driven strobe, not for that floating high.
+- `CLIENT_DMA=false`: the default client image ignores the DMA ports and
+  does not assert HOLD*. `run_cosim.sh` runs this once per requested stage.
+- Control-line float: pSYNC, pDBIN and pWR* may be driven by neither
+  master for at most 40 ns during a client take-over or give-back. With the
+  placeholder pad delays, TIMING MAX measured 21.61 ns on take-over and no
+  give-back float, because the master drives again before the client
+  releases. The 40 ns limit was set before the measured pad delays. The
+  timing co-simulation with the measured pad delays passed that gate. The
+  take-over float was not remeasured.
+
+JP1 (the master MWRT jumper) closed against the CP-A is already the
+`JP1_CPA` negative run.
+
+Not done on this machine: board commissioning, and measurement of the CP-A
+MWRT delay, translator overlap current, and J5 series resistance. Those
+placeholders stay until the boards are measured. `vivado/README.md` is the
+owner checklist.
 
 ## Gating checks: IEEE 696 limits
 
@@ -169,7 +259,7 @@ Now `pDBIN` falls `RD_HOLD_NS` = 70 ns before that change (at 1440 ns instead of
 after the start of T1, the next T1 starts at 1500 ns, address and status change at 1510 ns).
 `pDBIN` is 930 ns wide instead of 1000 ns (tDB minimum 450 ns); the data is sampled at 1250 ns
 and is not affected. The cycle length is unchanged. 70 ns keeps the
-non-gating `HOLD_WC` corner (strobe path 10.4 ns late) at 59.6 ns; 60 ns would give 49.6 ns there.
+gating `HOLD_WC` corner (strobe path 10.4 ns late) at 59.6 ns; 60 ns would give 49.6 ns there.
 
 Measured by `rd_hold_mon`: master min 70 ns (`HOLD_WC`: 59.6 ns), DMA reads of the client min
 150 ns (end of the measurement window, no change inside it). The monitor must make at least
@@ -184,12 +274,14 @@ address hold; details in `docs/timing-sources.md` section 3a.
 ## Known findings (reported, not gating)
 
 These runs stay non-gating; `--strict` makes them gating. The last full run passed
-all seven finding runs.
+all five finding runs.
 
 The master and the client DMA cycle keep the status word on DO for two 10 ns clocks
 after `pSYNC` falls. That covers the 10.4 ns `HOLD_WC` skew. The client RAM waits two
 clocks after synchronized `MWRT` before it writes, so `PHANTOM*` can pass the same
-two-flop synchronizer. Scenario 7 then keeps the overlay byte.
+two-flop synchronizer. The boot overlay mask is already in the FPGA clock and is
+checked at that write decision and when a RAM read is armed. Scenario 7 then keeps
+the overlay byte.
 
 ## SIO-2 serial personality and boot ROM (`tb/tb_s100_sio2.vhdl`)
 

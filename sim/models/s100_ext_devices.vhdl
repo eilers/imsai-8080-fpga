@@ -34,7 +34,8 @@ entity s100_ext_devices is
     phantom_en  : in    std_logic := '0';
     phantom_adr : in    std_logic_vector(15 downto 0) := x"0010";
     phantom_dat : in    std_logic_vector(7 downto 0) := x"C3";
-    dma_mem_en  : in    std_logic := '1'   -- responds during DMA (pHLDA='1')
+    dma_mem_en  : in    std_logic := '1';  -- responds during DMA (pHLDA='1')
+    di_strong   : out   std_logic_vector(7 downto 0) := (others => '0')
   );
 end entity s100_ext_devices;
 
@@ -111,17 +112,20 @@ begin
     en  := false;
     val := (others => '0');
 
-    if to_x01(pdbin) = '1' then
-      if to_x01(sinta) = '1' then
+    -- A line that floats up to the terminator is 'H', not a driven '1'.
+    -- Disable-line checks release the master drivers, and those floating
+    -- highs must not look like a read cycle.
+    if pdbin = '1' then
+      if sinta = '1' then
         en  := true;
         val := irq_vector;
-      elsif to_x01(sinp) = '1' and to_x01(a(7 downto 0)) = x"F0" then
+      elsif sinp = '1' and to_x01(a(7 downto 0)) = x"F0" then
         en  := true;
         val := io_f0_r;
-      elsif ph_hit and to_x01(smemr) = '1' then
+      elsif ph_hit and smemr = '1' then
         en  := true;
         val := phantom_dat;
-      elsif dma_mem_en = '1' and to_x01(phlda) = '1' and to_x01(smemr) = '1' then
+      elsif dma_mem_en = '1' and phlda = '1' and smemr = '1' then
         en  := true;
         val := dma_mem(safe_idx(a(7 downto 0)));
       end if;
@@ -135,4 +139,7 @@ begin
   end process;
 
   di_bus <= di_drv;
+  gen_di_strong : for i in 0 to 7 generate
+    di_strong(i) <= '1' when (di_drv(i) = '0' or di_drv(i) = '1') else '0';
+  end generate;
 end architecture behav;

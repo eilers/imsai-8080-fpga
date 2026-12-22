@@ -153,6 +153,7 @@ architecture rtl of main is
   signal do_en       : std_logic := '0';
   signal di_en       : std_logic := '0';
   signal tgt_do, tgt_di : std_logic;
+  signal d_meta      : std_logic_vector(7 downto 0) := (others => '0');
   signal d_r         : std_logic_vector(7 downto 0) := (others => '0');
   -- Dead time on f_d between one driver going off and the next going on.
   -- ls_di_oe_n reaches the DI transceiver U13 (74LVC245A, disable up to
@@ -164,6 +165,14 @@ architecture rtl of main is
   -- synchronized SSW_DSB* (active low). Index 0 is the newest sample.
   -- '1' means the panel has released the cable.
   signal ssw_sync    : std_logic_vector(1 downto 0) := (others => '0');
+  attribute ASYNC_REG : string;
+  attribute ASYNC_REG of d_meta   : signal is "TRUE";
+  attribute ASYNC_REG of d_r      : signal is "TRUE";
+  attribute ASYNC_REG of ssw_sync : signal is "TRUE";
+  attribute DONT_TOUCH : string;
+  attribute DONT_TOUCH of d_meta   : signal is "TRUE";
+  attribute DONT_TOUCH of d_r      : signal is "TRUE";
+  attribute DONT_TOUCH of ssw_sync : signal is "TRUE";
   -- FPGA must not drive f_d while the panel owns the cable, nor on the
   -- first clock after the panel lets go. Starts blocked so configuration
   -- does not drive into a panel that is already jamming.
@@ -171,6 +180,11 @@ architecture rtl of main is
   signal fpga_drive  : std_logic;
 
   signal heartbeat : unsigned(26 downto 0) := (others => '0');
+
+  -- Co-simulation drive flags. '1' means this FPGA strongly drives the pins.
+  -- Not board pins; the board wrappers read them with external names.
+  signal sim_bus_strong : std_logic;
+  signal sim_fd_strong  : std_logic;
 
 begin
 
@@ -201,7 +215,13 @@ begin
   end process;
 
   ls_bus_dir  <= dir_pin(bus_to_bus);
-  ls_bus_oe_n <= not bus_out.bus_enable;
+  -- Drop the bus transmitters in the same cycle a disable line falls.
+  -- pHLDA alone leaves them on so the control lines overlap the temporary
+  -- master for IEEE 696 tOV. tOV = overlap time.
+  ls_bus_oe_n <= '0' when bus_out.bus_enable = '1' and
+                          to_x01(f_adsb_n) = '1' and to_x01(f_cdsb_n) = '1' and
+                          to_x01(f_sdsb_n) = '1'
+                 else '1';
 
   f_a        <= bus_out.a        when bus_oe = '1' else (others => 'Z');
   f_sm1      <= bus_out.sm1      when bus_oe = '1' else 'Z';
@@ -314,7 +334,10 @@ begin
   end process;
 
   ls_data_dir <= dir_pin(not data_master);   -- DIR pin of the DI transceiver
-  ls_do_oe_n  <= not do_en;
+  -- DO must be off as soon as pHLDA is high or DODSB* is low. do_en alone
+  -- stays on for the data-sequencer clock after those conditions change.
+  ls_do_oe_n  <= '1' when do_en = '0' or bus_out.phlda = '1' or to_x01(f_dodsb_n) = '0'
+                 else '0';
   ls_di_oe_n  <= not di_en;
 
   -- SSW_DSB* low forces the pin off in the same cycle. ssw_block keeps it off
@@ -325,8 +348,13 @@ begin
   data_capture : process (clk)
   begin
     if rising_edge(clk) then
+      -- Two-flop synchronizer: f_d is asynchronous to clk_100mhz.
+      -- to_x01 maps simulated pull-ups ('H') to '1'. The second stage has no
+      -- clock enable, so report_cdc recognizes the chain. Hold the last
+      -- sample while the FPGA drives f_d.
+      d_r <= d_meta;
       if d_oe = '0' then
-        d_r <= to_x01(f_d);   -- to_x01: simulated pull-ups ('H') read as '1'
+        d_meta <= to_x01(f_d);
       end if;
     end if;
   end process;
@@ -377,6 +405,10 @@ begin
   ---------------------------------------------------------------------------
   spare0 <= 'Z';
   spare1 <= 'Z';
+
+  sim_bus_strong <= bus_oe;
+  sim_fd_strong  <= '1' when d_oe = '1' and ssw_block = '0' and to_x01(f_ssw_dsb_n) = '1'
+                    else '0';
 
   -- LED toggles about every 0.67 s: proof that the bitstream is running
   heartbeat_counter : process (clk)

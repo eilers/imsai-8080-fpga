@@ -86,6 +86,16 @@ architecture rtl of s100_client_dma_cycle is
   signal wr_r    : std_logic := '0';
   signal wdata_r : std_logic_vector(7 downto 0) := (others => '0');
   signal ready_s : std_logic_vector(1 downto 0) := (others => '1');
+  attribute ASYNC_REG : string;
+  attribute ASYNC_REG of ready_s : signal is "TRUE";
+  -- DI is asynchronous to clk. Two flops, second stage ungated, then the
+  -- cycle samples the synchronized byte. ASYNC_REG marks the chain.
+  -- DONT_TOUCH is omitted: with DMA_CTRL_EN false the read sample is unused,
+  -- and keeping those flops left rdata_s with no routable load.
+  signal rdata_meta : std_logic_vector(7 downto 0) := (others => '0');
+  signal rdata_s    : std_logic_vector(7 downto 0) := (others => '0');
+  attribute ASYNC_REG of rdata_meta : signal is "TRUE";
+  attribute ASYNC_REG of rdata_s    : signal is "TRUE";
   signal di_req  : std_logic := '0';
   signal psync   : std_logic := '0';
   -- Status stays on DO for two clocks after pSYNC falls (20 ns at 100 MHz).
@@ -119,6 +129,12 @@ begin
   begin
     if rising_edge(clk) then
       ready_s <= ready_s(0) & ready_in;
+      -- First stage only while DI is received. The second stage is a plain
+      -- register, so report_cdc sees a two-flop chain.
+      rdata_s <= rdata_meta;
+      if di_req = '1' then
+        rdata_meta <= f_d_in;
+      end if;
       pdbin   <= pdbin_n;
 
       if rst = '1' then
@@ -204,7 +220,7 @@ begin
               pwr_n <= '1';
             end if;
             if wr_r = '0' and cnt = TICK_CLKS - 2 then
-              rdata_r <= f_d_in;
+              rdata_r <= rdata_s;
             end if;
             if cnt = TICK_CLKS - 1 then
               cnt   <= 0;

@@ -28,7 +28,9 @@ entity cpa_mwrt is
     pwr_n   : in  std_logic;
     sout    : in  std_logic;
     deposit : in  std_logic := '0';  -- active high front-panel DEPOSIT pulse
-    mwrt    : out std_logic
+    mwrt    : out std_logic;
+    -- CP-A always drives MWRT strongly ('0' or '1'), never 'Z'.
+    mwrt_strong : out std_logic := '1'
   );
 end entity cpa_mwrt;
 
@@ -37,4 +39,5 @@ begin
   mwrt <= transport '1' after T_MWRT
             when ((to_x01(pwr_n) = '0' or to_x01(deposit) = '1') and to_x01(sout) = '0')
             else '0' after T_MWRT;
+  mwrt_strong <= '1';
 end architecture behav;

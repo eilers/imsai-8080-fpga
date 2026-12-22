@@ -119,7 +119,7 @@ set_property -dict {PACKAGE_PIN M4  IOSTANDARD LVCMOS33 SLEW FAST DRIVE 12} [get
 ## The 9 ns strobe budget is clock pin to output pin (TICKOF in port-plan.md
 ## section 8.2). IOB packing of the strobe registers is applied after synthesis
 ## in vivado/timing_reports.tcl, and only when the pad is still driven by a flop.
-## f_pdbin_o and f_pwr_n_o are constant in the default DMA_CTRL_EN=false build.
+## f_pwr_n_o is constant in the default DMA_CTRL_EN=false build. f_pdbin_o is not.
 
 ## Level-shifter output enables (active low, pulled up to 3.3 V on the card).
 ## ls_ctl_tx_oe_n enables the control line drivers (pSYNC, pDBIN, pWR*) and is
@@ -135,10 +135,11 @@ set_property -dict {PACKAGE_PIN T4  IOSTANDARD LVCMOS33 SLEW FAST DRIVE 12} [get
 ## Expansion header (3.3 V only, 16 pins), order exp[0] to exp[15]
 ## ---------------------------------------------------------------------------
 
-## PROPOSAL, UNVERIFIED (no Vivado run, not checked on hardware): internal weak pull-ups
-## on the J5 profile "serial v1" lines that float when no adapter is plugged in.
+## Internal weak pull-ups on the J5 profile "serial v1" lines that float when
+## no adapter is plugged in. Vivado 2022.2 report_io on 22 December 2026 showed
+## PULLUP on these pins. Hardware was not checked.
 ## Source: s100-j5-serial-adapter/pin-profile.md section 3.2 and
-## s100-bus-client-fpga/docs/sio2-personality.md ("XDC-Vorschlaege"). PACKAGE_PIN and
+## s100-bus-client-fpga/docs/sio2-personality.md ("XDC notes"). PACKAGE_PIN and
 ## IOSTANDARD are unchanged. Pull-ups added on:
 ##   exp[1]  RXD1      idle high (mark), the adapter has a 10 kOhm pull-up as well
 ##   exp[3]  CTS1_N    high = inactive
@@ -177,7 +178,8 @@ set_property -dict {PACKAGE_PIN A3  IOSTANDARD LVCMOS33} [get_ports {exp[15]}] ;
 
 ## ---------------------------------------------------------------------------
 ## Timing: the S-100 bus is asynchronous to the 100 MHz clock. Bus signals are
-## synchronized in logic; the constraints only exclude them from timing analysis.
+## synchronized in logic with two-flop chains; the constraints only exclude
+## them from timing analysis.
 ## ---------------------------------------------------------------------------
 set_false_path -from [get_ports {f_* exp[*]}] -to [all_registers]
 ## The three strobes are checked instead of being excluded.
@@ -194,38 +196,26 @@ set_output_delay -clock clk_100mhz -max 1.000 [get_ports {f_psync_o f_pdbin_o f_
 ## Two combinational paths are deliberate and must not be left unconstrained:
 ##   f_pdbin  -> ls_di_tx_oe_n  (slave read: data on the bus within 70 ns of pDBIN)
 ##   f_phlda  -> ls_ctl_tx_oe_n (take over of pSYNC/pDBIN/pWR* without a gap)
-## The limits below are planning values (not yet checked with Vivado): the pad
-## to pad delay inside the FPGA must be small against the 70 ns budget of
-## port-plan.md section 8. Check them in the Vivado timing report.
+## The limits below are planning values. On 22 December 2026 Vivado 2022.2
+## measured f_pdbin to ls_di_tx_oe_n under 12 ns on every client build.
+## f_phlda to ls_ctl_tx_oe_n had no path on the DMA_CTRL_EN=false images,
+## because ls_ctl_tx_oe_n was constant 1. The DMA_CTRL_EN=true client
+## measured that path at 9.886 ns. See vivado/REMAINING_CHECKS.md.
+## The pad to pad delay inside the FPGA must be small against the 70 ns budget
+## of port-plan.md section 8.
 set_max_delay -from [get_ports f_pdbin] -to [get_ports ls_di_tx_oe_n]  12.000
 set_max_delay -from [get_ports f_phlda] -to [get_ports ls_ctl_tx_oe_n] 12.000
 
-## PROPOSAL, UNVERIFIED (no Vivado run). f_phlda is the second input of the same
-## expression as f_pdbin, so it needs the same limit as f_pdbin above. 12.000 ns is
-## the existing planning value, not a derived one.
+## f_phlda is the second input of the same expression as f_pdbin, so it needs
+## the same limit as f_pdbin above. 12.000 ns is the existing planning value,
+## not a derived one. On 22 December 2026 Vivado 2022.2 measured this path
+## under 12 ns on every client build. See vivado/REMAINING_CHECKS.md.
 set_max_delay -from [get_ports f_phlda] -to [get_ports ls_di_tx_oe_n] 12.000
 
-## ASYNC_REG on the synchronizer flops (two stages each: *_meta and *_s in
-## personality_ram4a4.vhdl, *_sync in s100_client_main.vhdl). Keeps the stages
-## together, stops synthesis from merging or moving them, and lets report_cdc
-## recognize the chains. Vivado 2022.2 XDC does not accept foreach, so each
-## group is named here.
-set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *pdbin_meta_reg*]
-set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *pdbin_s_reg*]
-set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *pwr_meta_reg*]
-set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *pwr_s_reg*]
-set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *mwrt_meta_reg*]
-set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *mwrt_s_reg*]
-set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *phantom_meta_reg*]
-set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *phantom_s_reg*]
-set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *smemr_meta_reg*]
-set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *smemr_s_reg*]
-set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *sout_meta_reg*]
-set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *sout_s_reg*]
-set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *sinp_meta_reg*]
-set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *sinp_s_reg*]
-set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *sinta_meta_reg*]
-set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *sinta_s_reg*]
-set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *reset_sync_reg*]
-set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *poc_sync_reg*]
-set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *slave_clr_sync_reg*]
+## ASYNC_REG lives on the synchronizer signals in the VHDL:
+## personality_ram4a4.vhdl, s100_slave_sync.vhdl, s100_client_main.vhdl,
+## s100_client_bus_interface.vhdl and usart8251.vhdl. The property then stays
+## with the cell if synthesis renames or keeps it, and a later XDC re-read
+## does not look up a cell that is absent in one configuration.
+## Vivado 2022.2 XDC does not accept foreach or if, and set_property on an
+## empty get_cells collection raises CRITICAL WARNING [Common 17-55].

@@ -228,10 +228,13 @@ Only errors, risks, and unchecked points:
   between outputs. The logic is in `s100_client_bus_control.vhdl`
   (profiles, break-before-make, and the combinational `DI` enable from
   `pDBIN`). `./simulate_bus_control.sh` passed on 21 December 2026 for
-  `pHLDA` 0, 200, and 400 ns after the `PHI` edge. Remaining checks:
-  Vivado pad-to-pad timing of `f_pdbin` and `f_phlda` to the translator
-  enables, and the oscilloscope measurement of the handover gap on the
-  installed master.
+  `pHLDA` 0, 200, and 400 ns after the `PHI` edge. On 22 December 2026
+  Vivado 2022.2 measured `f_pdbin` to `ls_di_tx_oe_n` and `f_phlda` to
+  `ls_di_tx_oe_n` under 12 ns on every client build. `f_phlda` to
+  `ls_ctl_tx_oe_n` had no path on the `DMA_CTRL_EN=false` images, because
+  `ls_ctl_tx_oe_n` was constant 1. The `DMA_CTRL_EN=true` client measured
+  that path at 9.886 ns. See `vivado/REMAINING_CHECKS.md`. Remaining check:
+  the oscilloscope measurement of the handover gap on the installed master.
 - **Levels of the expansion:** The daughter cards convert the levels. Connector
   `J5` (IDC, Insulation Displacement Connector) already carries `+5 V` on pin 1
   through fuse `F2` (Bourns `MF-NSMF025/24X`, hold 0.25 A, trip 0.5 A) and
@@ -377,11 +380,12 @@ I read “TP-A Rev 4” as the IMSAI front panel CP-A Rev 4 (control panel; in t
      is pressed and that cycle has finished. That matches the 8080, which recognises
      HOLD in T2 or TW only when READY is active, and IEEE 696-1983 section 2.3.3.6,
      which enters the hold state after BS3. The master testbench checks this.
-   - With pHLDA at the same time it switches **all** drivers off: address, status, and strobes
-     (`bus_enable`) and data output (`do_enable`). It also switches them off when
-     ADSB*, SDSB*, or CDSB* (all three for `bus_enable`) or DODSB*
-     (for `do_enable`) are low. The strobes are therefore not separately switchable:
-     the board has one shared enable for address, status, and strobes
+   - pHLDA turns the data-output driver off. Address, status, and strobes share
+     one enable, so that enable stays on after pHLDA until ADSB*, SDSB*, or CDSB*
+     falls. Both masters then drive the idle control lines together for IEEE 696
+     tOV. The client asserts those disable lines only after the 250 ns overlap,
+     because an earlier ADSB* would release pSYNC through the shared enable.
+     DODSB* low turns `do_enable` off. The strobes are not separately switchable
      (`LS_BUS_OE*`, MANUAL.md lines 289 to 291).
    - pHLDA, PHI, CLOCK, PWAIT, and PINTE remain driven.
    - As soon as it sees HOLD* high (two flip-flops, then rising PHI edge), it takes
@@ -415,23 +419,20 @@ C. **Status word:** In the DMA cycle the card places the same 8080 status word
    handover to about 2.7 V, which is “true”. The lamp and analyser check is
    commissioning step 5. It has not been run on hardware.
 
-D. **XS I (takeover):** With this master there is no overlap of the control lines:
-   it switches them off with pHLDA at the same time as address and status. The card
-   enables the control lines directly from raw pHLDA (without a state machine,
-   `LS_CTL_TX_OE*`) with preset idle levels (pSYNC low, pDBIN low, pWR* high).
-   The gap is about 20 ns (estimate: the master switches off about 19 ns after the
-   pHLDA change, our drivers are active about 40 ns later: 16 ns pHLDA to the bus,
-   6.3 ns 74LVC245A, about 5 ns FPGA, 11 ns 74ACT245). The simulation shows 22 ns.
-   Whether the terminator (270 Ω to 2.7 V) raises pSYNC or pDBIN above the
-   switching threshold in this time depends on the line capacitance. The
-   oscilloscope measurement is commissioning step 6. It has not been run.
-   The gap affects only pSYNC and pDBIN. pWR* stays high in the gap and
-   does not trigger MWRT.
+D. **XS I (takeover):** The master keeps the shared address, status, and strobe
+   enable on after pHLDA. It drops that enable when ADSB*, SDSB*, or CDSB* falls.
+   DO still releases on pHLDA. The client drives the idle control lines while the
+   master still drives them, for the IEEE 696 Table 9 tOV minimum. The card
+   enables the control lines from pHLDA with preset idle levels (pSYNC low,
+   pDBIN low, pWR* high). The oscilloscope measurement is commissioning step 6.
+   It has not been run.
 
 E. **XS I and XS II, order (confirmed, implemented this way in VHDL):**
-   XS I: HOLD* low. After pHLDA (two flip-flops) 40 ns later ADSB*, SDSB*, and DODSB*
-   low (`F_DSB*`). After 250 ns overlap wait for the next rising PHI edge,
-   then CDSB* low (`F_CDSB*`) and enable the address, status, and DO drivers.
+   XS I: HOLD* low. After pHLDA the client drives the control lines. The master
+   keeps its shared address, status, and strobe enable on. After the 250 ns
+   overlap and the next rising PHI edge, ADSB*, SDSB*, DODSB*, and CDSB* go low
+   together. The client then waits 8 clocks before it enables the address, status,
+   and DO drivers, so the master disable on the HOLD_WC corner finishes first.
    XS II:
    1. Strobe end, then 100 ns hold time (`C_STROBE_HOLD`, also on reset).
    2. Switch off own address, status, and DO drivers and wait 30 ns. The master
@@ -439,12 +440,14 @@ E. **XS I and XS II, order (confirmed, implemented this way in VHDL):**
    3. Release HOLD* and CDSB* together (start of XS II according to the 1983 standard).
    4. Wait until pHLDA is low (at most 450 ns). ADSB*, SDSB*, and DODSB* remain
       low until then. They keep the master off the bus.
-   5. Release ADSB*, SDSB*, and DODSB*. Drive own control lines for another 30 ns after
-      pHLDA low (`C_CTL_HOLD`), then switch off (end of XS II). In these
-      30 ns both sides drive the idle levels (pSYNC low, pDBIN low, pWR* high)
-      at the same time; this is lockstep without a short circuit. A longer time
-      (first 100 ns) led in the simulation to conflicts when the master
-      answers late.
+   5. Release ADSB*, SDSB*, and DODSB*. Drive own control lines for another 270 ns after
+      pHLDA low (`C_CTL_HOLD` = 27 clocks), then switch off (end of XS II). IEEE 696
+      Table 9 tOV is a minimum overlap of 200 ns at 2 MHz. The extra 70 ns covers
+      the pad and synchronizer delay, so the measured bus overlap stays at least
+      200 ns. In that overlap both sides drive the idle levels (pSYNC low, pDBIN
+      low, pWR* high) at the same time. The IMSAI master starts the next cycle on
+      the following PHI edge, 500 ns after pHLDA falls, so the hold ends before
+      that cycle.
    This sequence meets the 1983 standard, the wiki, and the master. It avoids both
    sides driving address or status.
 

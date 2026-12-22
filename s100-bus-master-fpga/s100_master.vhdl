@@ -149,6 +149,28 @@ architecture rtl of s100_master is
   -- synchronized bus inputs (2 flip-flops each)
   signal rdy_s, xrdy_s, hold_s, reset_s, int_s, nmi_s : std_logic_vector(1 downto 0) := (others => '1');
   signal adsb_s, cdsb_s, sdsb_s, dodsb_s             : std_logic_vector(1 downto 0) := (others => '1');
+  attribute ASYNC_REG : string;
+  attribute ASYNC_REG of rdy_s   : signal is "TRUE";
+  attribute ASYNC_REG of xrdy_s  : signal is "TRUE";
+  attribute ASYNC_REG of hold_s  : signal is "TRUE";
+  attribute ASYNC_REG of reset_s : signal is "TRUE";
+  attribute ASYNC_REG of int_s   : signal is "TRUE";
+  attribute ASYNC_REG of nmi_s   : signal is "TRUE";
+  attribute ASYNC_REG of adsb_s  : signal is "TRUE";
+  attribute ASYNC_REG of cdsb_s  : signal is "TRUE";
+  attribute ASYNC_REG of sdsb_s  : signal is "TRUE";
+  attribute ASYNC_REG of dodsb_s : signal is "TRUE";
+  attribute DONT_TOUCH : string;
+  attribute DONT_TOUCH of rdy_s   : signal is "TRUE";
+  attribute DONT_TOUCH of xrdy_s  : signal is "TRUE";
+  attribute DONT_TOUCH of hold_s  : signal is "TRUE";
+  attribute DONT_TOUCH of reset_s : signal is "TRUE";
+  -- int_s and nmi_s keep ASYNC_REG, but not DONT_TOUCH: s100_application
+  -- leaves int_req and nmi_req open, so the second-stage nets have no load.
+  attribute DONT_TOUCH of adsb_s  : signal is "TRUE";
+  attribute DONT_TOUCH of cdsb_s  : signal is "TRUE";
+  attribute DONT_TOUCH of sdsb_s  : signal is "TRUE";
+  attribute DONT_TOUCH of dodsb_s : signal is "TRUE";
 
   type state_t is (ST_IDLE, ST_T1, ST_T2, ST_TW, ST_T3, ST_HALT1, ST_HALT, ST_HOLD);
   signal state : state_t := ST_IDLE;
@@ -490,7 +512,10 @@ begin
   -- bus outputs
   ---------------------------------------------------------------------------
   bus_out.master     <= '1';
-  bus_out.bus_enable <= (not phlda_r) and adsb_s(1) and cdsb_s(1) and sdsb_s(1);
+  -- Address, status, and strobes share one enable. pHLDA alone does not drop
+  -- it: IEEE 696 tOV needs the master to keep driving the control lines until
+  -- the temporary master asserts a disable line. tOV = overlap time.
+  bus_out.bus_enable <= adsb_s(1) and cdsb_s(1) and sdsb_s(1);
 
   bus_out.a     <= a_r;
   bus_out.sm1   <= status_r(SB_M1);

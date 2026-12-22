@@ -9,7 +9,9 @@
 --     s100_client_bus_control can pre-switch to P_SLAVE_RD; ls_di_tx_oe_n is
 --     then enabled directly from raw pDBIN (< 25 ns to DI valid).
 --   * Honours PHANTOM* (pin 67, active low): disables RAM read/write while a
---     phantom overlay memory is active.
+--     phantom overlay memory is active. The pin passes a two-flop synchronizer.
+--     phantom_ovl_i is the boot-ROM overlay mask; it is already in clk, so the
+--     RAM applies it in the same clock as the synchronized address and sMEMR.
 --   * Honours sINTA (pin 96): never responds during interrupt acknowledge.
 --   * Supports RAM 4A-4 Port FEh (write protect / unprotect / status / INT*
 --     clear per 1 KiB block across all 64 KiB). All 64 blocks start
@@ -17,6 +19,7 @@
 --   * Gates sampling of U5..U7 (address/status) and U13 (DO) with bus_rx_valid
 --     and do_rx_valid so the 20 ns P_OFF break-before-make window never feeds
 --     tri-state ('Z' -> 'X') into synchronizers.
+--   * Address, data and status each pass a two-flop synchronizer into clk.
 -------------------------------------------------------------------------------
 library ieee;
 use ieee.std_logic_1164.all;
@@ -45,6 +48,7 @@ entity personality_ram4a4 is
     pwr_n_i     : in  std_logic;
     mwrt_i      : in  std_logic;
     phantom_n_i : in  std_logic;
+    phantom_ovl_i : in  std_logic;      -- '1' = boot overlay masks this RAM cycle
 
     -- Interface to s100_client_bus_interface.
     slave_rd_req : out std_logic;
@@ -62,8 +66,11 @@ architecture rtl of personality_ram4a4 is
   type ram_t is array (0 to 65535) of std_logic_vector(7 downto 0);
   signal ram : ram_t := (others => (others => '0'));
 
-  -- Address and DO captures.
+  -- Address and DO: two-flop synchronizers into clk. The second stage is the
+  -- value used by the RAM. Address and status therefore become valid together.
+  signal a_meta      : std_logic_vector(15 downto 0) := (others => '0');
   signal a_q         : std_logic_vector(15 downto 0) := (others => '0');
+  signal d_meta      : std_logic_vector(7 downto 0)  := (others => '0');
   signal d_q         : std_logic_vector(7 downto 0)  := (others => '0');
   signal ram_rdata_q : std_logic_vector(7 downto 0)  := (others => '0');
 
@@ -87,11 +94,55 @@ architecture rtl of personality_ram4a4 is
   signal sinta_meta : std_logic := '0';
   signal sinta_s    : std_logic := '0';
 
+  attribute ASYNC_REG : string;
+  attribute ASYNC_REG of a_meta       : signal is "TRUE";
+  attribute ASYNC_REG of a_q          : signal is "TRUE";
+  attribute ASYNC_REG of d_meta       : signal is "TRUE";
+  attribute ASYNC_REG of d_q          : signal is "TRUE";
+  attribute ASYNC_REG of pdbin_meta   : signal is "TRUE";
+  attribute ASYNC_REG of pdbin_s      : signal is "TRUE";
+  attribute ASYNC_REG of pwr_meta     : signal is "TRUE";
+  attribute ASYNC_REG of pwr_s        : signal is "TRUE";
+  attribute ASYNC_REG of mwrt_meta    : signal is "TRUE";
+  attribute ASYNC_REG of mwrt_s       : signal is "TRUE";
+  attribute ASYNC_REG of phantom_meta : signal is "TRUE";
+  attribute ASYNC_REG of phantom_s    : signal is "TRUE";
+  attribute ASYNC_REG of smemr_meta   : signal is "TRUE";
+  attribute ASYNC_REG of smemr_s      : signal is "TRUE";
+  attribute ASYNC_REG of sout_meta    : signal is "TRUE";
+  attribute ASYNC_REG of sout_s       : signal is "TRUE";
+  attribute ASYNC_REG of sinp_meta    : signal is "TRUE";
+  attribute ASYNC_REG of sinp_s       : signal is "TRUE";
+  attribute ASYNC_REG of sinta_meta   : signal is "TRUE";
+  attribute ASYNC_REG of sinta_s      : signal is "TRUE";
+  attribute DONT_TOUCH : string;
+  attribute DONT_TOUCH of a_meta       : signal is "TRUE";
+  attribute DONT_TOUCH of a_q          : signal is "TRUE";
+  attribute DONT_TOUCH of d_meta       : signal is "TRUE";
+  attribute DONT_TOUCH of d_q          : signal is "TRUE";
+  attribute DONT_TOUCH of pdbin_meta   : signal is "TRUE";
+  attribute DONT_TOUCH of pdbin_s      : signal is "TRUE";
+  attribute DONT_TOUCH of pwr_meta     : signal is "TRUE";
+  attribute DONT_TOUCH of pwr_s        : signal is "TRUE";
+  attribute DONT_TOUCH of mwrt_meta    : signal is "TRUE";
+  attribute DONT_TOUCH of mwrt_s       : signal is "TRUE";
+  attribute DONT_TOUCH of phantom_meta : signal is "TRUE";
+  attribute DONT_TOUCH of phantom_s    : signal is "TRUE";
+  attribute DONT_TOUCH of smemr_meta   : signal is "TRUE";
+  attribute DONT_TOUCH of smemr_s      : signal is "TRUE";
+  attribute DONT_TOUCH of sout_meta    : signal is "TRUE";
+  attribute DONT_TOUCH of sout_s       : signal is "TRUE";
+  attribute DONT_TOUCH of sinp_meta    : signal is "TRUE";
+  attribute DONT_TOUCH of sinp_s       : signal is "TRUE";
+  attribute DONT_TOUCH of sinta_meta   : signal is "TRUE";
+  attribute DONT_TOUCH of sinta_s      : signal is "TRUE";
+
   -- Edge latches so each strobe performs exactly one write or port action.
   signal write_seen : std_logic := '0';
   signal io_wr_seen : std_logic := '0';
-  -- After synchronized MWRT, wait two clocks so PHANTOM* can pass the same
-  -- two-flop synchronizer before the write decision. 100 MHz, so 20 ns.
+  -- After synchronized MWRT, wait two clocks so the PHANTOM* pin can pass the
+  -- same two-flop synchronizer before the write decision. 100 MHz, so 20 ns.
+  -- The overlay mask is already in clk and is checked at that decision.
   constant PHANTOM_WAIT_CLKS : positive := 2;
   signal wr_pend : std_logic := '0';
   signal wr_wait : integer range 0 to PHANTOM_WAIT_CLKS := 0;
@@ -110,7 +161,7 @@ begin
   -- Arm slave read early (during T1) so bus_control enters P_SLAVE_RD before pDBIN rises.
   mem_rd_arm <= '1' when (rst = '0' and slave_ok = '1' and smemr_s = '1' and
                           sinta_s = '0' and sout_s = '0' and sinp_s = '0' and
-                          phantom_s = '1')
+                          phantom_s = '1' and phantom_ovl_i = '0')
                 else '0';
 
   fe_rd_arm <= '1' when (ENABLE_PORT_FE and rst = '0' and slave_ok = '1' and
@@ -138,7 +189,19 @@ begin
       phantom_meta <= phantom_n_i;
       phantom_s    <= phantom_meta;
 
-      -- U5..U7 status and address inputs: only sample when receivers are active.
+      -- First stage only: do not sample the pad while the receiver is off.
+      -- The second stage is a plain register with no clock enable, so
+      -- report_cdc sees a two-flop chain rather than a LUT between the flops.
+      a_q <= a_meta;
+      d_q <= d_meta;
+      if bus_rx_valid = '1' then
+        a_meta <= a_i;
+      end if;
+      if do_rx_valid = '1' then
+        d_meta <= d_i;
+      end if;
+
+      -- U5..U7 status inputs: only sample when receivers are active.
       if slave_ok = '0' or rst = '1' then
         smemr_meta <= '0';
         smemr_s    <= '0';
@@ -148,21 +211,17 @@ begin
         sinp_s     <= '0';
         sinta_meta <= '0';
         sinta_s    <= '0';
-      elsif bus_rx_valid = '1' then
-        a_q        <= a_i;
-        smemr_meta <= smemr_i;
-        smemr_s    <= smemr_meta;
-        sout_meta  <= sout_i;
-        sout_s     <= sout_meta;
-        sinp_meta  <= sinp_i;
-        sinp_s     <= sinp_meta;
-        sinta_meta <= sinta_i;
-        sinta_s    <= sinta_meta;
-      end if;
-
-      -- U13 DO receiver: only sample when enabled and settled.
-      if do_rx_valid = '1' then
-        d_q <= d_i;
+      else
+        smemr_s <= smemr_meta;
+        sout_s  <= sout_meta;
+        sinp_s  <= sinp_meta;
+        sinta_s <= sinta_meta;
+        if bus_rx_valid = '1' then
+          smemr_meta <= smemr_i;
+          sout_meta  <= sout_i;
+          sinp_meta  <= sinp_i;
+          sinta_meta <= sinta_i;
+        end if;
       end if;
 
       -- Synchronous RAM read (allows Block RAM inference in Vivado).
@@ -198,7 +257,8 @@ begin
         -- PHANTOM* suppresses it) so releasing PHANTOM* near MWRT falling
         -- cannot cause a spurious trailing-edge write.
         -- The write decision waits PHANTOM_WAIT_CLKS after synchronized MWRT,
-        -- so a PHANTOM* that is asserted with the strobe has passed the synchronizer.
+        -- so a PHANTOM* pin that is asserted with the strobe has passed the
+        -- synchronizer. The overlay mask is already in clk.
         mem_wr_en := (slave_ok = '1') and (mwrt_s = '1') and (do_rx_valid = '1');
         if slave_ok = '0' then
           write_seen <= '0';
@@ -211,7 +271,7 @@ begin
             wr_pend    <= '0';
             wr_wait    <= 0;
             write_seen <= '1';
-            if phantom_s = '1' then
+            if phantom_s = '1' and phantom_ovl_i = '0' then
               blk_idx := to_integer(unsigned(a_q(15 downto 10)));
               if protected_blocks(blk_idx) = '0' then
                 ram(to_integer(unsigned(a_q))) <= d_q;
