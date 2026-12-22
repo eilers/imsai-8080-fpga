@@ -177,3 +177,10 @@ Utilization: master 97 look-up tables, 227 flip-flops. Default client
 client 591 look-up tables, 542 flip-flops, 16 RAMB36. SIO-2 plus boot ROM 609
 look-up tables, 591 flip-flops, 16 RAMB36 and 1 RAMB18. DMA client 435
 look-up tables, 530 flip-flops, 16 RAMB36.
+
+## Still open
+
+- Board commissioning is not possible on this machine.
+- CP-A MWRT delay, translator overlap current, and J5 series resistance are
+  still unmeasured. The timing placeholders stay.
+- PHANTOM\* timing on the real bus is still unmeasured.
