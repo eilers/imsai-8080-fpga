@@ -4,13 +4,14 @@ parse_timing_reports.py - write sim/models/fpga_pad_delays_pkg.vhdl.
 
 The package holds the FPGA pad buffer delays (input buffer, output buffer) of
 both FPGAs as min/typ/max constants for the TIMING stage of sim/run_cosim.sh.
-It is a generated file; do not edit it by hand.
+A report run writes this file. The committed package holds the measured
+data-pad delays and was written by hand, not by this parser.
 
 Two ways to produce it:
 
   --placeholder
       Write the package with conservative placeholder values (assumptions, not
-      measurements). This is what is committed until real reports exist.
+      measurements).
 
   --client CLIENT.rpt --master MASTER.rpt
       Parse `report_timing` output written by vivado/timing_reports.tcl (the
@@ -20,14 +21,15 @@ Only the Python 3 standard library is used.
 
 How the numbers are derived from the reports
 --------------------------------------------
-Each path block ("Slack (...)") has a "Path Type:" line, "Max at Slow Process
-Corner" or "Min at Fast Process Corner", and a list of cells. The delay of every
-IBUF and OBUF cell on the path (the "Prop_ibuf_*"/"Prop_obuf_*" lines, column
-"Incr") is collected:
+Each path block ("Slack (...)") has a "Path Type:" line. The line starts with
+"Max" or "Setup" for the slow-corner maximum, or with "Min" or "Hold" for the
+fast-corner minimum. The delay of every IBUF and OBUF cell on the path (the
+"Prop_ibuf_*"/"Prop_obuf_*" lines, column "Incr") is collected. An IBUF on the
+clock pin clk_100mhz is not a data-pad delay and is left out:
 
   max = largest delay seen on any "Max ..." path
   min = smallest delay seen on any "Min ..." path
-  typ = (min + max) / 2   (Vivado reports no typical corner; this is a choice)
+  typ = (min + max) / 2   (Vivado reports no typical corner; typical was not measured)
 
 If a report holds only one of the two path types, the missing side is taken
 from the same value (min == max) and a warning is printed. Delays are the cell
@@ -86,10 +88,17 @@ class BufferDelays:
 _SLACK = re.compile(r"^\s*Slack\b")  # "Slack (MET) :" and, for unconstrained paths, "Slack:  inf"
 _SOURCE = re.compile(r"^\s*Source:\s+(\S+)")
 _DEST = re.compile(r"^\s*Destination:\s+(\S+)")
-_PTYPE = re.compile(r"^\s*Path Type:\s+(Max|Min)\b", re.IGNORECASE)
+_PTYPE = re.compile(r"^\s*Path Type:\s+(Max|Min|Setup|Hold)\b", re.IGNORECASE)
+_CLOCK_PIN = "clk_100mhz"
 _DPD = re.compile(r"^\s*Data Path Delay:\s+(-?[\d.]+)\s*ns")
 # e.g. "    G11                  IBUF (Prop_ibuf_I_O)         1.004     1.004 r  f_phlda_IBUF_inst/O"
 _CELL = re.compile(r"\b(IBUF\w*|OBUF\w*|IBUFDS\w*)\s+\(Prop_\w+\)\s+(-?[\d.]+)\s+(-?[\d.]+)")
+
+
+def clock_ibuf(source: str, line: str) -> bool:
+    """True when this IBUF belongs to the clock pin, not to a data pad."""
+    port = source.split("[", 1)[0]
+    return port == _CLOCK_PIN or _CLOCK_PIN in line
 
 
 def parse_report(text: str) -> List[PathInfo]:
@@ -112,7 +121,9 @@ def parse_report(text: str) -> List[PathInfo]:
             continue
         m = _PTYPE.match(line)
         if m:
-            cur.kind = m.group(1).lower()
+            word = m.group(1).lower()
+            # Setup is the slow-corner maximum check. Hold is the fast-corner minimum check.
+            cur.kind = "max" if word in ("max", "setup") else "min"
             continue
         m = _DPD.match(line)
         if m:
@@ -122,7 +133,8 @@ def parse_report(text: str) -> List[PathInfo]:
         if m:
             kind, incr = m.group(1), float(m.group(2))
             if kind.startswith("IBUF"):
-                cur.ibuf.append(incr)
+                if not clock_ibuf(cur.source, line):
+                    cur.ibuf.append(incr)
             elif kind.startswith("OBUF"):
                 cur.obuf.append(incr)
     return paths
@@ -197,7 +209,12 @@ def render(
     for fpga in ("MASTER", "CLIENT"):
         for buf in ("IBUF", "OBUF"):
             mn, tp, mx = values[fpga][buf]
-            suffix = f" -- {comments[buf]}" if comments and buf in comments else ""
+            if comments and buf in comments:
+                suffix = f" -- {comments[buf]}"
+            elif comments is None:
+                suffix = " -- min and max from the report; typical is the mean and was not measured"
+            else:
+                suffix = ""
             w(f"  constant {fpga}_{buf} : mmm_t := (mn => {ns(mn)}, tp => {ns(tp)}, mx => {ns(mx)});{suffix}")
     w("end package fpga_pad_delays_pkg;")
     return "\n".join(out) + "\n"

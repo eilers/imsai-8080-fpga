@@ -52,12 +52,86 @@ class ParserTest(unittest.TestCase):
             r = run("--client", str(empty), "--master", str(empty), "--out", str(Path(tmp) / "x.vhdl"))
             self.assertNotEqual(r.returncode, 0)
 
-    def test_placeholder_matches_committed_package(self):
+    def test_placeholder_still_writes_datasheet_values(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "pkg.vhdl"
             r = run("--placeholder", "--out", str(out))
             self.assertEqual(r.returncode, 0, r.stderr)
-            self.assertEqual(out.read_text(), COMMITTED.read_text())
+            text = out.read_text()
+        self.assertIn("MASTER_IBUF : mmm_t := (mn => 0.500 ns, tp => 1.000 ns, mx => 1.410 ns);", text)
+        self.assertNotEqual(text, COMMITTED.read_text())
+
+    def test_setup_and_hold_path_types(self):
+        report = """
+Slack (MET) :             1.000ns
+  Source:                 f_pdbin
+  Destination:            ls_di_tx_oe_n
+  Path Type:              Setup (Max at Slow Process Corner)
+  Data Path Delay:        4.000ns
+    M4                   IBUF (Prop_ibuf_I_O)         1.400     1.400 r  f_pdbin_IBUF_inst/O
+    E5                   OBUF (Prop_obuf_I_O)         3.500     4.900 r  ls_di_tx_oe_n_OBUF_inst/O
+
+Slack (MET) :             1.000ns
+  Source:                 f_pdbin
+  Destination:            ls_di_tx_oe_n
+  Path Type:              Hold (Min at Fast Process Corner)
+  Data Path Delay:        2.000ns
+    M4                   IBUF (Prop_ibuf_I_O)         0.250     0.250 r  f_pdbin_IBUF_inst/O
+    E5                   OBUF (Prop_obuf_I_O)         1.300     1.550 r  ls_di_tx_oe_n_OBUF_inst/O
+"""
+        with tempfile.TemporaryDirectory() as tmp:
+            rpt = Path(tmp) / "setup_hold.rpt"
+            rpt.write_text(report)
+            out = Path(tmp) / "pkg.vhdl"
+            r = run("--client", str(rpt), "--master", str(rpt), "--out", str(out))
+            self.assertEqual(r.returncode, 0, r.stderr)
+            text = out.read_text()
+        self.assertIn("CLIENT_IBUF : mmm_t := (mn => 0.250 ns, tp => 0.825 ns, mx => 1.400 ns);", text)
+        self.assertIn("CLIENT_OBUF : mmm_t := (mn => 1.300 ns, tp => 2.400 ns, mx => 3.500 ns);", text)
+        self.assertIn("typical is the mean and was not measured", text)
+
+    def test_clock_pin_ibuf_is_excluded(self):
+        report = """
+Slack (MET) :             1.000ns
+  Source:                 clk_100mhz
+  Destination:            count_reg[0]/D
+  Path Type:              Min at Fast Process Corner
+  Data Path Delay:        0.400ns
+    P17                  IBUF (Prop_ibuf_I_O)         0.246     0.246 r  clk_100mhz_IBUF_inst/O
+
+Slack (MET) :             1.000ns
+  Source:                 clk_100mhz
+  Destination:            count_reg[0]/D
+  Path Type:              Max at Slow Process Corner
+  Data Path Delay:        0.800ns
+    P17                  IBUF (Prop_ibuf_I_O)         0.900     0.900 r  clk_100mhz_IBUF_inst/O
+
+Slack (MET) :             1.000ns
+  Source:                 f_pdbin
+  Destination:            ls_di_tx_oe_n
+  Path Type:              Min at Fast Process Corner
+  Data Path Delay:        2.000ns
+    M4                   IBUF (Prop_ibuf_I_O)         0.400     0.400 r  f_pdbin_IBUF_inst/O
+    E5                   OBUF (Prop_obuf_I_O)         1.300     1.700 r  ls_di_tx_oe_n_OBUF_inst/O
+
+Slack (MET) :             1.000ns
+  Source:                 f_pdbin
+  Destination:            ls_di_tx_oe_n
+  Path Type:              Max at Slow Process Corner
+  Data Path Delay:        4.000ns
+    M4                   IBUF (Prop_ibuf_I_O)         1.200     1.200 r  f_pdbin_IBUF_inst/O
+    E5                   OBUF (Prop_obuf_I_O)         3.400     4.600 r  ls_di_tx_oe_n_OBUF_inst/O
+"""
+        with tempfile.TemporaryDirectory() as tmp:
+            rpt = Path(tmp) / "clock.rpt"
+            rpt.write_text(report)
+            out = Path(tmp) / "pkg.vhdl"
+            r = run("--client", str(rpt), "--master", str(rpt), "--out", str(out))
+            self.assertEqual(r.returncode, 0, r.stderr)
+            text = out.read_text()
+        # 0.246 ns is the clock IBUF minimum and must not become the data-pad minimum.
+        self.assertIn("CLIENT_IBUF : mmm_t := (mn => 0.400 ns, tp => 0.800 ns, mx => 1.200 ns);", text)
+        self.assertNotIn("0.246 ns", text)
 
 
 if __name__ == "__main__":

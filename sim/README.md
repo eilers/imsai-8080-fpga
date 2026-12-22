@@ -54,11 +54,10 @@ SCAS452H / onsemi 74ACT245/D (min/typ/max); 74HCT04/32/02 typ and max from TI
 DS20005941A (**min/typ are placeholders**); CP-A `CPA_MWRT` typ/max calculated from
 TI SN7400 + Signetics N8T97 (**min partially placeholder**; `CPA_ASSUMED` = 40 ns
 stays the default until measured); FPGA pad delays in
-`sim/models/fpga_pad_delays_pkg.vhdl` use DS181 v1.27.1 Table 17 (`XC7A15T-1`) max
-values with **min/typ placeholders** (no routing) until Vivado reports are parsed
-(`vivado/README.md`). The `IBUF` value (1.41 ns, DS181 `TIOPI`) is the cell only, without
-routing and clock tree: it is not evidence until a Vivado report confirms it (the report
-is run on the owner's machine, not here). `SETUP_WC` and `HOLD_WC` mix min and max per path role
+`sim/models/fpga_pad_delays_pkg.vhdl` are the data-pad minimum and maximum from
+the Vivado 2022.2 run. Typical is the arithmetic mean of those two and was not
+measured. Clock-pin input-buffer delays are not included. Clock-tree insertion
+delay and fabric routing are not included. `SETUP_WC` and `HOLD_WC` mix min and max per path role
 (data and enables vs. strobes, disable and CP-A) to maximise the skew between them.
 
 Every monitor must make a minimum number of measurements (`COV_MIN_*` in
@@ -114,14 +113,14 @@ master is driving. That run uses the stage requested on `run_cosim.sh`
 (`BEHAV`, `STRUCT`, or `TIMING`) and must stop with `second strong driver on pSYNC`.
 
 The 200 ns give-back window is the IEEE 696 Table 9 `tOV` minimum at 2 MHz.
-It is not the client's own release time. With the current delay models the
-client holds `pSYNC` for 60 ns after bus `pHLDA` falls in `BEHAV`, `STRUCT`
-and TIMING MIN, 71.5 ns in TIMING TYP, and 82 ns in TIMING MAX. The master
-is already driving again before the client releases, so the overlap equals
-that hold. 200 ns is longer than that modelled overlap. Pad delays are still
-placeholders, so the window stays at the standard minimum until a scope
-capture of `pHLDA`, `pSYNC`, `pDBIN` and `pWR*` during give-back shows the
-real hold.
+It is not the client's own release time. With the placeholder pad delays the
+client held `pSYNC` for 60 ns after bus `pHLDA` falls in `BEHAV`, `STRUCT`
+and TIMING MIN, 71.5 ns in TIMING TYP, and 82 ns in TIMING MAX. Those hold
+times were not remeasured after the measured pad delays were written. The
+master is already driving again before the client releases, so the overlap
+equals that hold. 200 ns is longer than that modelled overlap. The window
+stays at the standard minimum until a scope capture of `pHLDA`, `pSYNC`,
+`pDBIN` and `pWR*` during give-back shows the real hold.
 
 `tb_s100_system.vhdl` also runs these checks:
 
@@ -139,18 +138,20 @@ real hold.
 - `CLIENT_DMA=false`: the default client image ignores the DMA ports and
   does not assert HOLD*. `run_cosim.sh` runs this once per requested stage.
 - Control-line float: pSYNC, pDBIN and pWR* may be driven by neither
-  master for at most 40 ns during a client take-over or give-back. TIMING
-  MAX measured 21.61 ns on take-over and no give-back float, because the
-  master drives again before the client releases. Recheck the 40 ns limit
-  after Vivado pad delays replace the placeholders.
+  master for at most 40 ns during a client take-over or give-back. With the
+  placeholder pad delays, TIMING MAX measured 21.61 ns on take-over and no
+  give-back float, because the master drives again before the client
+  releases. The 40 ns limit was set before the measured pad delays. The
+  timing co-simulation with the measured pad delays passed that gate. The
+  take-over float was not remeasured.
 
 JP1 (the master MWRT jumper) closed against the CP-A is already the
 `JP1_CPA` negative run.
 
-Not done on this machine: Vivado implementation and real pad delays, board
-commissioning, and measurement of the CP-A MWRT delay, translator overlap
-current, and J5 series resistance. Those placeholders stay until the boards
-are measured. `vivado/README.md` is the owner checklist.
+Not done on this machine: board commissioning, and measurement of the CP-A
+MWRT delay, translator overlap current, and J5 series resistance. Those
+placeholders stay until the boards are measured. `vivado/README.md` is the
+owner checklist.
 
 ## Gating checks: IEEE 696 limits
 

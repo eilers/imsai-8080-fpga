@@ -115,8 +115,7 @@ architecture sim of tb_s100_system is
   constant T_DMA_ADDR_BEFORE_PSYNC : time := 80 ns;
   -- Neither master drives pSYNC, pDBIN or pWR* for longer than this during
   -- a client take-over or give-back. The DMA GHDL bench uses 40 ns against
-  -- its ideal master. TIMING MAX measured 21.61 ns. Recheck after Vivado
-  -- pad delays replace the placeholders.
+  -- its ideal master. The 40 ns limit was set before the measured pad delays.
   constant T_FLOAT_MAX : time := 40 ns;
   -- Dead time required on the master's FPGA data port between the DI
   -- transceiver enable going off and the FPGA driving f_d (and vice versa):
