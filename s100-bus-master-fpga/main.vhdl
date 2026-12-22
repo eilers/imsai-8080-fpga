@@ -153,6 +153,7 @@ architecture rtl of main is
   signal do_en       : std_logic := '0';
   signal di_en       : std_logic := '0';
   signal tgt_do, tgt_di : std_logic;
+  signal d_meta      : std_logic_vector(7 downto 0) := (others => '0');
   signal d_r         : std_logic_vector(7 downto 0) := (others => '0');
   -- Dead time on f_d between one driver going off and the next going on.
   -- ls_di_oe_n reaches the DI transceiver U13 (74LVC245A, disable up to
@@ -164,6 +165,14 @@ architecture rtl of main is
   -- synchronized SSW_DSB* (active low). Index 0 is the newest sample.
   -- '1' means the panel has released the cable.
   signal ssw_sync    : std_logic_vector(1 downto 0) := (others => '0');
+  attribute ASYNC_REG : string;
+  attribute ASYNC_REG of d_meta   : signal is "TRUE";
+  attribute ASYNC_REG of d_r      : signal is "TRUE";
+  attribute ASYNC_REG of ssw_sync : signal is "TRUE";
+  attribute DONT_TOUCH : string;
+  attribute DONT_TOUCH of d_meta   : signal is "TRUE";
+  attribute DONT_TOUCH of d_r      : signal is "TRUE";
+  attribute DONT_TOUCH of ssw_sync : signal is "TRUE";
   -- FPGA must not drive f_d while the panel owns the cable, nor on the
   -- first clock after the panel lets go. Starts blocked so configuration
   -- does not drive into a panel that is already jamming.
@@ -339,8 +348,13 @@ begin
   data_capture : process (clk)
   begin
     if rising_edge(clk) then
+      -- Two-flop synchronizer: f_d is asynchronous to clk_100mhz.
+      -- to_x01 maps simulated pull-ups ('H') to '1'. The second stage has no
+      -- clock enable, so report_cdc recognizes the chain. Hold the last
+      -- sample while the FPGA drives f_d.
+      d_r <= d_meta;
       if d_oe = '0' then
-        d_r <= to_x01(f_d);   -- to_x01: simulated pull-ups ('H') read as '1'
+        d_meta <= to_x01(f_d);
       end if;
     end if;
   end process;

@@ -22,9 +22,9 @@ COMMITTED = HERE.parents[1] / "sim" / "models" / "fpga_pad_delays_pkg.vhdl"
 
 MEASURED = {
     "MASTER_IBUF": "constant MASTER_IBUF : mmm_t := (mn => 0.231 ns, tp => 0.8695 ns, mx => 1.508 ns);",
-    "MASTER_OBUF": "constant MASTER_OBUF : mmm_t := (mn => 1.212 ns, tp => 2.4635 ns, mx => 3.715 ns);",
+    "MASTER_OBUF": "constant MASTER_OBUF : mmm_t := (mn => 1.212 ns, tp => 2.4585 ns, mx => 3.705 ns);",
     "CLIENT_IBUF": "constant CLIENT_IBUF : mmm_t := (mn => 0.224 ns, tp => 0.8715 ns, mx => 1.519 ns);",
-    "CLIENT_OBUF": "constant CLIENT_OBUF : mmm_t := (mn => 1.219 ns, tp => 2.497 ns, mx => 3.775 ns);",
+    "CLIENT_OBUF": "constant CLIENT_OBUF : mmm_t := (mn => 1.219 ns, tp => 2.493 ns, mx => 3.767 ns);",
 }
 
 
@@ -104,8 +104,8 @@ class ParserTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             master = Path(tmp) / "master.rpt"
             client = Path(tmp) / "client.rpt"
-            master.write_text(pad_report(0.231, 1.508, 1.212, 3.715))
-            client.write_text(pad_report(0.224, 1.519, 1.219, 3.775))
+            master.write_text(pad_report(0.231, 1.508, 1.212, 3.705))
+            client.write_text(pad_report(0.224, 1.519, 1.219, 3.767))
             out = Path(tmp) / "pkg.vhdl"
             r = run("--client", str(client), "--master", str(master), "--out", str(out))
             self.assertEqual(r.returncode, 0, r.stderr)
@@ -113,7 +113,8 @@ class ParserTest(unittest.TestCase):
         for line in MEASURED.values():
             self.assertIn(line, text)
         self.assertNotIn("tp => 0.870 ns", text)
-        self.assertNotIn("tp => 2.463 ns", text)
+        self.assertNotIn("tp => 2.459 ns", text)
+        self.assertNotIn("tp => 2.458 ns", text)
         self.assertNotIn("tp => 0.871 ns", text)
 
     def test_setup_and_hold_path_types(self):

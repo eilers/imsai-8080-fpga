@@ -149,6 +149,28 @@ architecture rtl of s100_master is
   -- synchronized bus inputs (2 flip-flops each)
   signal rdy_s, xrdy_s, hold_s, reset_s, int_s, nmi_s : std_logic_vector(1 downto 0) := (others => '1');
   signal adsb_s, cdsb_s, sdsb_s, dodsb_s             : std_logic_vector(1 downto 0) := (others => '1');
+  attribute ASYNC_REG : string;
+  attribute ASYNC_REG of rdy_s   : signal is "TRUE";
+  attribute ASYNC_REG of xrdy_s  : signal is "TRUE";
+  attribute ASYNC_REG of hold_s  : signal is "TRUE";
+  attribute ASYNC_REG of reset_s : signal is "TRUE";
+  attribute ASYNC_REG of int_s   : signal is "TRUE";
+  attribute ASYNC_REG of nmi_s   : signal is "TRUE";
+  attribute ASYNC_REG of adsb_s  : signal is "TRUE";
+  attribute ASYNC_REG of cdsb_s  : signal is "TRUE";
+  attribute ASYNC_REG of sdsb_s  : signal is "TRUE";
+  attribute ASYNC_REG of dodsb_s : signal is "TRUE";
+  attribute DONT_TOUCH : string;
+  attribute DONT_TOUCH of rdy_s   : signal is "TRUE";
+  attribute DONT_TOUCH of xrdy_s  : signal is "TRUE";
+  attribute DONT_TOUCH of hold_s  : signal is "TRUE";
+  attribute DONT_TOUCH of reset_s : signal is "TRUE";
+  attribute DONT_TOUCH of int_s   : signal is "TRUE";
+  attribute DONT_TOUCH of nmi_s   : signal is "TRUE";
+  attribute DONT_TOUCH of adsb_s  : signal is "TRUE";
+  attribute DONT_TOUCH of cdsb_s  : signal is "TRUE";
+  attribute DONT_TOUCH of sdsb_s  : signal is "TRUE";
+  attribute DONT_TOUCH of dodsb_s : signal is "TRUE";
 
   type state_t is (ST_IDLE, ST_T1, ST_T2, ST_TW, ST_T3, ST_HALT1, ST_HALT, ST_HOLD);
   signal state : state_t := ST_IDLE;

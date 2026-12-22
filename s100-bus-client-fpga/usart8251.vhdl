@@ -116,6 +116,20 @@ architecture rtl of usart8251 is
   signal rxd_m, rxd_s, rxd_p : std_logic := '1';
   signal cts_m, cts_s        : std_logic := '1';
   signal dsr_m, dsr_s        : std_logic := '1';
+  attribute ASYNC_REG : string;
+  attribute ASYNC_REG of rxd_m : signal is "TRUE";
+  attribute ASYNC_REG of rxd_s : signal is "TRUE";
+  attribute ASYNC_REG of cts_m : signal is "TRUE";
+  attribute ASYNC_REG of cts_s : signal is "TRUE";
+  attribute ASYNC_REG of dsr_m : signal is "TRUE";
+  attribute ASYNC_REG of dsr_s : signal is "TRUE";
+  attribute DONT_TOUCH : string;
+  attribute DONT_TOUCH of rxd_m : signal is "TRUE";
+  attribute DONT_TOUCH of rxd_s : signal is "TRUE";
+  attribute DONT_TOUCH of cts_m : signal is "TRUE";
+  attribute DONT_TOUCH of cts_s : signal is "TRUE";
+  attribute DONT_TOUCH of dsr_m : signal is "TRUE";
+  attribute DONT_TOUCH of dsr_s : signal is "TRUE";
 
   constant HI_WATER : natural := (FIFO_DEPTH * 3) / 4;
   constant LO_WATER : natural := FIFO_DEPTH / 2;

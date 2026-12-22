@@ -10,9 +10,10 @@
 --
 -- PHANTOM* handling:
 --   * Inside this FPGA the RAM personality is masked per address through
---     phantom_ovl, which is built to reach the RAM's PHANTOM* synchronizer in the
---     same clock as its sMEMR synchronizer (decoded from the raw address input,
---     held while the A/S receivers are not valid). RAM reads and writes outside
+--     phantom_ovl, which is decoded from the second address synchronizer stage
+--     so the overlay mask and the ROM address become valid together. PHANTOM*
+--     is asserted combinationally from that same decode, and a register only
+--     holds it until the strobe has ended. RAM reads and writes outside
 --     the window stay possible, so the loader can write RAM while it runs.
 --   * DRIVE_BUS_PHANTOM = true (default) also pulls the PHANTOM* bus line low
 --     (phantom_drive, open collector) while the overlay is active and the address
@@ -20,16 +21,15 @@
 --     The line is a wired-OR shared with other cards: it is only ever pulled low
 --     (top level: '0' or 'Z', never '1'). phantom_drive is released in reset
 --     (RESET*/POC*), while the bus is not in slave mode (DMA/HOLD), and after
---     OUT DISABLE_PORT. It is one register (drive_r, initial value '0' = released)
---     fed by the address decode, so the output enable never sees a combinational
---     glitch; the output is released before the first clock after configuration.
+--     OUT DISABLE_PORT. The window decode uses the second synchronizer stage,
+--     so the pad does not feed the PHANTOM* pin through combinational logic.
 --     Once asserted, PHANTOM* is held until the read/write strobe has ended (plus
 --     the synchronizer delay and one more clock), even if the address already left
 --     the window: IEEE 696 wants PHANTOM* to overlap the strobe by tPOV (30 ns) at
 --     both ends, and a master with a short address hold would otherwise release it
 --     too early.
---     Timing against real boards is NOT verified (one 10 ns register stage plus
---     TN0702N3-G delay plus pull-up RC); see docs/sio2-personality.md.
+--     Timing against real boards is NOT verified (two address synchronizer
+--     clocks plus TN0702N3-G delay plus pull-up RC); see docs/sio2-personality.md.
 --   * DRIVE_BUS_PHANTOM = false: the bus line stays released (Z).
 --   * EXT_PHANTOM_SELECT = true: the ROM also answers when somebody else holds
 --     PHANTOM* low while the address is in the window (the overlay is then
@@ -85,12 +85,10 @@ architecture rtl of personality_bootrom is
   signal active    : std_logic := '1';
   signal wr_seen   : std_logic := '0';
   signal rom_q     : std_logic_vector(7 downto 0) := (others => '0');
-  signal win_now   : std_logic;
   signal win_a     : std_logic;
-  signal win_c     : std_logic;
   signal sel_ok    : std_logic;
   signal rd_arm    : std_logic;
-  signal drive_r   : std_logic := '0';
+  signal hold_r    : std_logic := '0';
   signal strobe_q  : std_logic := '0';
   signal strobe_a  : std_logic;
 begin
@@ -111,13 +109,15 @@ begin
       pdbin_s => pdbin_s, pwr_s => pwr_s, phantom_s => phantom_s
     );
 
-  win_now <= '1' when a_i(15 downto ROM_BITS) = ROM_BASE(15 downto ROM_BITS) else '0';
+  -- Decode the overlay window from the second synchronizer stage. A decode of
+  -- the raw pad would be a clock-domain crossing into the PHANTOM* drive and
+  -- into the RAM overlay mask. A decode of the first stage made report_cdc
+  -- classify that stage as CDC-1.
   win_a   <= '1' when aq16(15 downto ROM_BITS) = ROM_BASE(15 downto ROM_BITS) else '0';
-  win_c   <= win_now when bus_rx_valid = '1' else win_a;
 
   strobe_a <= pdbin_s or not pwr_s;
 
-  phantom_ovl <= win_c and active;
+  phantom_ovl <= win_a and active;
 
   sel_ok <= '1' when (active = '1' or
                       (EXT_PHANTOM_SELECT and not DRIVE_BUS_PHANTOM and phantom_s = '0'))
@@ -150,14 +150,18 @@ begin
       end if;
 
       if rst = '1' then
-        drive_r  <= '0';
+        hold_r   <= '0';
         strobe_q <= '0';
       else
         strobe_q <= strobe_a;
-        drive_r  <= (win_c or (drive_r and (strobe_a or strobe_q))) and active and slave_ok;
+        -- Hold PHANTOM* after the address leaves the window, until the strobe
+        -- has ended. Assertion itself is combinational from win_a.
+        hold_r <= (win_a or hold_r) and (strobe_a or strobe_q) and active and slave_ok;
       end if;
     end if;
   end process;
 
-  phantom_drive <= drive_r when DRIVE_BUS_PHANTOM else '0';
+  phantom_drive <= '1' when DRIVE_BUS_PHANTOM and rst = '0' and active = '1'
+                            and slave_ok = '1' and (win_a = '1' or hold_r = '1')
+                   else '0';
 end architecture rtl;

@@ -136,6 +136,17 @@ architecture rtl of s100_client_main is
   signal reset_sync     : std_logic_vector(1 downto 0) := "00";
   signal poc_sync       : std_logic_vector(1 downto 0) := "00";
   signal slave_clr_sync : std_logic_vector(1 downto 0) := "00";
+  signal pinte_sync     : std_logic_vector(1 downto 0) := "00";
+  attribute ASYNC_REG : string;
+  attribute ASYNC_REG of reset_sync     : signal is "TRUE";
+  attribute ASYNC_REG of poc_sync       : signal is "TRUE";
+  attribute ASYNC_REG of slave_clr_sync : signal is "TRUE";
+  attribute ASYNC_REG of pinte_sync     : signal is "TRUE";
+  attribute DONT_TOUCH : string;
+  attribute DONT_TOUCH of reset_sync     : signal is "TRUE";
+  attribute DONT_TOUCH of poc_sync       : signal is "TRUE";
+  attribute DONT_TOUCH of slave_clr_sync : signal is "TRUE";
+  attribute DONT_TOUCH of pinte_sync     : signal is "TRUE";
   signal bus_rst        : std_logic := '1';
   signal ram_rst        : std_logic := '1';
 
@@ -271,6 +282,7 @@ begin
       reset_sync     <= reset_sync(0)     & to_x01(f_reset_n);
       poc_sync       <= poc_sync(0)       & to_x01(f_poc_n);
       slave_clr_sync <= slave_clr_sync(0) & to_x01(f_slave_clr_n);
+      pinte_sync     <= pinte_sync(0)     & to_x01(f_pinte);
       bus_rst        <= (not reset_sync(1)) or (not poc_sync(1));
       ram_rst        <= (not reset_sync(1)) or (not poc_sync(1)) or (not slave_clr_sync(1));
     end if;
@@ -697,12 +709,12 @@ begin
 
       led_byte <= dma_ready &
                   slave_ok &
-                  (not to_x01(f_poc_n)) &
+                  (not poc_sync(1)) &
                   ram_int_req &
                   wp_active &
                   wr_led &
                   rd_led &
-                  to_x01(f_pinte);
+                  pinte_sync(1);
     end if;
   end process;
 

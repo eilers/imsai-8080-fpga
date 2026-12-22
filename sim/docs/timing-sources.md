@@ -325,8 +325,8 @@ measured on the hardware setup.
 
 The committed package holds the measured data-pad delays from the Vivado 2022.2
 run on 22 December 2026. Master input buffer 0.231 / 0.8695 / 1.508 ns, master
-output buffer 1.212 / 2.4635 / 3.715 ns, client input buffer 0.224 / 0.8715 /
-1.519 ns, client output buffer 1.219 / 2.497 / 3.775 ns. Typical is the
+output buffer 1.212 / 2.4585 / 3.705 ns, client input buffer 0.224 / 0.8715 /
+1.519 ns, client output buffer 1.219 / 2.493 / 3.767 ns. Typical is the
 arithmetic mean and was not measured. The table below is the DS181 datasheet
 source. Its placeholder minimum and typical values are not the committed
 package.

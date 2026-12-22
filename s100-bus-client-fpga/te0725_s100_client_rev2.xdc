@@ -178,7 +178,8 @@ set_property -dict {PACKAGE_PIN A3  IOSTANDARD LVCMOS33} [get_ports {exp[15]}] ;
 
 ## ---------------------------------------------------------------------------
 ## Timing: the S-100 bus is asynchronous to the 100 MHz clock. Bus signals are
-## synchronized in logic; the constraints only exclude them from timing analysis.
+## synchronized in logic with two-flop chains; the constraints only exclude
+## them from timing analysis.
 ## ---------------------------------------------------------------------------
 set_false_path -from [get_ports {f_* exp[*]}] -to [all_registers]
 ## The three strobes are checked instead of being excluded.
@@ -209,27 +210,10 @@ set_max_delay -from [get_ports f_phlda] -to [get_ports ls_ctl_tx_oe_n] 12.000
 ## under 12 ns on every client build. See vivado/REMAINING_CHECKS.md.
 set_max_delay -from [get_ports f_phlda] -to [get_ports ls_di_tx_oe_n] 12.000
 
-## ASYNC_REG on the synchronizer flops (two stages each: *_meta and *_s in
-## personality_ram4a4.vhdl, *_sync in s100_client_main.vhdl). Keeps the stages
-## together, stops synthesis from merging or moving them, and lets report_cdc
-## recognize the chains. Vivado 2022.2 XDC does not accept foreach, so each
-## group is named here.
-set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *pdbin_meta_reg*]
-set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *pdbin_s_reg*]
-set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *pwr_meta_reg*]
-set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *pwr_s_reg*]
-set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *mwrt_meta_reg*]
-set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *mwrt_s_reg*]
-set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *phantom_meta_reg*]
-set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *phantom_s_reg*]
-set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *smemr_meta_reg*]
-set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *smemr_s_reg*]
-set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *sout_meta_reg*]
-set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *sout_s_reg*]
-set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *sinp_meta_reg*]
-set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *sinp_s_reg*]
-set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *sinta_meta_reg*]
-set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *sinta_s_reg*]
-set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *reset_sync_reg*]
-set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *poc_sync_reg*]
-set_property ASYNC_REG TRUE [get_cells -hierarchical -quiet *slave_clr_sync_reg*]
+## ASYNC_REG lives on the synchronizer signals in the VHDL:
+## personality_ram4a4.vhdl, s100_slave_sync.vhdl, s100_client_main.vhdl,
+## s100_client_bus_interface.vhdl and usart8251.vhdl. The property then stays
+## with the cell if synthesis renames or keeps it, and a later XDC re-read
+## does not look up a cell that is absent in one configuration.
+## Vivado 2022.2 XDC does not accept foreach or if, and set_property on an
+## empty get_cells collection raises CRITICAL WARNING [Common 17-55].
