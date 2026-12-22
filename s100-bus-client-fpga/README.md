@@ -22,10 +22,15 @@ two-stage synchronizer and the break-before-make data turn-around.
 
 ## Build inputs
 
-- `s100_client_ram.vhdl` — top-level design and 64 KiB RAM controller
-- `te0725_s100_client.xdc` — TE0725 pin constraints
+Revision 2 uses these implementation inputs:
 
-The constraints deliberately leave unused S-100 pins unconstrained.  Add pins
+- `s100_client_main.vhdl` — top-level design of the revision 2 client card
+- `te0725_s100_client_rev2.xdc` — TE0725 pin constraints of revision 2
+
+The revision 1 files `s100_client_ram.vhdl` and `te0725_s100_client.xdc` are
+not the client image.
+
+The constraints deliberately leave unused S-100 pins unconstrained. Add pins
 only after the corresponding client-card schematic and level-shifter channel
 exist.
 

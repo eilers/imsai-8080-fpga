@@ -119,7 +119,7 @@ set_property -dict {PACKAGE_PIN M4  IOSTANDARD LVCMOS33 SLEW FAST DRIVE 12} [get
 ## The 9 ns strobe budget is clock pin to output pin (TICKOF in port-plan.md
 ## section 8.2). IOB packing of the strobe registers is applied after synthesis
 ## in vivado/timing_reports.tcl, and only when the pad is still driven by a flop.
-## f_pdbin_o and f_pwr_n_o are constant in the default DMA_CTRL_EN=false build.
+## f_pwr_n_o is constant in the default DMA_CTRL_EN=false build. f_pdbin_o is not.
 
 ## Level-shifter output enables (active low, pulled up to 3.3 V on the card).
 ## ls_ctl_tx_oe_n enables the control line drivers (pSYNC, pDBIN, pWR*) and is
@@ -198,9 +198,11 @@ set_output_delay -clock clk_100mhz -max 1.000 [get_ports {f_psync_o f_pdbin_o f_
 ##   f_phlda  -> ls_ctl_tx_oe_n (take over of pSYNC/pDBIN/pWR* without a gap)
 ## The limits below are planning values. On 22 December 2026 Vivado 2022.2
 ## measured f_pdbin to ls_di_tx_oe_n under 12 ns on every client build.
-## f_phlda to ls_ctl_tx_oe_n had no path, because ls_ctl_tx_oe_n was constant 1.
-## See vivado/REMAINING_CHECKS.md. The pad to pad delay inside the FPGA must
-## be small against the 70 ns budget of port-plan.md section 8.
+## f_phlda to ls_ctl_tx_oe_n had no path on the DMA_CTRL_EN=false images,
+## because ls_ctl_tx_oe_n was constant 1. The DMA_CTRL_EN=true client on head
+## cc85214 measured that path at 9.763 ns. See vivado/REMAINING_CHECKS.md.
+## The pad to pad delay inside the FPGA must be small against the 70 ns budget
+## of port-plan.md section 8.
 set_max_delay -from [get_ports f_pdbin] -to [get_ports ls_di_tx_oe_n]  12.000
 set_max_delay -from [get_ports f_phlda] -to [get_ports ls_ctl_tx_oe_n] 12.000
 
