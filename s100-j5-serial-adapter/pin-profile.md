@@ -70,7 +70,8 @@ Applies to **all** lines: bank 35 is set to 3.3 V according to the repository (b
 | Signal | Measure on the adapter | FPGA (client XDC) |
 |---|---|---|
 | `TXD1`, `RTS1_N`, `TXD2`, `RTS2_N` | 220 ohm in series directly at the buffer input (U2). No pull-up needed (buffer is disabled while `ADP_OE_N` is high) | `LVCMOS33`, proposal `SLEW SLOW`, `DRIVE 4` (unverified, Vivado default is 12 mA fast) |
-| `RXD1`, `CTS1_N`, `DSR1_N`, `RXD2`, `CTS2_N` | 220 ohm at the buffer output (`U2`) and 10 kohm pull-up to `+3.3V` (defined state with the buffer disabled: mark/inactive) | `PULLUP true` (for operation without adapter) |
+| `RXD1`, `CTS1_N`, `DSR1_N` | 220 ohm at the buffer output (`U2`) and 10 kohm pull-up to `+3.3V` (defined state with the buffer disabled: mark/inactive) | `PULLUP true` is set on `exp[1]`, `exp[3]`, and `exp[5]`. Vivado 2022.2 `report_io` on 22 December 2026 showed those pull-ups. |
+| `RXD2`, `CTS2_N` | 220 ohm at the buffer output (`U2`) and 10 kohm pull-up to `+3.3V` (defined state with the buffer disabled: mark/inactive) | The client XDC does not set `PULLUP` on `exp[13]` or `exp[15]`. `report_io` recorded `PULLUP` only on `exp[1]`, `exp[3]`, `exp[5]`, `exp[7]`, `exp[8]`, and `exp[9]`. |
 | `ADP_OE_N` | 10 kohm pull-up to `+3.3V` on the adapter (disabled while the FPGA is not configured or does not recognise a valid adapter), 220 ohm series resistor to the buffer pin `OE` | normal output |
 | `ADP_INT_N` | 10 kohm pull-up to `+3.3V` on the adapter, open-drain source | `PULLUP true` |
 | `SCL`, `SDA` | 4.7 kohm pull-up to `+3.3V` on the adapter, 100 ohm in series at the EEPROM | output only 0/Z (open-drain emulation), `PULLUP true` for operation without adapter |
