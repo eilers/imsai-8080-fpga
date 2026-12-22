@@ -187,7 +187,7 @@ Short form of the citations: "Manual p. X" = "IMSAI SIO-2 Manual, page X, sectio
 * The driver register is fed asynchronously from address inputs (synchronizer, but only one register after the decode); metastability can produce a short low pulse on PHANTOM\*. The probability is small but not zero; a countermeasure would be a second register stage (+10 ns).
 * The driver can never pull the bus high (only `'0'`/`'Z'`), and without `ENABLE_BOOTROM` the line remains released; both are checked in the simulation. In slave mode off (DMA) it is not driven.
 * The simulation master held the address after pDBIN for only 0 ns on a following cycle without a pause (IEEE tDBAS: 50 ns); fixed in `s100_master.vhdl` (hold now 70 ns, gating monitor `rd_hold_mon`). The strobe hold in the client remains until it has been measured on the setup.
-* A Vivado 2022.2 synthesis-only client run with `ENABLE_SIO2=true` and `ADP_FORCE_ENABLE=true` is recorded in `s100-bus-client/docs/port-plan.md`. Timing at 100 MHz for that SIO-2 configuration is not recorded here. New paths at top level (`exp`) are covered in the XDC by `set_false_path` on `exp[*]`.
+* A Vivado 2022.2 implementation of the SIO-2 client (`ENABLE_SIO2=true`, `ADP_FORCE_ENABLE=true`) ran on 22 December 2026 on pull request 9 head `52cf3d7`. Timing at 100 MHz was met: WNS +0.256 ns, WHS +0.024 ns. The optional SIO-2 plus boot ROM build also met timing. CDC, DRC and `report_io` results are in `vivado/REMAINING_CHECKS.md`. New paths at top level (`exp`) are covered in the XDC by `set_false_path` on `exp[*]`.
 * Simulation only; the loader is 8080 machine code, untested against real hardware or z80pack.
 
 ## XDC proposals (proposal only, nothing changed)

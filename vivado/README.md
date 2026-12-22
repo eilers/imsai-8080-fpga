@@ -11,17 +11,26 @@ through `VIVADO_CMD`, because sourcing `settings64.sh` on the host failed on
 `libtinfo.so.5`. The run produced the pad-path reports used for the measured
 data-pad delays. The first parser pass ignored Setup and Hold path types and
 used the clock-pin input-buffer delay. The committed package was written from
-the measured data-pad minimum and maximum. This note does not claim that
-`report_io`, DRC (design rule check), or CDC (clock-domain crossing) were
-finished. Those results are not recorded here.
+the measured data-pad minimum and maximum.
+
+A later run on the same day, on head `52cf3d7`, recorded `report_io`, DRC
+(design rule check) and CDC (clock-domain crossing) for the master and the
+default client, and ran the SIO-2 client configurations in
+[USER_RUN_CHECKLIST.md](USER_RUN_CHECKLIST.md). The results are in
+[REMAINING_CHECKS.md](REMAINING_CHECKS.md). Timing was met. `report_io` matched
+the pin constraints. DRC reported warnings and no errors. CDC reported Critical
+CDC-1 items. `ls_ctl_tx_oe_n` was constant 1, so the `f_phlda` to
+`ls_ctl_tx_oe_n` path was not present. The design was not changed after those
+findings.
 
 ## Files
 
 | File | Purpose | Status |
 |---|---|---|
-| `timing_reports.tcl` | Batch Tcl (Tool Command Language) for one top: synthesis (with the top-level generics), implementation, `report_timing_summary`, `report_timing` for the pad paths, `report_clock_interaction`, `report_cdc`, `check_timing`, `report_drc`, `report_io`, `report_methodology`, optional timing-simulation VHDL and SDF | ran on 22 December 2026 for the master and the default client; `report_io`, DRC, and CDC results are not recorded here |
+| `timing_reports.tcl` | Batch Tcl (Tool Command Language) for one top: synthesis (with the top-level generics), implementation, `report_timing_summary`, `report_timing` for the pad paths, `report_clock_interaction`, `report_cdc`, `check_timing`, `report_drc`, `report_io`, `report_methodology`, optional timing-simulation VHDL and SDF | ran on 22 December 2026 for the master, the default client, and the SIO-2 client configurations; results in `REMAINING_CHECKS.md` |
 | `run_vivado.sh` | Shell wrapper: sources `$VIVADO_SETTINGS`, runs the Tcl for master and client, then runs the parser; `VIVADO_GENERICS` selects client generics | ran on 22 December 2026 through `VIVADO_CMD` and the host launcher named above |
-| `USER_RUN_CHECKLIST.md` | Checklist for the SIO-2 client configurations | the pad-delay run used the default client configuration; the SIO-2 runs in that checklist are not recorded as finished |
+| `USER_RUN_CHECKLIST.md` | Checklist for the SIO-2 client configurations | Run A, Run B and optional Run C were run on 22 December 2026; results in `REMAINING_CHECKS.md` |
+| `REMAINING_CHECKS.md` | Recorded `report_io`, DRC, CDC and checklist results | written after the 22 December 2026 run on head `52cf3d7` |
 | `parse_timing_reports.py` | Reads the two `*_timing_paths.rpt` files and writes `sim/models/fpga_pad_delays_pkg.vhdl` | unit-tested; the committed measured package was written by hand from the data-pad values |
 | `test/` | Synthetic sample reports (invented numbers) and a unit test | passes |
 

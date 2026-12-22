@@ -6,9 +6,11 @@
 # com.github.corna.Vivado. The documented start is:
 #   flatpak run com.github.corna.Vivado
 # The cloud machine used to write this script does not have Vivado.
-# The pad-delay run on 22 December 2026 used:
+# The pad-delay run and the later report_io / DRC / CDC run on 22 December 2026
+# used:
 #   VIVADO_CMD=/home/bazzite/.local/share/digital-ide/vivado-bin/vivado
 # because sourcing settings64.sh on the host failed on libtinfo.so.5.
+# Those later results are in vivado/REMAINING_CHECKS.md.
 #
 # Environment:
 #   VIVADO_SETTINGS  path of the Xilinx settings script to source (for example

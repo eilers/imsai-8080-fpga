@@ -2,10 +2,9 @@
 ##
 ## Vivado 2022.2 is installed on Stefan's Bazzite machine as Flathub package
 ## com.github.corna.Vivado. The documented start is
-## flatpak run com.github.corna.Vivado. The cloud machine used to write this
-## file does not have Vivado. On 22 December 2026 this script ran for the
-## master and the default client. report_io, DRC, and CDC results from that
-## run are not recorded here.
+## flatpak run com.github.corna.Vivado. On 22 December 2026 this script ran for
+## the master, the default client, and the SIO-2 client configurations.
+## report_io, DRC, and CDC results are in vivado/REMAINING_CHECKS.md.
 ##
 ## Usage (normally called by vivado/run_vivado.sh):
 ##   vivado -mode batch -source vivado/timing_reports.tcl \
