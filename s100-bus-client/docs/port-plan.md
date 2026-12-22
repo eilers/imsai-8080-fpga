@@ -233,7 +233,7 @@ Only errors, risks, and unchecked points:
   `ls_di_tx_oe_n` under 12 ns on every client build. `f_phlda` to
   `ls_ctl_tx_oe_n` had no path on the `DMA_CTRL_EN=false` images, because
   `ls_ctl_tx_oe_n` was constant 1. The `DMA_CTRL_EN=true` client measured
-  that path at 9.763 ns. See `vivado/REMAINING_CHECKS.md`. Remaining check:
+  that path at 9.886 ns. See `vivado/REMAINING_CHECKS.md`. Remaining check:
   the oscilloscope measurement of the handover gap on the installed master.
 - **Levels of the expansion:** The daughter cards convert the levels. Connector
   `J5` (IDC, Insulation Displacement Connector) already carries `+5 V` on pin 1

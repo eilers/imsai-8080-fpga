@@ -1,16 +1,12 @@
-# Vivado remaining checks, overlay and synchronizer fixes on pull request 9
+# Vivado remaining checks, DMA clock-domain crossings on pull request 9
 
 Vivado 2022.2 ran on 22 December 2026 for the master, the default client, the
-SIO-2 client, and the optional SIO-2 plus boot ROM client. Hardware was not
-programmed. Those four builds used the overlay-mask, PHANTOM\* drive, and unused
-synchronizer sources that landed in
-`a9f65c56d8ec03563062b7de292bea283250a52b`. Head
-`cc8521452ca16f4ed8adfd854735e15d3943748d` changes only the GHDL (GNU VHDL
-simulator) boot-window bench `tb_s100_client_top.vhdl`, so those four Field
-Programmable Gate Array (FPGA) images were not rebuilt.
+SIO-2 client, the optional SIO-2 plus boot ROM client, and the default client
+with `DMA_CTRL_EN=true`. Hardware was not programmed. These five builds used
+the DMA synchronizer sources that close the CDC-1 Critical crossings on the
+`DMA_CTRL_EN=true` client.
 
-A later run on the same day, on head `cc85214`, built the default client with
-`DMA_CTRL_EN=true`. That image is the one that can toggle `ls_ctl_tx_oe_n`.
+The `DMA_CTRL_EN=true` image is the one that can toggle `ls_ctl_tx_oe_n`.
 The slave images leave `DMA_CTRL_EN` at the VHDL (VHSIC Hardware Description
 Language; VHSIC = Very High Speed Integrated Circuit) default false, so
 `ls_ctl_tx_oe_n` stays constant 1 and the 12 ns path is absent. The slave
@@ -29,58 +25,50 @@ Constraints.
 
 ## Run identity
 
-| Item | Overlay and synchronizer builds | DMA client build |
-|---|---|---|
-| Sources | FPGA sources of `a9f65c56d8ec03563062b7de292bea283250a52b`; unchanged at `cc8521452ca16f4ed8adfd854735e15d3943748d` | `cc8521452ca16f4ed8adfd854735e15d3943748d` |
-| Vivado | v2022.2 (64-bit), SW Build 3671981 | v2022.2 (64-bit), SW Build 3671981 |
-| Launcher | `/home/bazzite/.local/share/digital-ide/vivado-bin/vivado` through `VIVADO_CMD` | `flatpak run com.github.corna.Vivado` through `VIVADO_CMD` |
-| Part | `xc7a15tcsg324-1` | `xc7a15tcsg324-1` |
-| Reports | `vivado/out/phantom-fix/` (git-ignored) | `vivado/out/dma-ctrl/` (git-ignored) |
+| Item | Value |
+|---|---|
+| Sources | `01b36b77bc4349e80869c0a7ac9628a27df61784` |
+| Vivado | v2022.2 (64-bit), SW Build 3671981 |
+| Launcher | `flatpak run com.github.corna.Vivado` through `VIVADO_CMD` |
+| Part | `xc7a15tcsg324-1` |
+| Reports | `vivado/out/dma-cdc/` and `vivado/out/dma-cdc-slaves/` (git-ignored) |
 
 ## Commands
 
 ```bash
-export VIVADO_CMD=/home/bazzite/.local/share/digital-ide/vivado-bin/vivado
-vivado/run_vivado.sh --which both --no-parse --out vivado/out/phantom-fix/default
-VIVADO_GENERICS="ENABLE_SIO2=true ADP_FORCE_ENABLE=true" \
-  vivado/run_vivado.sh --which client --no-parse --out vivado/out/phantom-fix/client_sio2
-VIVADO_GENERICS="ENABLE_SIO2=true ENABLE_BOOTROM=true ADP_FORCE_ENABLE=true" \
-  vivado/run_vivado.sh --which client --no-parse --out vivado/out/phantom-fix/client_sio2_rom
-```
-
-Master: finished 18:30:29 Europe/Berlin, exit 0.
-Default client: finished 18:31:37 Europe/Berlin, exit 0.
-SIO-2 client: finished 18:32:52 Europe/Berlin, exit 0.
-SIO-2 plus boot ROM: finished 18:34:08 Europe/Berlin, exit 0.
-
-The boot ROM checkpoint contains `drive_r_reg` as an `FDRE` with the clock
-inverted, which is the falling-edge PHANTOM\* drive register.
-
-DMA client, head `cc85214`:
-
-```bash
 export VIVADO_CMD='flatpak run com.github.corna.Vivado'
+vivado/run_vivado.sh --which master --no-parse --out vivado/out/dma-cdc-slaves/master
+vivado/run_vivado.sh --which client --no-parse --out vivado/out/dma-cdc-slaves/default
+VIVADO_GENERICS="ENABLE_SIO2=true ADP_FORCE_ENABLE=true" \
+  vivado/run_vivado.sh --which client --no-parse --out vivado/out/dma-cdc-slaves/sio2
+VIVADO_GENERICS="ENABLE_SIO2=true ENABLE_BOOTROM=true ADP_FORCE_ENABLE=true" \
+  vivado/run_vivado.sh --which client --no-parse --out vivado/out/dma-cdc-slaves/sio2_rom
 VIVADO_GENERICS="DMA_CTRL_EN=true" \
-  vivado/run_vivado.sh --which client --no-parse --out vivado/out/dma-ctrl
+  vivado/run_vivado.sh --which client --no-parse --out vivado/out/dma-cdc
 ```
 
-The log records generics `ENABLE_RAM true ENABLE_SIO2 false ENABLE_BOOTROM false DMA_CTRL_EN true`.
-Finished 20:49:04 Europe/Berlin, exit 0. Bitstream written. The log has no
-`CRITICAL WARNING` line. Input/Output Block packing was applied to
-`f_psync_o`, `f_pdbin_o`, and `f_pwr_n_o`.
+Master: finished 21:08:53 Europe/Berlin, exit 0.
+Default client: finished 21:12:26 Europe/Berlin, exit 0.
+SIO-2 client: finished 21:13:38 Europe/Berlin, exit 0.
+SIO-2 plus boot ROM: finished 21:14:49 Europe/Berlin, exit 0.
+DMA client: finished 21:11:24 Europe/Berlin, exit 0.
+
+The DMA log records generics `ENABLE_RAM true ENABLE_SIO2 false ENABLE_BOOTROM false DMA_CTRL_EN true`.
+Bitstreams were written. None of the five logs has a `CRITICAL WARNING` line.
+Input/Output Block packing was applied to `f_psync_o` and `f_pdbin_o` on every
+client build, and to `f_pwr_n_o` on the DMA client.
 
 ## Timing
 
-All four overlay builds printed `All user specified timing constraints are met.`
-The DMA client printed the same line.
+All five builds printed `All user specified timing constraints are met.`
 
 | Build | WNS | WHS | Result |
 |---|---|---|---|
 | Master | +2.138 ns | +0.122 ns | pass |
-| Default client (`DMA_CTRL_EN=false`) | +0.256 ns | +0.080 ns | pass |
+| Default client (`DMA_CTRL_EN=false`) | +0.256 ns | +0.095 ns | pass |
 | SIO-2 client (`DMA_CTRL_EN=false`) | +0.256 ns | +0.023 ns | pass |
-| SIO-2 plus boot ROM (`DMA_CTRL_EN=false`) | +0.256 ns | +0.023 ns | pass |
-| Default client (`DMA_CTRL_EN=true`) | +0.256 ns | +0.122 ns | pass |
+| SIO-2 plus boot ROM (`DMA_CTRL_EN=false`) | +0.256 ns | +0.059 ns | pass |
+| Default client (`DMA_CTRL_EN=true`) | +0.256 ns | +0.120 ns | pass |
 
 Client strobe arrival, clock pin to pad, the three `DMA_CTRL_EN=false` builds:
 `f_psync_o` 8.709 ns, `f_pdbin_o` 8.686 ns. Both are at most 9 ns. `f_pwr_n_o`
@@ -90,31 +78,31 @@ strobe path was reported. `f_pdbin_o` is not constant.
 DMA client strobe arrival: `f_psync_o` 8.709 ns, `f_pdbin_o` 8.686 ns,
 `f_pwr_n_o` 8.671 ns. All three are at most 9 ns.
 
-Pad-to-pad, 12 ns planning limit. The combined report uses `-unique_pins`, so a
-later `report_timing` from each start port was used for the live paths:
+Pad-to-pad, 12 ns planning limit. A later `report_timing` from each start port
+was used for the live paths:
 
 | Build | Path | Delay | Slack | Result |
 |---|---|---|---|---|
 | Master | `f_ssw_dsb_n` → `f_d[7]` | 9.862 ns | +2.138 ns | pass |
-| Default client (`DMA_CTRL_EN=false`) | `f_pdbin` → `ls_di_tx_oe_n` | 9.384 ns | +2.616 ns | pass |
-| Default client (`DMA_CTRL_EN=false`) | `f_phlda` → `ls_di_tx_oe_n` | 9.761 ns | +2.239 ns | pass |
-| SIO-2 client (`DMA_CTRL_EN=false`) | `f_pdbin` → `ls_di_tx_oe_n` | 9.493 ns | +2.507 ns | pass |
-| SIO-2 client (`DMA_CTRL_EN=false`) | `f_phlda` → `ls_di_tx_oe_n` | 9.721 ns | +2.279 ns | pass |
-| SIO-2 plus boot ROM (`DMA_CTRL_EN=false`) | `f_pdbin` → `ls_di_tx_oe_n` | 9.162 ns | +2.838 ns | pass |
-| SIO-2 plus boot ROM (`DMA_CTRL_EN=false`) | `f_phlda` → `ls_di_tx_oe_n` | 9.574 ns | +2.426 ns | pass |
+| Default client (`DMA_CTRL_EN=false`) | `f_pdbin` → `ls_di_tx_oe_n` | 9.418 ns | +2.582 ns | pass |
+| Default client (`DMA_CTRL_EN=false`) | `f_phlda` → `ls_di_tx_oe_n` | 9.704 ns | +2.296 ns | pass |
+| SIO-2 client (`DMA_CTRL_EN=false`) | `f_pdbin` → `ls_di_tx_oe_n` | 9.523 ns | +2.477 ns | pass |
+| SIO-2 client (`DMA_CTRL_EN=false`) | `f_phlda` → `ls_di_tx_oe_n` | 9.640 ns | +2.360 ns | pass |
+| SIO-2 plus boot ROM (`DMA_CTRL_EN=false`) | `f_pdbin` → `ls_di_tx_oe_n` | 9.382 ns | +2.618 ns | pass |
+| SIO-2 plus boot ROM (`DMA_CTRL_EN=false`) | `f_phlda` → `ls_di_tx_oe_n` | 9.782 ns | +2.218 ns | pass |
 | All three `DMA_CTRL_EN=false` client builds | `f_phlda` → `ls_ctl_tx_oe_n` | no path | — | not measured |
-| Default client (`DMA_CTRL_EN=true`) | `f_pdbin` → `ls_di_tx_oe_n` | 9.241 ns | +2.759 ns | pass |
-| Default client (`DMA_CTRL_EN=true`) | `f_phlda` → `ls_di_tx_oe_n` | 9.422 ns | +2.578 ns | pass |
-| Default client (`DMA_CTRL_EN=true`) | `f_phlda` → `ls_ctl_tx_oe_n` | 9.763 ns | +2.237 ns | pass |
+| Default client (`DMA_CTRL_EN=true`) | `f_pdbin` → `ls_di_tx_oe_n` | 9.490 ns | +2.510 ns | pass |
+| Default client (`DMA_CTRL_EN=true`) | `f_phlda` → `ls_di_tx_oe_n` | 9.655 ns | +2.345 ns | pass |
+| Default client (`DMA_CTRL_EN=true`) | `f_phlda` → `ls_ctl_tx_oe_n` | 9.886 ns | +2.114 ns | pass |
 
 On every `DMA_CTRL_EN=false` client build the routed net of `ls_ctl_tx_oe_n` is
 constant 1. The output buffer input is the power net, so Vivado reports no path
 from `f_phlda`. That missing path is expected for the slave image. It is not a
 pass of the 12 ns take-over check.
 
-On the DMA client the path exists. Slow-corner pad-to-pad delay is 9.763 ns
-against the 12.000 ns limit, slack +2.237 ns. Logic 4.587 ns, route 5.176 ns,
-three levels IBUF–LUT3–OBUF. The design was not changed.
+On the DMA client the path exists. Slow-corner pad-to-pad delay is 9.886 ns
+against the 12.000 ns limit, slack +2.114 ns. Logic 4.587 ns, route 5.299 ns,
+three levels IBUF–LUT3–OBUF.
 
 ## `report_io`
 
@@ -142,13 +130,18 @@ does not drive the line. On the master, `int_s` and `nmi_s` keep `ASYNC_REG`
 for the benches, and `DONT_TOUCH` was removed so Vivado can drop the unused
 second stages. Those two chains are absent from the master CDC report.
 
+The DMA read-data chain `rdata_meta`/`rdata_s` keeps `ASYNC_REG` and does not
+keep `DONT_TOUCH`. With `DMA_CTRL_EN=false` that sample is unused, and
+`DONT_TOUCH` had left `rdata_s[7:0]` with no routable load.
+
 ## CDC
 
-CDC-1 Critical is zero on the master and on the three `DMA_CTRL_EN=false`
-client builds. Every reported crossing on those builds is CDC-3, a two-flop
-synchronizer with `ASYNC_REG`. No new false path was added for these
-crossings. The existing `set_false_path` from the asynchronous bus ports to
-the registers remains.
+CDC-1 Critical is zero on the master, on the three `DMA_CTRL_EN=false` client
+builds, and on the `DMA_CTRL_EN=true` client. Every reported crossing on those
+builds is CDC-3, a two-flop synchronizer with `ASYNC_REG`. No new false path
+was added for these crossings. The existing `set_false_path` from the
+asynchronous bus ports to the registers remains. No crossing was hidden as a
+static control.
 
 | Build | CDC-1 Critical | CDC-2 Warning | CDC-3 Info |
 |---|---|---|---|
@@ -156,16 +149,15 @@ the registers remains.
 | Default client (`DMA_CTRL_EN=false`) | 0 | 0 | 37 |
 | SIO-2 client (`DMA_CTRL_EN=false`) | 0 | 0 | 61 |
 | SIO-2 plus boot ROM (`DMA_CTRL_EN=false`) | 0 | 0 | 83 |
-| Default client (`DMA_CTRL_EN=true`) | 26 | 3 | 37 |
+| Default client (`DMA_CTRL_EN=true`) | 0 | 0 | 66 |
 
-The DMA client reports 26 CDC-1 Critical crossings, all with exception False
-Path and depth 0: `f_a[7:0]` into `gen_dma_ctrl.dma_a_q_reg`, `f_d[7:0]` into
-`gen_dma_ctrl.dma_d_q_reg`, `f_sinp` into `gen_dma_ctrl.dma_sinp_s_reg[0]`,
-`f_sout` into `gen_dma_ctrl.dma_sout_s_reg[0]`, and `f_d[7:0]` into
-`u_bus_if/u_cyc/rdata_r_reg`. CDC-2 Warning is 3: `f_pwr_n` into
-`gen_dma_ctrl.dma_pwr_s_reg[0]`, `f_phi` into `u_bus_if/phi_q_reg[0]`, and
-`f_xrdy` into `u_bus_if/u_cyc/ready_s_reg[0]`. Those DMA crossings were not
-changed in this record update.
+The previous `DMA_CTRL_EN=true` image on head `cc85214` reported 26 CDC-1
+Critical crossings: `f_a[7:0]` into a single `dma_a_q` sample, `f_d[7:0]` into
+a single `dma_d_q` sample, `f_sinp` and `f_sout` into gated `dma_sinp_s[0]`
+and `dma_sout_s[0]`, and `f_d[7:0]` into a single `rdata_r` sample. Those
+crossings now pass two-flop synchronizers. The second stage of each new chain
+is an ungated register. DMA I/O uses only `A7..A0`. `f_pwr_n`, `f_phi`, and
+`f_xrdy` already had two-flop chains and now carry `ASYNC_REG`.
 
 The boot ROM build reports `f_a[7:0]` into `a_m_lo_reg` and `f_a[15:8]` into
 `gen_a_hi.a_m_hi_reg` as CDC-3. The SIO-2 build reports only `f_a[7:0]` into
@@ -174,8 +166,7 @@ the serial synchronizer. The USART chains `rxd_m` and `dsr_m` are CDC-3.
 
 `ASYNC_REG` is a VHDL attribute on the synchronizer signals. The XDC no longer
 looks up those cells, so the implementation re-read does not raise
-`CRITICAL WARNING`. None of the four overlay logs, and not the DMA log,
-contains a `CRITICAL WARNING` line.
+`CRITICAL WARNING`. None of the five logs contains a `CRITICAL WARNING` line.
 
 Clock interaction on the DMA client is only `clk_100mhz` to `clk_100mhz`.
 
@@ -183,6 +174,6 @@ Clock interaction on the DMA client is only `clk_100mhz` to `clk_100mhz`.
 
 Utilization: master 97 look-up tables, 227 flip-flops. Default client
 (`DMA_CTRL_EN=false`) 285 look-up tables, 296 flip-flops, 16 RAMB36. SIO-2
-client 591 look-up tables, 542 flip-flops, 16 RAMB36. SIO-2 plus boot ROM 608
-look-up tables, 591 flip-flops, 16 RAMB36 and 1 RAMB18. DMA client 434
-look-up tables, 498 flip-flops, 16 RAMB36.
+client 591 look-up tables, 542 flip-flops, 16 RAMB36. SIO-2 plus boot ROM 609
+look-up tables, 591 flip-flops, 16 RAMB36 and 1 RAMB18. DMA client 435
+look-up tables, 530 flip-flops, 16 RAMB36.

@@ -19,14 +19,14 @@ default client, and ran the SIO-2 client configurations in
 [USER_RUN_CHECKLIST.md](USER_RUN_CHECKLIST.md). That run reported Critical
 CDC-1 items. A CDC-fix rerun followed. The overlay-mask, PHANTOM\* drive, and
 unused-synchronizer sources that landed in `a9f65c5` were then rebuilt. Those
-results, and a later client build with `DMA_CTRL_EN=true` on head `cc85214`,
+results, and a later client build with `DMA_CTRL_EN=true`,
 are recorded in [REMAINING_CHECKS.md](REMAINING_CHECKS.md). Timing was met.
 `report_io` matched the pin constraints. DRC reported warnings and no errors.
 CDC-1 Critical was zero on the master, the default client, the SIO-2 client,
-and the SIO-2 plus boot ROM client. Those three client images leave
-`DMA_CTRL_EN` false, so `ls_ctl_tx_oe_n` was constant 1 and the `f_phlda` to
-`ls_ctl_tx_oe_n` path was not present. The DMA image measured that path at
-9.763 ns against the 12 ns limit.
+the SIO-2 plus boot ROM client, and the `DMA_CTRL_EN=true` client. The three
+`DMA_CTRL_EN=false` client images leave `ls_ctl_tx_oe_n` constant 1, so the
+`f_phlda` to `ls_ctl_tx_oe_n` path was not present. The DMA image measured
+that path at 9.886 ns against the 12 ns limit.
 
 ## Files
 
@@ -35,7 +35,7 @@ and the SIO-2 plus boot ROM client. Those three client images leave
 | `timing_reports.tcl` | Batch Tcl (Tool Command Language) for one top: synthesis (with the top-level generics), implementation, `report_timing_summary`, `report_timing` for the pad paths, `report_clock_interaction`, `report_cdc`, `check_timing`, `report_drc`, `report_io`, `report_methodology`, optional timing-simulation VHDL and SDF | ran on 22 December 2026 for the master, the default client, and the SIO-2 client configurations; results in `REMAINING_CHECKS.md` |
 | `run_vivado.sh` | Shell wrapper: sources `$VIVADO_SETTINGS`, runs the Tcl for master and client, then runs the parser; `VIVADO_GENERICS` selects client generics | ran on 22 December 2026 through `VIVADO_CMD` and the host launcher named above |
 | `USER_RUN_CHECKLIST.md` | Checklist for the SIO-2 client configurations | Run A, Run B and optional Run C were run on 22 December 2026; results in `REMAINING_CHECKS.md` |
-| `REMAINING_CHECKS.md` | Recorded `report_io`, DRC, CDC and checklist results | rewritten after the 22 December 2026 overlay rerun on `a9f65c5` and the DMA client run on `cc85214` |
+| `REMAINING_CHECKS.md` | Recorded `report_io`, DRC, CDC and checklist results | rewritten after the 22 December 2026 DMA clock-domain-crossing fix |
 | `parse_timing_reports.py` | Reads the two `*_timing_paths.rpt` files and writes `sim/models/fpga_pad_delays_pkg.vhdl` | unit-tested; the committed measured package was written by hand from the data-pad values |
 | `test/` | Synthetic sample reports (invented numbers) and a unit test | passes |
 
