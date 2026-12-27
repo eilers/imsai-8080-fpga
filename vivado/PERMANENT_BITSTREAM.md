@@ -24,7 +24,7 @@ Abbreviations used below:
 - **LED** = light-emitting diode
 - **DONE** = the FPGA pin that goes high when configuration has finished
 - **CFGBVS** = Configuration Bank Voltage Select
-- **VCCO** = I/O bank supply voltage
+- **VCCO** = I/O (input/output) bank supply voltage
 - **TRM** = Technical Reference Manual
 - **DIP** = dual in-line package switch
 - **UART** = Universal Asynchronous Receiver/Transmitter
@@ -123,15 +123,15 @@ x1/x2/x4 device.
 
 ## Bitstream settings the current constraint files omit
 
-Both current constraint files set only:
+The configuration properties in both current constraint files are only:
 
 ```tcl
 set_property CFGBVS VCCO [current_design]
 set_property CONFIG_VOLTAGE 3.3 [current_design]
 ```
 
-Those two lines match CFGBVS tied to 3.3 V. They do not set the Serial
-Peripheral Interface boot options.
+Those two lines match CFGBVS tied to 3.3 V. The files do not set the
+Serial Peripheral Interface boot options.
 
 AMD UG470 states that SPI flash densities over 128 Mb need more than
 24-bit addressing, and that the software option `spi_32bit_addr`
@@ -154,7 +154,8 @@ set_property BITSTREAM.CONFIG.SPI_32BIT_ADDR YES [current_design]
 set_property BITSTREAM.CONFIG.SPI_BUSWIDTH 1 [current_design]
 ```
 
-Bus width 1 matches the current default and the Master SPI x1 path.
+Bus width 1 matches the width reported for the current master
+bitstream and the Master SPI x1 path.
 The schematic wires all four data pins, and Master SPI also allows x2
 and x4. A quad image needs `SPI_BUSWIDTH 4` and an MCS file written
 with `-interface SPIx4`. Vivado 2022.2 refused `-interface SPIx4` on a
@@ -212,10 +213,14 @@ GUI steps:
 1. Open the master or client `.xpr`.
 2. Confirm the constraint file contains the SPI properties above.
 3. Run **Generate Bitstream**.
-4. The master bitstream is
-   `s100_bus_master.runs/impl_1/main.bit`.
-   The client bitstream is
+4. Vivado writes the bitstream under the project's `impl_1` run,
+   named after the top. The master top is `main`, so the file is
+   `s100_bus_master.runs/impl_1/main.bit`. The client top is
+   `s100_client_main`, so the file is
    `s100_bus_client.runs/impl_1/s100_client_main.bit`.
+   The saved client project on this machine has not been implemented
+   yet, so that client `.bit` file is not present until Generate
+   Bitstream finishes.
 
 A serial client for the DB9 adapter needs
 `ENABLE_SIO2=true` and `ADP_FORCE_ENABLE=true`. Set those generics on
