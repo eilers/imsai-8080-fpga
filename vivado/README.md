@@ -34,6 +34,8 @@ that path at 9.886 ns against the 12 ns limit.
 |---|---|---|
 | `timing_reports.tcl` | Batch Tcl (Tool Command Language) for one top: synthesis (with the top-level generics), implementation, `report_timing_summary`, `report_timing` for the pad paths, `report_clock_interaction`, `report_cdc`, `check_timing`, `report_drc`, `report_io`, `report_methodology`, optional timing-simulation VHDL and SDF | ran on 22 December 2026 for the master, the default client, and the SIO-2 client configurations; results in `REMAINING_CHECKS.md` |
 | `run_vivado.sh` | Shell wrapper: sources `$VIVADO_SETTINGS`, runs the Tcl for master and client, then runs the parser; `VIVADO_GENERICS` selects client generics | ran on 22 December 2026 through `VIVADO_CMD` and the host launcher named above |
+| `create_projects.tcl` | Writes two saved Vivado GUI (graphical user interface) projects (`.xpr`) for the master and the default client | recreate path; `timing_reports.tcl` does not write a `.xpr` |
+| `client_iob_post_synth.tcl` | After client synthesis, packs live strobe registers into the IOB (input/output block), same rule as `timing_reports.tcl` | attached to the client project `synth_1` run |
 | `USER_RUN_CHECKLIST.md` | Checklist for the SIO-2 client configurations | Run A, Run B and optional Run C were run on 22 December 2026; results in `REMAINING_CHECKS.md` |
 | `REMAINING_CHECKS.md` | Recorded `report_io`, DRC, CDC and checklist results | rewritten after the 22 December 2026 DMA clock-domain-crossing fix |
 | `parse_timing_reports.py` | Reads the two `*_timing_paths.rpt` files and writes `sim/models/fpga_pad_delays_pkg.vhdl` | unit-tested; the committed measured package was written by hand from the data-pad values |
@@ -51,6 +53,40 @@ vivado/run_vivado.sh                 # master and client, writes vivado/out/ and
 vivado/run_vivado.sh --which client --timesim
 ./sim/run_cosim.sh                   # use the new pad delays in the TIMING stage
 ```
+
+### Saved GUI projects
+
+`timing_reports.tcl` synthesizes in memory. It does not write a Vivado project
+file. `create_projects.tcl` writes two saved projects that the GUI can open.
+Give an output directory outside this repository if the checkout must stay
+clean. Do not commit the generated `.xpr`, `.runs`, `.cache` or `.hw` trees.
+
+```bash
+# Documented Flathub start. The sandbox must be allowed to read the repository
+# and the output directory.
+flatpak run com.github.corna.Vivado -mode batch \
+  -source vivado/create_projects.tcl \
+  -tclargs /var/home/bazzite/Dokumente/Developer/imsai-8080-fpga-vivado-projects
+```
+
+Open a project:
+
+```bash
+flatpak run com.github.corna.Vivado \
+  /var/home/bazzite/Dokumente/Developer/imsai-8080-fpga-vivado-projects/s100_bus_master/s100_bus_master.xpr
+flatpak run com.github.corna.Vivado \
+  /var/home/bazzite/Dokumente/Developer/imsai-8080-fpga-vivado-projects/s100_bus_client/s100_bus_client.xpr
+```
+
+Both projects use part `xc7a15tcsg324-1`. The master top is `main` with
+Xilinx Design Constraints (XDC) file `s100-bus-master-fpga/te0725_s100.xdc`.
+The client top is `s100_client_main` with XDC file
+`s100-bus-client-fpga/te0725_s100_client_rev2.xdc` and default generics
+`ENABLE_RAM=true ENABLE_SIO2=false ENABLE_BOOTROM=false`. The source lists are
+the same as `timing_reports.tcl`. Testbenches and the revision 1 files
+`s100_client_ram.vhdl` and `te0725_s100_client.xdc` are not added. The client
+synthesis run `synth_1` sources `client_iob_post_synth.tcl` after synthesis.
+The saved projects keep absolute paths to the repository that created them.
 
 ### Client generics (default and SIO-2 configuration)
 
