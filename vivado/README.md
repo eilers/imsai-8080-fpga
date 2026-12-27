@@ -35,6 +35,7 @@ that path at 9.886 ns against the 12 ns limit.
 | `timing_reports.tcl` | Batch Tcl (Tool Command Language) for one top: synthesis (with the top-level generics), implementation, `report_timing_summary`, `report_timing` for the pad paths, `report_clock_interaction`, `report_cdc`, `check_timing`, `report_drc`, `report_io`, `report_methodology`, optional timing-simulation VHDL and SDF | ran on 22 December 2026 for the master, the default client, and the SIO-2 client configurations; results in `REMAINING_CHECKS.md` |
 | `run_vivado.sh` | Shell wrapper: sources `$VIVADO_SETTINGS`, runs the Tcl for master and client, then runs the parser; `VIVADO_GENERICS` selects client generics | ran on 22 December 2026 through `VIVADO_CMD` and the host launcher named above |
 | `create_projects.tcl` | Writes two saved Vivado GUI (graphical user interface) projects (`.xpr`) for the master and the default client | recreate path; `timing_reports.tcl` does not write a `.xpr` |
+| `PERMANENT_BITSTREAM.md` | How to write the master or client bitstream into the TE0725 flash so the FPGA loads it after a power cycle | documentation; hardware was not programmed |
 | `client_iob_post_synth.tcl` | After client synthesis, packs live strobe registers into the IOB (input/output block), same rule as `timing_reports.tcl` | attached to the client project `synth_1` run |
 | `USER_RUN_CHECKLIST.md` | Checklist for the SIO-2 client configurations | Run A, Run B and optional Run C were run on 22 December 2026; results in `REMAINING_CHECKS.md` |
 | `REMAINING_CHECKS.md` | Recorded `report_io`, DRC, CDC and checklist results | rewritten after the 22 December 2026 DMA clock-domain-crossing fix |
@@ -87,6 +88,14 @@ the same as `timing_reports.tcl`. Testbenches and the revision 1 files
 `s100_client_ram.vhdl` and `te0725_s100_client.xdc` are not added. The client
 synthesis run `synth_1` sources `client_iob_post_synth.tcl` after synthesis.
 The saved projects keep absolute paths to the repository that created them.
+
+A Hardware Manager **Program Device** of the `.bit` file loads the FPGA
+SRAM (Static Random Access Memory; here the volatile configuration
+latches) and is lost when the module power is removed. To keep the design
+across a power cycle, follow
+[PERMANENT_BITSTREAM.md](PERMANENT_BITSTREAM.md): generate the
+bitstream, write the TE0725 flash, then power-cycle and confirm that
+the design comes up.
 
 ### Client generics (default and SIO-2 configuration)
 
