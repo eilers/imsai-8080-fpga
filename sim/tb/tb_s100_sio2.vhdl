@@ -35,6 +35,7 @@ use work.uart_term_pkg.all;
 use work.bootrom_image_pkg.all;
 use work.sio2_testprog_pkg.all;
 use work.s100_mem_card_pkg.all;
+use work.s100_own_pkg.all;
 
 entity tb_s100_sio2 is
   generic (
@@ -135,9 +136,23 @@ architecture sim of tb_s100_sio2 is
   signal ovl_exp           : boolean := true;
   signal ovl_off_t         : time := 0 ns;
   signal poc_released      : boolean := false;
+  signal ctl_overlap_ok    : boolean;
+  signal m_bus_drv         : push_drv_t;
+  signal c_bus_drv         : push_drv_t;
+  -- FPGA pins whose board pulls keep the translator driving after the FPGA
+  -- releases the pin. '0' or '1' means the FPGA is still driving.
+  signal m_f_phi           : std_logic;
+  signal m_f_clock         : std_logic;
+  signal m_f_pwait         : std_logic;
+  signal m_f_pinte         : std_logic;
+  signal m_f_sstack        : std_logic;
+  signal other_di_strong   : std_logic_vector(7 downto 0) := (others => '0');
+  signal cpa_mwrt_strong   : std_logic;
 
   -- J5 and the host side of the serial adapter
-  signal exp          : std_logic_vector(15 downto 0);
+  signal exp          : work.j5_pkg.j5_logic_vector(15 downto 0);
+  signal tb_j5_low    : std_logic_vector(15 downto 0) := (others => 'Z');
+  signal dma_busy     : std_logic := '0';
   signal term_rxd     : std_logic;
   signal term_txd     : std_logic;
   signal term_rts_n   : std_logic;
@@ -159,6 +174,7 @@ architecture sim of tb_s100_sio2 is
   signal cont_err_cnt    : natural := 0;
   signal di_err_cnt      : natural := 0;
   signal exp_err_cnt     : natural := 0;
+  signal dma_keep_err_cnt : natural := 0;
 
   signal cov_cont_cycles : natural := 0;
   signal cov_di_valid    : natural := 0;
@@ -261,6 +277,44 @@ architecture sim of tb_s100_sio2 is
     return std_logic_vector(to_unsigned(character'pos(c), 8));
   end function;
 
+  function all_drv(v : std_logic_vector) return boolean is
+  begin
+    for i in v'range loop
+      if v(i) /= '1' then
+        return false;
+      end if;
+    end loop;
+    return true;
+  end function;
+
+  -- Lines the shared master enable drives, plus the always-enabled state
+  -- lines. DO is not in this set: it releases on pHLDA. DI is not driven
+  -- by the master. MWRT is driven only when JP1 is closed.
+  function master_holds_bus(d : push_drv_t) return boolean is
+  begin
+    return all_drv(d.a)
+      and d.psync = '1' and d.pstval_n = '1' and d.pdbin = '1' and d.pwr_n = '1'
+      and d.sm1 = '1' and d.sout = '1' and d.sinp = '1' and d.smemr = '1'
+      and d.shlta = '1' and d.sinta = '1' and d.swo_n = '1' and d.sstack = '1'
+      and d.phi = '1' and d.phlda = '1' and d.pwait = '1'
+      and d.clock = '1' and d.pinte = '1';
+  end function;
+
+  -- R9, R11, R12, R13, and RN2.3 pull these FPGA nets to L or H. The
+  -- translator drive flag stays set after the FPGA releases the pin, so the
+  -- keep check must see a strong FPGA level.
+  function fpga_drives(v : std_logic) return boolean is
+  begin
+    return v = '0' or v = '1';
+  end function;
+
+  function master_fpga_holds_pulled(phi_pin, clock_pin, pwait_pin, pinte_pin, sstack_pin : std_logic)
+    return boolean is
+  begin
+    return fpga_drives(phi_pin) and fpga_drives(clock_pin) and fpga_drives(pwait_pin)
+      and fpga_drives(pinte_pin) and fpga_drives(sstack_pin);
+  end function;
+
 begin
 
   clk_100mhz <= not clk_100mhz after CLK_PERIOD / 2 when not sim_done else '0';
@@ -313,8 +367,14 @@ begin
         pwrfail_n => pwrfail_n, vi_n => vi_n, tma_n => tma_n,
         adsb_n => adsb_n, sdsb_n => sdsb_n, dodsb_n => dodsb_n, cdsb_n => cdsb_n,
         reset_n => reset_n, slave_clr_n => slave_clr_n, poc_n => poc_n,
-        phantom_n => phantom_n, ssw_dsb_n => ssw_dsb_n, cpa_cd => cpa_cd
+        phantom_n => phantom_n, ssw_dsb_n => ssw_dsb_n, cpa_cd => cpa_cd,
+        bus_drv => m_bus_drv
       );
+    m_f_phi    <= <<signal .tb_s100_sio2.gen_behav.u_master.f_phi    : std_logic>>;
+    m_f_clock  <= <<signal .tb_s100_sio2.gen_behav.u_master.f_clock  : std_logic>>;
+    m_f_pwait  <= <<signal .tb_s100_sio2.gen_behav.u_master.f_pwait  : std_logic>>;
+    m_f_pinte  <= <<signal .tb_s100_sio2.gen_behav.u_master.f_pinte  : std_logic>>;
+    m_f_sstack <= <<signal .tb_s100_sio2.gen_behav.u_master.f_sstack : std_logic>>;
 
     u_client : entity work.client_board_behav
       generic map (
@@ -335,7 +395,7 @@ begin
         rdy => rdy, xrdy => xrdy, int_n => int_n, hold_n => hold_n, vi_n => vi_n,
         adsb_n => adsb_n, sdsb_n => sdsb_n, dodsb_n => dodsb_n, cdsb_n => cdsb_n,
         reset_n => reset_n, slave_clr_n => slave_clr_n, poc_n => poc_n, phantom_n => phantom_n,
-        exp => exp
+        exp => exp, bus_drv => c_bus_drv
       );
   end generate;
 
@@ -356,8 +416,14 @@ begin
         pwrfail_n => pwrfail_n, vi_n => vi_n, tma_n => tma_n,
         adsb_n => adsb_n, sdsb_n => sdsb_n, dodsb_n => dodsb_n, cdsb_n => cdsb_n,
         reset_n => reset_n, slave_clr_n => slave_clr_n, poc_n => poc_n,
-        phantom_n => phantom_n, ssw_dsb_n => ssw_dsb_n, cpa_cd => cpa_cd
+        phantom_n => phantom_n, ssw_dsb_n => ssw_dsb_n, cpa_cd => cpa_cd,
+        bus_drv => m_bus_drv
       );
+    m_f_phi    <= <<signal .tb_s100_sio2.gen_struct.u_master.fpga_f_phi    : std_logic>>;
+    m_f_clock  <= <<signal .tb_s100_sio2.gen_struct.u_master.fpga_f_clock  : std_logic>>;
+    m_f_pwait  <= <<signal .tb_s100_sio2.gen_struct.u_master.fpga_f_pwait  : std_logic>>;
+    m_f_pinte  <= <<signal .tb_s100_sio2.gen_struct.u_master.fpga_f_pinte  : std_logic>>;
+    m_f_sstack <= <<signal .tb_s100_sio2.gen_struct.u_master.fpga_f_sstack : std_logic>>;
 
     u_client : entity work.client_board_struct
       generic map (
@@ -379,7 +445,7 @@ begin
         rdy => rdy, xrdy => xrdy, int_n => int_n, hold_n => hold_n, vi_n => vi_n,
         adsb_n => adsb_n, sdsb_n => sdsb_n, dodsb_n => dodsb_n, cdsb_n => cdsb_n,
         reset_n => reset_n, slave_clr_n => slave_clr_n, poc_n => poc_n, phantom_n => phantom_n,
-        exp => exp
+        exp => exp, bus_drv => c_bus_drv
       );
   end generate;
 
@@ -399,7 +465,8 @@ begin
 
   u_cpa : entity work.cpa_mwrt
     generic map (T_MWRT => T_MWRT_DLY)
-    port map (pwr_n => pwr_n, sout => sout, deposit => tb_deposit, mwrt => mwrt);
+    port map (pwr_n => pwr_n, sout => sout, deposit => tb_deposit, mwrt => mwrt,
+              mwrt_strong => cpa_mwrt_strong);
 
   gen_other : if cfg_other generate
     u_other : entity work.s100_mem_card_model
@@ -408,7 +475,8 @@ begin
         pdbin => pdbin, mwrt => mwrt, smemr => smemr, phantom_n => phantom_n,
         bd_we => oc_bd_we, bd_addr => oc_bd_addr, bd_data => oc_bd_data,
         rd_answered => oc_rd_ans, rd_blocked => oc_rd_blk,
-        wr_stored => oc_wr_ok, wr_blocked => oc_wr_blk
+        wr_stored => oc_wr_ok, wr_blocked => oc_wr_blk,
+        di_strong => other_di_strong
       );
   end generate;
 
@@ -437,12 +505,14 @@ begin
   exp(1)     <= rxd_line;
   exp(3)     <= tb_cts_n;
   exp(5)     <= tb_dsr_n;
-  exp(4)     <= 'H';
-  exp(6)     <= 'H';
-  exp(7)     <= 'H';
-  exp(8)     <= 'H';
-  exp(9)     <= 'H';
-  exp(15 downto 12) <= (others => 'H');
+  -- Unused J5 pins stay undriven. A board or XDC pull-up then reads 'H'.
+  -- Driving them high from the bench would hide a missing pull-up.
+  exp(4)     <= tb_j5_low(4);
+  exp(6)     <= 'Z';
+  exp(7)     <= tb_j5_low(7);
+  exp(8)     <= tb_j5_low(8);
+  exp(9)     <= tb_j5_low(9);
+  exp(15 downto 12) <= work.j5_pkg.to_j5(tb_j5_low(15 downto 12));
 
   -- J5 pins that must stay Hi-Z (EXP4, EXP6 unless forced, EXP7..9 inputs/tied off,
   -- EXP12..15 reserved), TXD1/RTS1_N/LEDs never undefined after the power-on clear.
@@ -457,22 +527,25 @@ begin
       cov_exp_chk <= cov_exp_chk + 1;
       for i in exp'range loop
         case i is
-          when 4 | 7 | 8 | 9 | 12 | 13 | 14 | 15 =>
-            if exp(i) /= 'H' then
+          when 4 | 12 | 13 | 14 | 15 =>
+            if exp(i) = '0' or exp(i) = '1' or exp(i) = 'X' then
               exp_err_cnt <= exp_err_cnt + 1;
               assert false report "J5 EXP" & integer'image(i) & " is " & std_logic'image(exp(i)) &
-                                  ", expected Hi-Z (reserved/unused pin driven by the FPGA)" severity error;
+                                  ", reserved pin driven by the FPGA" severity error;
             end if;
           when 6 =>
-            if not cfg_force_adp and exp(6) /= 'H' then
+            if not cfg_force_adp and (exp(6) = '0' or exp(6) = '1' or exp(6) = 'X') then
               exp_err_cnt <= exp_err_cnt + 1;
               assert false report "ADP_OE_N (EXP6) driven although ADP_FORCE_ENABLE is false" severity error;
             end if;
           when 0 | 2 | 10 | 11 =>
+            -- A same-level second driver resolves to 'X'. '0' or '1' alone
+            -- is not enough: the pin must be driven by one driver.
             if exp(i) /= '0' and exp(i) /= '1' then
               exp_err_cnt <= exp_err_cnt + 1;
               assert false report "J5 EXP" & integer'image(i) & " is " & std_logic'image(exp(i)) &
-                                  " (output expected to be driven 0/1)" severity error;
+                                  " (output expected to be driven 0/1, a same-level second driver is X)"
+                                  severity error;
             end if;
           when others => null;
         end case;
@@ -480,19 +553,190 @@ begin
     end if;
   end process;
 
+  -- The 220 ohm series model needs a moment to pass a pull-up or a low drive.
+  -- A level that is still wrong after 20 ns is a missing pull-up or a stuck drive.
+  j5_in_mon : process
+    variable bad : boolean;
+  begin
+    wait on exp(7), exp(8), exp(9), tb_j5_low, poc_released;
+    if poc_released then
+      bad := false;
+      for i in 7 to 9 loop
+        if tb_j5_low(i) = '0' then
+          bad := bad or exp(i) /= '0';
+        else
+          bad := bad or exp(i) /= 'H';
+        end if;
+      end loop;
+      if bad then
+        wait for 20 ns;
+        for i in 7 to 9 loop
+          if tb_j5_low(i) = '0' then
+            if exp(i) /= '0' then
+              assert false report "J5 EXP" & integer'image(i) &
+                " did not follow the bench pull to low" severity error;
+            end if;
+          elsif exp(i) /= 'H' then
+            assert false report "J5 EXP" & integer'image(i) & " is " & std_logic'image(exp(i)) &
+                                ", expected the XDC pull-up (missing pull-up or FPGA drive)" severity error;
+          end if;
+        end loop;
+      end if;
+    end if;
+  end process;
+
   -----------------------------------------------------------------------------
   -- Bus monitors
   -----------------------------------------------------------------------------
+  -- IEEE 696 Table 9 tOV window. tOV = control-line overlap time.
+  u_tov : entity work.s100_tov_window
+    port map (phlda => phlda, cdsb_n => cdsb_n, client_ctl => c_bus_drv.psync,
+              overlap_ok => ctl_overlap_ok);
+
+  -- Watch from the pHLDA rise. The test runner can still be finishing the
+  -- OUT cycle that requested DMA, so a check that starts only after that
+  -- cycle misses a short release. DO releases on pHLDA and is not in this set.
+  dma_keep_mon : process
+  begin
+    wait until to_x01(poc_n) = '1';
+    loop
+      wait until to_x01(phlda) = '1';
+      while to_x01(phlda) = '1' loop
+        if to_x01(adsb_n) /= '0' and to_x01(sdsb_n) /= '0' and to_x01(cdsb_n) /= '0' then
+          if not master_holds_bus(m_bus_drv)
+             or not master_fpga_holds_pulled(m_f_phi, m_f_clock, m_f_pwait, m_f_pinte, m_f_sstack) then
+            dma_keep_err_cnt <= dma_keep_err_cnt + 1;
+            assert false
+              report "DMA: master released an address bit, a status line, pSYNC, pSTVAL*, pDBIN, pWR*, or a state line, or the FPGA released PHI, CLOCK, PWAIT, PINTE, or sSTACK, after pHLDA and before a disable line fell"
+              severity error;
+          end if;
+        end if;
+        exit when to_x01(phlda) /= '1'
+               or to_x01(adsb_n) = '0' or to_x01(sdsb_n) = '0' or to_x01(cdsb_n) = '0';
+        wait on phlda, adsb_n, sdsb_n, cdsb_n, m_bus_drv,
+                m_f_phi, m_f_clock, m_f_pwait, m_f_pinte, m_f_sstack;
+      end loop;
+      if to_x01(phlda) = '1' then
+        wait until to_x01(phlda) /= '1';
+      end if;
+    end loop;
+  end process;
+
+  -- tOV is a minimum overlap. A client take-over or give-back shorter than
+  -- 200 ns fails. tOV = IEEE 696 Table 9 overlap time.
+  tov_min : process
+    variable t0 : time;
+    variable saw : boolean;
+  begin
+    wait until to_x01(poc_n) = '1';
+    loop
+      wait until to_x01(phlda) = '1';
+      saw := m_bus_drv.psync = '1' and c_bus_drv.psync = '1';
+      t0 := now;
+      while not saw and to_x01(phlda) = '1' and now - t0 < 2 us loop
+        wait until (m_bus_drv.psync = '1' and c_bus_drv.psync = '1') or to_x01(phlda) = '0'
+          for 2 us - (now - t0);
+        saw := m_bus_drv.psync = '1' and c_bus_drv.psync = '1';
+      end loop;
+      if saw then
+        t0 := now;
+        wait until m_bus_drv.psync /= '1' or c_bus_drv.psync /= '1' for 2 us;
+        assert now - t0 >= 200 ns
+          report "pSYNC take-over overlap " & time'image(now - t0) &
+                 " is shorter than IEEE 696 tOV 200 ns"
+          severity error;
+      elsif c_bus_drv.psync = '1' then
+        assert false
+          report "pSYNC take-over had no overlap between the master and the client"
+          severity error;
+      end if;
+      if to_x01(phlda) = '1' then
+        wait until to_x01(phlda) = '0';
+      end if;
+      if c_bus_drv.psync = '1' then
+        saw := m_bus_drv.psync = '1' and c_bus_drv.psync = '1';
+        t0 := now;
+        while not saw and c_bus_drv.psync = '1' and now - t0 < 2 us loop
+          wait until (m_bus_drv.psync = '1' and c_bus_drv.psync = '1') or c_bus_drv.psync = '0'
+            for 2 us - (now - t0);
+          saw := m_bus_drv.psync = '1' and c_bus_drv.psync = '1';
+        end loop;
+        if saw then
+          t0 := now;
+          wait until m_bus_drv.psync /= '1' or c_bus_drv.psync /= '1' for 2 us;
+          assert now - t0 >= 200 ns
+            report "pSYNC give-back overlap " & time'image(now - t0) &
+                   " is shorter than IEEE 696 tOV 200 ns"
+            severity error;
+        else
+          assert false
+            report "pSYNC give-back had no overlap between the master and the client"
+            severity error;
+        end if;
+      end if;
+    end loop;
+  end process;
+
+  -- Postponed so the tOV window flag has settled in the same time step as pHLDA.
+  own_mon : postponed process (all)
+    variable both : push_drv_t;
+    procedure flag(name : string; v : std_logic) is
+    begin
+      if poc_released and v = 'X' then
+        assert false report "second strong driver on " & name severity error;
+      end if;
+    end procedure;
+    procedure flag_ctl(name : string; v : std_logic) is
+    begin
+      if poc_released and v = 'X' and not ctl_overlap_ok then
+        assert false report "second strong driver on " & name severity error;
+      end if;
+    end procedure;
+  begin
+    both := add_drv(m_bus_drv, c_bus_drv);
+    for i in 0 to 7 loop
+      both.di_bus(i) := add_drv(both.di_bus(i), other_di_strong(i));
+    end loop;
+    both.mwrt := add_drv(both.mwrt, cpa_mwrt_strong);
+    if poc_released then
+      for i in 0 to 23 loop
+        flag("A(" & integer'image(i) & ")", both.a(i));
+      end loop;
+      for i in 0 to 7 loop
+        flag("DO(" & integer'image(i) & ")", both.do_bus(i));
+        flag("DI(" & integer'image(i) & ")", both.di_bus(i));
+      end loop;
+      flag_ctl("pSYNC", both.psync);
+      flag("pSTVAL*", both.pstval_n);
+      flag_ctl("pDBIN", both.pdbin);
+      flag_ctl("pWR*", both.pwr_n);
+      flag("MWRT", both.mwrt);
+      flag("sM1", both.sm1);
+      flag("sOUT", both.sout);
+      flag("sINP", both.sinp);
+      flag("sMEMR", both.smemr);
+      flag("sHLTA", both.shlta);
+      flag("sINTA", both.sinta);
+      flag("sWO*", both.swo_n);
+      flag("sSTACK", both.sstack);
+      flag("PHI", both.phi);
+      flag("CLOCK", both.clock);
+      flag("pHLDA", both.phlda);
+      flag("PWAIT", both.pwait);
+      flag("PINTE", both.pinte);
+    end if;
+  end process;
+
   contention_mon : process (clk_100mhz)
   begin
     if rising_edge(clk_100mhz) then
       if poc_released then
         cov_cont_cycles <= cov_cont_cycles + 1;
-        if has_x_or_u(a(15 downto 0)) or has_x_or_u(do_bus) or has_x_or_u(di_bus) or
+        if has_x_or_u(a) or has_x_or_u(do_bus) or has_x_or_u(di_bus) or
            psync = 'X' or pdbin = 'X' or pwr_n = 'X' or sout = 'X' or sinp = 'X' or
            smemr = 'X' or swo_n = 'X' or phantom_n = 'X' then
           cont_err_cnt <= cont_err_cnt + 1;
-          assert false report "Contention/X detected on the S-100 bus: A=" & to_string(a(15 downto 0)) &
+          assert false report "Contention/X detected on the S-100 bus: A=" & to_string(a) &
                               " DO=" & to_string(do_bus) & " DI=" & to_string(di_bus) &
                               " pSYNC/pDBIN/pWR*=" & std_logic'image(psync) & std_logic'image(pdbin) &
                               std_logic'image(pwr_n) & " sOUT/sINP/sMEMR=" & std_logic'image(sout) &
@@ -764,22 +1008,39 @@ begin
         t_end   := now;
         was_low := to_x01(phantom_n) = '0';
         wait for T_IEEE_TPOV;
-        cov_ph_hold <= cov_ph_hold + 1;
         d := phantom_n'last_event;
         if d < T_IEEE_TPOV then
           min_ph_edge_after <= t_min(min_ph_edge_after, T_IEEE_TPOV - d);
         end if;
-        if was_low and ph_rise_t > t_end and ph_rise_t < t_end + T_IEEE_TPOV then
+        -- A release at the same simulation time as the strobe end is a tPOV miss.
+        -- Coverage counts only a measured hold: PHANTOM* stayed low, or a rise
+        -- after the strobe end was recorded.
+        if was_low and ph_rise_t >= t_end and ph_rise_t < t_end + T_IEEE_TPOV then
+          cov_ph_hold <= cov_ph_hold + 1;
           min_ph_hold <= t_min(min_ph_hold, ph_rise_t - t_end);
           ph_err_hld <= ph_err_hld + 1;
           assert false report "IEEE 696 tPOV: PHANTOM* released " & time'image(ph_rise_t - t_end) &
                               " after the strobe ended (minimum overlap " & time'image(T_IEEE_TPOV) & ")"
                               severity error;
-        elsif was_low and ph_rise_t > t_end then
-          min_ph_hold <= t_min(min_ph_hold, ph_rise_t - t_end);
+        elsif was_low and (ph_rise_t > t_end or to_x01(phantom_n) = '0') then
+          cov_ph_hold <= cov_ph_hold + 1;
+          if ph_rise_t > t_end then
+            min_ph_hold <= t_min(min_ph_hold, ph_rise_t - t_end);
+          else
+            min_ph_hold <= t_min(min_ph_hold, T_IEEE_TPOV);
+          end if;
         end if;
       end if;
     end loop;
+  end process;
+
+  -- DMA control is enabled in this bench. HOLD* must stay released unless a
+  -- DMA request is in progress.
+  hold_idle : process (hold_n)
+  begin
+    if poc_released and to_x01(hold_n) = '0' and dma_busy = '0' then
+      assert false report "SIO-2: HOLD* fell although no DMA request was issued" severity error;
+    end if;
   end process;
 
   -- Event-driven contention check on DI (the clocked check above can miss a few ns).
@@ -1108,7 +1369,9 @@ begin
     if cfg_force_adp then
       check(exp(6) = '0', "S0: ADP_OE_N must be low with ADP_FORCE_ENABLE after reset");
     else
-      check(exp(6) = 'H', "S0: ADP_OE_N must stay Hi-Z without ADP_FORCE_ENABLE");
+      check(exp(6) = 'Z' or exp(6) = 'H',
+            "S0: ADP_OE_N must stay released without ADP_FORCE_ENABLE, got " &
+            std_logic'image(exp(6)));
     end if;
     io_in(x"10", rd);
     check(rd = x"FF", "S0: unclaimed I/O port 10h must read FFh (bus pull-up), got " & to_hstring(rd));
@@ -1121,6 +1384,23 @@ begin
       check(rd = x"FF", "S0: without RAM and ROM a memory read must see the bus pull-up, got " & to_hstring(rd));
     end if;
     end_scenario("S0: J5 pin states after reset, unclaimed ports", sc_fail);
+
+    sc_fail := fail_cnt;
+    check(to_x01(hold_n) /= '0', "S0b: HOLD* was low with DMA control enabled and no request");
+    tb_j5_low(7) <= '0';
+    tb_j5_low(8) <= '0';
+    tb_j5_low(9) <= '0';
+    wait for 200 ns;
+    check(exp(7) = '0' and exp(8) = '0' and exp(9) = '0',
+          "S0b: J5 interrupt or I2C input did not follow a low drive");
+    tb_j5_low(7) <= 'Z';
+    tb_j5_low(8) <= 'Z';
+    tb_j5_low(9) <= 'Z';
+    wait for 200 ns;
+    check(exp(7) = 'H' and exp(8) = 'H' and exp(9) = 'H',
+          "S0b: J5 interrupt or I2C input did not return to the pull-up, got " &
+          std_logic'image(exp(7)) & std_logic'image(exp(8)) & std_logic'image(exp(9)));
+    end_scenario("S0b: unused J5 inputs pulled low, HOLD* stays released", sc_fail);
 
     ---------------------------------------------------------------------------
     -- Boot ROM and RAM regression
@@ -2088,6 +2368,75 @@ begin
     end if;
 
     ---------------------------------------------------------------------------
+    -- DMA hand-over while the serial or boot ROM personality is present.
+    ---------------------------------------------------------------------------
+    if cfg_ram or cfg_rom then
+      sc_fail := fail_cnt;
+      if cfg_ram then
+        mem_wr(x"1234", x"5A");
+      end if;
+      dma_busy <= '1';
+      io_out(x"F8", x"34");
+      io_out(x"F9", x"12");
+      io_out(x"FA", x"D7");
+      io_out(x"FB", x"03");
+      if to_x01(hold_n) /= '0' then
+        wait until to_x01(hold_n) = '0' for 10 us;
+      end if;
+      check(to_x01(hold_n) = '0', "DMA: client did not assert HOLD*");
+      if to_x01(phlda) /= '1' then
+        wait until to_x01(phlda) = '1' for 10 us;
+      end if;
+      check(to_x01(phlda) = '1', "DMA: master did not grant the bus");
+      -- Watch from the pHLDA rise. A later sample misses a release that
+      -- ends in the first 30 ns. A later pulled-low level does not prove
+      -- the master kept driving. DO releases on pHLDA, so this check does
+      -- not require the master to keep driving DO.
+      t0 := now + 5 us;
+      while to_x01(phlda) = '1' and to_x01(adsb_n) /= '0'
+            and to_x01(sdsb_n) /= '0' and to_x01(cdsb_n) /= '0'
+            and now < t0 loop
+        check(master_holds_bus(m_bus_drv)
+              and master_fpga_holds_pulled(m_f_phi, m_f_clock, m_f_pwait, m_f_pinte, m_f_sstack),
+              "DMA: master released an address bit, a status line, pSYNC, pSTVAL*, pDBIN, pWR*, or a state line, or the FPGA released PHI, CLOCK, PWAIT, PINTE, or sSTACK, after pHLDA and before a disable line fell");
+        wait on m_bus_drv, adsb_n, sdsb_n, cdsb_n, phlda,
+                m_f_phi, m_f_clock, m_f_pwait, m_f_pinte, m_f_sstack for 2 us;
+        exit when to_x01(adsb_n) = '0' or to_x01(sdsb_n) = '0'
+               or to_x01(cdsb_n) = '0' or to_x01(phlda) = '0';
+      end loop;
+      if to_x01(phlda) /= '0' then
+        wait until to_x01(phlda) = '0' for 30 us;
+      end if;
+      check(to_x01(phlda) = '0' and to_x01(hold_n) /= '0', "DMA: hand-back did not finish");
+      dma_busy <= '0';
+      wait for 1 us;
+      io_in(x"FB", rd);
+      check(rd(1) = '1' and rd(0) = '0',
+            "DMA: status port FBh did not show a finished cycle, got " & to_hstring(rd));
+      if cfg_ram then
+        -- The RAM answers only while the client is a slave. A DMA cycle must
+        -- not change that byte, and the master must read it after the hand-back.
+        mem_rd(x"1234", rd);
+        check(rd = x"5A", "DMA: RAM byte changed or did not answer after the hand-over, got " & to_hstring(rd));
+        mem_wr(x"1234", x"C3");
+        mem_rd(x"1234", rd);
+        check(rd = x"C3", "DMA: master RAM write failed after the hand-over, got " & to_hstring(rd));
+      end if;
+      if cfg_rom then
+        -- OUT FDh in the earlier scenarios turns the overlay off. RESET*
+        -- turns it on again, which is the state the DMA hand-over must leave intact.
+        tb_reset_pull <= '1';
+        wait for 500 ns;
+        tb_reset_pull <= '0';
+        wait for 2 us;
+        mem_rd(x"0000", rd);
+        check(rd = BOOTROM_IMAGE(0),
+              "DMA: boot ROM window did not answer after the hand-over, got " & to_hstring(rd));
+      end if;
+      end_scenario("DMA: hand-over with SIO-2 or boot ROM enabled", sc_fail);
+    end if;
+
+    ---------------------------------------------------------------------------
     -- Final summary
     ---------------------------------------------------------------------------
     wait for 1 us;
@@ -2096,7 +2445,7 @@ begin
       report "PHANTOM* drive error: in-window low=" & integer'image(cov_ph_in_low) &
              ", out-of-window low=" & integer'image(cov_ph_out_low) severity error;
     end if;
-    mon_total := cont_err_cnt + di_err_cnt + exp_err_cnt + ph_err_cnt + di_x_err_cnt;
+    mon_total := cont_err_cnt + di_err_cnt + exp_err_cnt + ph_err_cnt + di_x_err_cnt + dma_keep_err_cnt;
     cov_check("contention (sampled cycles x 100 / elapsed cycles)", cov_cont_cycles * 100,
               75 * (now / CLK_PERIOD));
     if CFG = "FAST" then
@@ -2130,7 +2479,9 @@ begin
       cov_check("PHANTOM* checks at window strobes (overlay on)", cov_ph_stb_on, 300);
       cov_check("PHANTOM* checks at window strobes (overlay off)", cov_ph_stb_off, 200);
       cov_check("PHANTOM* checks at strobes outside the window", cov_ph_stb_nw, 80);
-      cov_check("PHANTOM* hold checks after the strobe", cov_ph_hold, 600);
+      -- Only a measured hold counts. The old minimum of 600 also counted
+      -- strobes where PHANTOM* was never low.
+      cov_check("PHANTOM* hold checks after the strobe", cov_ph_hold, 300);
       cov_check("PHANTOM* low-level samples with a window address in RESET*", cov_ph_rst_win, 500);
       cov_check("PHANTOM* low-level samples with a window address, overlay off", cov_ph_off_win, 20000);
       cov_check("other card: reads blocked by PHANTOM*", oc_rd_blk, 300);

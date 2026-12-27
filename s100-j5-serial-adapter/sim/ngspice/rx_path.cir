@@ -1,0 +1,41 @@
+* Receive path DC check for the fitted RS-232 population.
+* R42 = 0 ohm fitted, R40 open. MAX3232 ROUT1 is modelled as a 3.3 V / 0 V
+* source with 50 ohm output resistance (order-of-magnitude, not a vendor model).
+* R33 = 47 kohm pull-up. U2 input is high-impedance.
+
+VCC vcc 0 3.3
+
+* Case A: MAX3232 idle high (mark recovered as logic 1)
+Vrout_idle rout_idle 0 3.3
+R42_idle rout_idle rxd1_h_idle 0.001
+R33_idle vcc rxd1_h_idle 47000
+
+* Case B: MAX3232 driven low (space recovered as logic 0)
+Vrout_low rout_low 0 0
+R42_low rout_low rxd1_h_low 0.001
+R33_low vcc rxd1_h_low 47000
+
+* Case C: R42 open, R40 still open, J2 TXD driven low through R12 = 330 ohm.
+* RXD1_H must stay high on R33.
+Vj2 j2_txd 0 0
+R12 j2_txd host_txd_s 330
+R33_ttl vcc rxd1_h_ttl 47000
+* R40 omitted on purpose.
+
+* Case D: illegal, R40 and R42 both fitted, MAX3232 high, J2 TXD low.
+* Both drivers use 25 ohm output resistance so the two 0 ohm links fight
+* instead of one ideal source winning through a milliohm.
+Vrout_fight rout_src 0 3.3
+Rdrv_max rout_src rout_fight 25
+R42_fight rout_fight rxd1_h_fight 0.001
+R12_fight j2_txd_f host_txd_s_fight 330
+Vj2_fight j2_src 0 0
+Rdrv_j2 j2_src j2_txd_f 25
+R40_fight host_txd_s_fight rxd1_h_fight 0.001
+R33_fight vcc rxd1_h_fight 47000
+
+.control
+op
+print v(rxd1_h_idle) v(rxd1_h_low) v(rxd1_h_ttl) v(rxd1_h_fight)
+.endc
+.end

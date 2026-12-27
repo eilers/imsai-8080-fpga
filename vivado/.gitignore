@@ -1,1 +1,12 @@
 out/
+*.xpr
+*.jou
+*.log
+*.str
+.Xil/
+*.runs/
+*.cache/
+*.hw/
+*.sim/
+*.ip_user_files/
+*.gen/

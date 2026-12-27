@@ -1,0 +1,22 @@
+* LED series current at 3.3 V with R20/R21/R22 = 330 ohm.
+* Forward voltages are the estimates already used in README section 6.2.
+* This deck checks the DC operating point only.
+
+.model DRED D (IS=1e-18 N=1.8 RS=2)
+.model DYEL D (IS=1e-18 N=1.8 RS=2)
+.model DGRN D (IS=2e-18 N=2.0 RS=2)
+
+VCC vcc 0 3.3
+R22 vcc a_red 330
+D4 a_red 0 DRED
+R21 vcc a_yel 330
+D3 a_yel 0 DYEL
+R20 vcc a_grn 330
+D2 a_grn 0 DGRN
+
+.control
+op
+print i(VCC) v(a_red) v(a_yel) v(a_grn)
+print @r22[i] @r21[i] @r20[i]
+.endc
+.end

@@ -2,7 +2,15 @@
 # run_vivado.sh - run vivado/timing_reports.tcl for the master and/or client FPGA
 # and turn the reports into sim/models/fpga_pad_delays_pkg.vhdl.
 #
-# NOT EXECUTED. Vivado is not installed where this script was written.
+# Vivado 2022.2 is installed on Stefan's Bazzite machine as Flathub package
+# com.github.corna.Vivado. The documented start is:
+#   flatpak run com.github.corna.Vivado
+# The cloud machine used to write this script does not have Vivado.
+# The pad-delay run and the later report_io / DRC / CDC run on 22 December 2026
+# used:
+#   VIVADO_CMD=/home/bazzite/.local/share/digital-ide/vivado-bin/vivado
+# because sourcing settings64.sh on the host failed on libtinfo.so.5.
+# Those later results are in vivado/REMAINING_CHECKS.md.
 #
 # Environment:
 #   VIVADO_SETTINGS  path of the Xilinx settings script to source (for example
@@ -13,14 +21,16 @@
 #                    launcher script of your own; the launcher must pass its
 #                    arguments on to vivado unchanged.
 #   VIVADO_GENERICS  optional, client only: space-separated NAME=VALUE overrides of
-#                    top-level generics, for example "ENABLE_SIO2=true". Without it the
-#                    client is built in its default configuration (ENABLE_RAM=true
+#                    top-level generics. A serial build for the DB9 adapter needs
+#                    "ENABLE_SIO2=true ADP_FORCE_ENABLE=true". Without VIVADO_GENERICS
+#                    the client is built in its default configuration (ENABLE_RAM=true
 #                    ENABLE_SIO2=false ENABLE_BOOTROM=false, set explicitly in
-#                    timing_reports.tcl). Boolean values are written true/false.
+#                    timing_reports.tcl; ADP_FORCE_ENABLE stays at the VHDL default false).
+#                    Boolean values are written true/false.
 #                    With VIVADO_GENERICS set the pad delay package is NOT written
 #                    (it must come from the default configuration); use a separate
 #                    --out directory so the default reports are not overwritten:
-#                      VIVADO_GENERICS="ENABLE_SIO2=true" vivado/run_vivado.sh \
+#                      VIVADO_GENERICS="ENABLE_SIO2=true ADP_FORCE_ENABLE=true" vivado/run_vivado.sh \
 #                        --which client --out vivado/out_sio2
 #
 # Usage:

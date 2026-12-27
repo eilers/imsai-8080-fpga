@@ -5,6 +5,7 @@
 --   d      data input
 --   oe_n   output enable, active low
 --   q      output, 'Z' while disabled
+--   drv    '1' on each bit this model is driving with a strong level
 --
 -- Typical values (data sheet maxima, 3.3 V / 5 V, 85 C):
 --   74LVC245A  T_PD 6.3 ns   T_EN 6.3 ns   T_DIS 7.5 ns
@@ -23,7 +24,8 @@ entity tb_tri_buf is
   port (
     d    : in  std_logic_vector(W - 1 downto 0);
     oe_n : in  std_logic;
-    q    : out std_logic_vector(W - 1 downto 0)
+    q    : out std_logic_vector(W - 1 downto 0);
+    drv  : out std_logic_vector(W - 1 downto 0) := (others => '0')
   );
 end entity tb_tri_buf;
 
@@ -61,4 +63,12 @@ begin
   end process;
 
   q <= strong(d_dly) when oe_eff = '0' else (others => 'Z');
+
+  -- A flag is set only when this model actually drives a strong level.
+  -- An enabled translator whose input is 'Z' leaves that bit released.
+  gen_drv : for i in 0 to W - 1 generate
+    drv(i) <= '1' when (oe_eff = '0' and
+                        (d_dly(i) = '0' or d_dly(i) = '1' or d_dly(i) = 'L' or
+                         d_dly(i) = 'H' or d_dly(i) = 'X')) else '0';
+  end generate;
 end architecture sim;

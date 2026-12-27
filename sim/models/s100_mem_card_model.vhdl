@@ -57,7 +57,8 @@ entity s100_mem_card_model is
     rd_answered : out natural;
     rd_blocked  : out natural;
     wr_stored   : out natural;
-    wr_blocked  : out natural
+    wr_blocked  : out natural;
+    di_strong   : out std_logic_vector(7 downto 0) := (others => '0')
   );
 end entity s100_mem_card_model;
 
@@ -131,4 +132,7 @@ begin
   end process;
 
   di_bus <= di_drv;
+  gen_di_strong : for i in 0 to 7 generate
+    di_strong(i) <= '1' when (di_drv(i) = '0' or di_drv(i) = '1') else '0';
+  end generate;
 end architecture behav;

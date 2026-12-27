@@ -14,10 +14,10 @@ END = '<!-- generated:end -->'
 
 
 def bom_table():
-    rows = ['| Referenz | Wert | Footprint | Anzahl | Bestückung | Kandidat / Hinweis |', '|---|---|---|---|---|---|']
+    rows = ['| Reference | Value | Footprint | Quantity | Population | Candidate / note |', '|---|---|---|---|---|---|']
     with open(BOM, newline='') as f:
         for r in csv.DictReader(f):
-            fit = 'DNP (nicht bestückt)' if r['DNP'] else 'bestückt'
+            fit = 'DNP (do not populate)' if r['DNP'] else 'fitted'
             cand = r['Candidate part'].replace('|', '/')
             rows.append('| %s | %s | `%s` | %s | %s | %s |' % (
                 r['Reference'].replace(',', ', '), r['Value'].replace('|', '/'), r['Footprint'], r['Quantity'], fit, cand))
@@ -27,7 +27,7 @@ def bom_table():
 def net_table():
     text = open(NET).read()
     text = text[text.index('(nets'):]
-    rows = ['| Netz | Anschlüsse (Bauteil.Pin) |', '|---|---|']
+    rows = ['| Net | Connections (part.pin) |', '|---|---|']
     nets = []
     for m in re.finditer(r'\(net\s+\(code "\d+"\)\s+\(name "([^"]*)"\)(.*?)(?=\n\t\t\(net|\Z)', text, flags=re.S):
         nodes = re.findall(r'\(ref "([^"]+)"\)\s+\(pin "([^"]+)"\)', m.group(2))
@@ -48,14 +48,14 @@ def net_table():
 def main():
     body = (
         START + '\n\n'
-        '## 2. Stückliste (erzeugt aus `output/s100-j5-serial-adapter-bom.csv`)\n\n'
-        'Maßgeblich ist der Schaltplan. Die Spalte "Kandidat" nennt Typ und Gehäuse; Datenblattprüfung siehe '
-        '[datasheet-verification.md](datasheet-verification.md). Alle Widerstände und Kondensatoren 0805 (außer `C1`). '
-        'Herstellernummern (MPN) und Lieferbarkeit sind **nicht geprüft**.\n\n'
+        '## 2. Bill of materials (generated from `output/s100-j5-serial-adapter-bom.csv`)\n\n'
+        'The schematic is authoritative. The Candidate column names the type and package; datasheet checks are in '
+        '[datasheet-verification.md](datasheet-verification.md). All resistors and capacitors are 0805 (except `C1`). '
+        'Manufacturer part numbers (MPN) and availability are **not checked**.\n\n'
         + bom_table() + '\n\n'
-        '## 3. Netzliste (erzeugt aus `output/s100-j5-serial-adapter.net`)\n\n'
-        'Nicht verbundene Anschlüsse (je ein Pin, "nicht verbunden"-Markierung) sind nicht aufgeführt. '
-        'Namen: Masse `0V`, aktiv-tiefe Signale mit `*`; Endung `_F` = FPGA-Seite der Puffer, `_H` = Host-Seite.\n\n'
+        '## 3. Netlist (generated from `output/s100-j5-serial-adapter.net`)\n\n'
+        'Unconnected pins (one pin each, marked unconnected) are omitted. '
+        'Names: ground is `0V`, active-low signals end in `*`; suffix `_F` is the FPGA side of the buffers, `_H` is the host side.\n\n'
         + net_table() + '\n\n' + END + '\n')
     doc = open(DOC).read()
     if START in doc:

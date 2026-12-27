@@ -73,7 +73,7 @@ class Schematic:
     # ---------------------------------------------------------------- parts
     def place(self, libid, ref, value, footprint, x, y, rot=0, dnp=False, fields=None,
               ref_at=None, val_at=None, hide_ref=False, hide_val=False, datasheet='',
-              in_bom=True, on_board=True, unit=1):
+              in_bom=True, on_board=True, in_pos_files=True, unit=1):
         self._embed(libid)
         pm = self._pinmap(libid)
         pinpos = {}
@@ -97,8 +97,9 @@ class Schematic:
 
         txt = '\t(symbol\n\t\t(lib_id %s)\n\t\t(at %s %s %d)\n\t\t(unit %d)\n\t\t(body_style 1)\n' % (
             q(libid), fmt(x), fmt(y), rot, unit)
-        txt += '\t\t(exclude_from_sim no)\n\t\t(in_bom %s)\n\t\t(on_board %s)\n\t\t(in_pos_files yes)\n\t\t(dnp %s)\n\t\t(uuid %s)\n' % (
-            'yes' if in_bom else 'no', 'yes' if on_board else 'no', 'yes' if dnp else 'no', q(self._symuuid(ref)))
+        txt += '\t\t(exclude_from_sim no)\n\t\t(in_bom %s)\n\t\t(on_board %s)\n\t\t(in_pos_files %s)\n\t\t(dnp %s)\n\t\t(uuid %s)\n' % (
+            'yes' if in_bom else 'no', 'yes' if on_board else 'no',
+            'yes' if in_pos_files else 'no', 'yes' if dnp else 'no', q(self._symuuid(ref)))
         txt += prop('Reference', ref, ref_at, hide_ref)
         txt += prop('Value', value, val_at, hide_val)
         txt += prop('Footprint', footprint, (x, y), True)

@@ -29,7 +29,11 @@ entity ttl_74lvc245a is
     dir  : in    std_logic;
     oe_n : in    std_logic;
     a    : inout std_logic_vector(7 downto 0);
-    b    : inout std_logic_vector(7 downto 0)
+    b    : inout std_logic_vector(7 downto 0);
+    -- '1' while this model strongly drives that pin. Defaulted so older
+    -- instantiations stay valid. Used by the driver-count monitors.
+    a_drv : out std_logic_vector(7 downto 0) := (others => '0');
+    b_drv : out std_logic_vector(7 downto 0) := (others => '0')
   );
 end entity ttl_74lvc245a;
 
@@ -70,4 +74,14 @@ begin
 
   b <= to_strong(a_dly) when (oe_eff = '0' and dir_x = '1') else (others => 'Z');
   a <= to_strong(b_dly) when (oe_eff = '0' and dir_x = '0') else (others => 'Z');
+  -- A flag is set only when this model actually drives a strong level.
+  -- An enabled translator whose input is 'Z' leaves the output released.
+  gen_drv : for i in 0 to 7 generate
+    b_drv(i) <= '1' when (oe_eff = '0' and dir_x = '1' and
+                          (a_dly(i) = '0' or a_dly(i) = '1' or a_dly(i) = 'L' or
+                           a_dly(i) = 'H' or a_dly(i) = 'X')) else '0';
+    a_drv(i) <= '1' when (oe_eff = '0' and dir_x = '0' and
+                          (b_dly(i) = '0' or b_dly(i) = '1' or b_dly(i) = 'L' or
+                           b_dly(i) = 'H' or b_dly(i) = 'X')) else '0';
+  end generate;
 end architecture behav;

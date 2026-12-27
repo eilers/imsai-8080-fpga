@@ -1,0 +1,13 @@
+* BUF_OE* default: R14 = 10 kohm to +3V3_J5, FPGA not driving ADP_OE*.
+* 74LVC245A OE is high-impedance; only the pull-up sets the level.
+
+VCC vcc 0 3.3
+R14 vcc buf_oe 10000
+* Weak leakage to show the pin does not float low.
+Rleak buf_oe 0 1e9
+
+.control
+op
+print v(buf_oe)
+.endc
+.end

@@ -29,6 +29,7 @@ architecture sim of tb_s100_application is
   signal bus_idle  : s100_in_t;
   signal out_plain : s100_out_t;
   signal out_stack : s100_out_t;
+  signal hold_n    : std_logic := '1';
   signal done      : boolean := false;
 
   signal fetches_plain, fetches_stack, stack_fetches, io_cycles : natural := 0;
@@ -43,7 +44,7 @@ begin
     psync => '0', pstval_n => '1', pdbin => '0', pwr_n => '1',
     phlda => '0', phi => '0', clock => '0', pwait => '0', pinte => '0',
     mwrt => '0', rdy => '1', xrdy => '1', int_n => '1', nmi_n => '1',
-    hold_n => '1', pwrfail_n => '1',
+    hold_n => hold_n, pwrfail_n => '1',
     vi_n => (others => '1'), tma_n => (others => '1'),
     sdsb_n => '1', cdsb_n => '1', adsb_n => '1', dodsb_n => '1',
     reset_n => '1', slave_clr_n => '1', poc_n => '1', phantom_n => '1',
@@ -104,6 +105,18 @@ begin
       report "too few fetches, the bench did not reach the port cycles" severity failure;
     assert stack_fetches > 100 report "too few stack fetches" severity failure;
     assert io_cycles >= 2 report "no I/O cycle seen" severity failure;
+    hold_n <= '0';
+    wait until out_plain.phlda = '1' for 5 us;
+    assert out_plain.phlda = '1' report "application HOLD: no pHLDA" severity failure;
+    assert out_plain.bus_enable = '1' report "application HOLD: shared bus enable dropped at pHLDA" severity failure;
+    assert out_plain.do_enable = '0' report "application HOLD: DO stayed on after pHLDA" severity failure;
+    wait for 2 us;
+    assert out_plain.psync = '0' report "application HOLD: cycle started while HOLD* was low" severity failure;
+    hold_n <= '1';
+    wait until out_plain.phlda = '0' for 2 us;
+    assert out_plain.phlda = '0' report "application HOLD: pHLDA stuck after release" severity failure;
+    wait until rising_edge(out_plain.psync) for 5 us;
+    assert out_plain.psync = '1' report "application HOLD: cycles did not resume" severity failure;
     report "fetches " & natural'image(fetches_stack) & ", stack fetches " &
            natural'image(stack_fetches) & ", I/O cycles " & natural'image(io_cycles);
     report "ALL OK";

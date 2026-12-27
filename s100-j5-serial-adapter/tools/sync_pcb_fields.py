@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Copy the Datasheet field and the hidden Candidate field from the schematic into the existing board.
+"""Copy value, DNP, Datasheet and the hidden Candidate field from the schematic into the existing board.
 
-Use this after a text-only schematic change (gen_schematic.py) instead of regenerating and re-routing the board.
+Use this after a schematic change that does not move parts (gen_schematic.py) instead of regenerating and re-routing the board.
 Run from the project folder:  python3 tools/sync_pcb_fields.py
 """
 import os
@@ -24,6 +24,13 @@ def main():
     changed = 0
     for fp in board.GetFootprints():
         c = comps[fp.GetReference()]
+        if fp.GetValue() != c['value']:
+            fp.SetValue(c['value'])
+            changed += 1
+        want_dnp = 'dnp' in c['props']
+        if fp.IsDNP() != want_dnp:
+            fp.SetDNP(want_dnp)
+            changed += 1
         ds = c['fields'].get('Datasheet', '')
         if ds and fp.GetField('Datasheet').GetText() != ds:
             fp.GetField('Datasheet').SetText(ds)

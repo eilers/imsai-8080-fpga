@@ -93,6 +93,11 @@ begin
     severity failure;
 
   u_sync : entity work.s100_slave_sync
+    generic map (
+      SYNC_A_HI    => false,
+      SYNC_DATA    => true,
+      SYNC_PHANTOM => false
+    )
     port map (
       clk => clk, rst => rst, slave_ok => slave_ok,
       bus_rx_valid => bus_rx_valid, do_rx_valid => do_rx_valid,

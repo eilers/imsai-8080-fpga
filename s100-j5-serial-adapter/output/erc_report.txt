@@ -1,9 +1,24 @@
-ERC report (2026-12-20T18:44:39, Encoding UTF8)
+ERC report (2026-12-21T10:07:11, Encoding UTF8)
 Report includes: Errors, Warnings, Exclusions
 
 ***** Sheet /
+[lib_symbol_mismatch]: Symbol 'LED' doesn't match copy in library 'Device'
+    ; warning
+    @(142.24 mm, 355.60 mm): Symbol D2 [LED]
+[lib_symbol_mismatch]: Symbol 'LED' doesn't match copy in library 'Device'
+    ; warning
+    @(177.80 mm, 355.60 mm): Symbol D3 [LED]
+[lib_symbol_mismatch]: Symbol 'LED' doesn't match copy in library 'Device'
+    ; warning
+    @(213.36 mm, 355.60 mm): Symbol D4 [LED]
+[footprint_link_issues]: Footprint 'DSUB-9_Female_Horizontal_P2.77x2.84mm_EdgePinOffset4.94mm_Housed_MountingHolesOffset7.48mm' not found in library 'Connector_Dsub'
+    ; warning
+    @(523.24 mm, 447.04 mm): Symbol J4 [DE9_Receptacle_MountingHoles]
+[lib_symbol_issues]: Symbol 'DE9_Receptacle_MountingHoles' not found in symbol library 'Connector'
+    ; warning
+    @(523.24 mm, 447.04 mm): Symbol J4 [DE9_Receptacle_MountingHoles]
 
- ** ERC messages: 0  Errors 0  Warnings 0
+ ** ERC messages: 5  Errors 0  Warnings 5
 
  ** Ignored checks:
     - Four connection points are joined together
