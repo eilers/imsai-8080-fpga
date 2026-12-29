@@ -40,6 +40,17 @@ See folder `./s100-bus-master`
 
 The first FPGA implementation can be found in the folder `./s100-bus-master-fpga`. This code only contains some test code for debugging the S100 bus.
 
+## Bus Client
+
+I wanted to use one PCB for (hopefully) all possible client boards that I would need. A bootstrap-rom that allows to upload software via serial bus was needed, too.
+So I used the documentation for RAM 4A-4 and MIO (Multiple Input Output Board) to design a board that should support IN/OUT addressing and DMA. We should therefore be able to emulate all sorts of boards. The matching [FPGA-Design](./s100-bus-client-fpga/README.md) uses multiple personalities so that one board can behave like multiple client cards at once. An adapter board is used for interfacing purposes. The following personalities are planned for now:
+
+1. Serial I/O for connecting a terminal using RS-232. This requires a the matching [s100-jb-serial_adapter card connected](./s100-j5-serial-adapter/README.md) 
+2. A 64K RAM card that supports memory protection with an interrupt triggered when protection is violated. So this should be compatible with the RAM-4A board.
+3. Boot-ROM that is using the PHANTOM* line to create a temporarily overlay that is used at startup.
+
+You will find more details about these personalities in the [sio2-personality.md](./s100-bus-client-fpga/docs/sio2-personality.md)
+
 ## Architecture decisions
 
 Numbered decision records live in [`design/`](design/README.md).

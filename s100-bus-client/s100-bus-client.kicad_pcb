@@ -40083,7 +40083,7 @@
 		(uuid "e54361a1-2f4a-4e95-9a23-01cf82065762")
 	)
 	(gr_text "S-100 Bus Client\nby Stefan Eilers\nRev. 2 - 16.12.2026\nhttps://github.com/eilers/imsai-8080-fpga"
-		(at 221.5 144.5 0)
+		(at 32 68.75 0)
 		(layer "F.SilkS")
 		(uuid "7b0b32fd-f8a9-487b-b189-539898565645")
 		(effects
