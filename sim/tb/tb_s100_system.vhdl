@@ -203,6 +203,9 @@ architecture sim of tb_s100_system is
   signal ext_irq_arm       : std_logic := '0';
   signal ext_phantom_en    : std_logic := '0';
   signal ext_dma_mem_en    : std_logic := '1';
+  -- Set during an INP FEh that must not be answered, so the DI monitor does
+  -- not require a driven data byte. The client DI driver must stay off.
+  signal di_unanswered_ok  : std_logic := '0';
 
   -- Protocol and 2 MHz timing monitor state
   signal poc_released      : boolean := false;
@@ -252,6 +255,7 @@ architecture sim of tb_s100_system is
   signal t1_err_cnt        : natural := 0;
   signal di_err_cnt        : natural := 0;
   signal mwrt_err_cnt      : natural := 0;
+  signal mwrt_io_err_cnt   : natural := 0;
   signal turn_err_cnt      : natural := 0;
   signal status_err_cnt    : natural := 0;
   signal min_status_hold_ns : time := 9999 ns;
@@ -1151,10 +1155,12 @@ begin
   di_timing_mon : process
     variable t_start : time;
     variable elapsed : time;
+    variable unanswered : boolean;
   begin
     wait until poc_released;
     loop
       wait until rising_edge(pdbin) and pdbin = '1';
+      unanswered := false;
       if to_x01(smemr) = '1' or to_x01(sinp) = '1' or to_x01(sinta) = '1' then
         t_start := now;
         -- Check break-before-make: di_bus must start from weak 'H'/'Z' before slave drives
@@ -1162,27 +1168,43 @@ begin
           di_err_cnt <= di_err_cnt + 1;
           assert false report "Break-before-make violation: DI bus already driven at pDBIN rising" severity error;
         end if;
-        while not all_01(di_bus) loop
+        if di_unanswered_ok = '1' and to_x01(sinp) = '1' then
+          -- An unselected INP FEh must leave DI floating for the whole strobe.
+          unanswered := true;
+          while to_x01(pdbin) = '1' loop
+            if any_drv(c_bus_drv.di_bus) then
+              di_err_cnt <= di_err_cnt + 1;
+              assert false
+                report "unanswered INP FEh: client drove DI" severity error;
+              exit;
+            end if;
+            wait on pdbin, c_bus_drv;
+          end loop;
+        else
+          while not all_01(di_bus) loop
+            elapsed := now - t_start;
+            if elapsed >= 70 ns then
+              exit;
+            end if;
+            wait on di_bus for (70 ns - elapsed);
+          end loop;
           elapsed := now - t_start;
-          if elapsed >= 70 ns then
-            exit;
+          if not (all_01(di_bus) and elapsed <= 70 ns) then
+            di_err_cnt <= di_err_cnt + 1;
+            assert false
+              report "2 MHz timing violation: DI not valid within 70 ns after pDBIN rising (elapsed=" &
+                     time'image(elapsed) & ")" severity error;
           end if;
-          wait on di_bus for (70 ns - elapsed);
-        end loop;
-        elapsed := now - t_start;
-        if not (all_01(di_bus) and elapsed <= 70 ns) then
-          di_err_cnt <= di_err_cnt + 1;
-          assert false
-            report "2 MHz timing violation: DI not valid within 70 ns after pDBIN rising (elapsed=" &
-                   time'image(elapsed) & ")" severity error;
-        end if;
-        cov_di_valid <= cov_di_valid + 1;
-        if elapsed > max_di_valid_ns then
-          max_di_valid_ns <= elapsed;
+          cov_di_valid <= cov_di_valid + 1;
+          if elapsed > max_di_valid_ns then
+            max_di_valid_ns <= elapsed;
+          end if;
         end if;
       end if;
 
-      wait until falling_edge(pdbin) and pdbin'last_value = '1';
+      if not unanswered then
+        wait until falling_edge(pdbin) and pdbin'last_value = '1';
+      end if;
       t_start := now;
       while not is_weak_high(di_bus) loop
         elapsed := now - t_start;
@@ -1286,6 +1308,22 @@ begin
             ad_margin := now - t_mwrt_end;
           end if;
         end if;
+      end if;
+    end loop;
+  end process;
+
+  -- CP-A must keep MWRT low for the whole I/O write. Checking MWRT only after
+  -- the cycle misses a pulse that has already returned to idle.
+  mwrt_io_mon : process
+  begin
+    wait until poc_released;
+    loop
+      wait on mwrt, sout;
+      if to_x01(mwrt) = '1' and to_x01(sout) = '1' then
+        mwrt_io_err_cnt <= mwrt_io_err_cnt + 1;
+        assert false
+          report "MWRT rose while sOUT was active" severity error;
+        wait until to_x01(mwrt) /= '1' or to_x01(sout) /= '1';
       end if;
     end loop;
   end process;
@@ -1695,7 +1733,7 @@ begin
     procedure end_scenario(label_s : string; fail_at_start : natural) is
       variable mon_now : natural;
     begin
-      mon_now := cont_err_cnt + t1_err_cnt + di_err_cnt + mwrt_err_cnt + turn_err_cnt + status_err_cnt + stval_err_cnt + aphi_err_cnt + wrhold_err_cnt + dbas_err_cnt + twr_err_cnt + wrsetup_err_cnt;
+      mon_now := cont_err_cnt + t1_err_cnt + di_err_cnt + mwrt_err_cnt + mwrt_io_err_cnt + turn_err_cnt + status_err_cnt + stval_err_cnt + aphi_err_cnt + wrhold_err_cnt + dbas_err_cnt + twr_err_cnt + wrsetup_err_cnt;
       if fail_cnt = fail_at_start then
         report "[PASS] " & label_s & " (mon_errs=" & integer'image(mon_now) & ")" severity note;
       else
@@ -1759,6 +1797,16 @@ begin
       cosim_cmd.req <= '0';
       wait until cosim_rsp.ack = '0';
       wait for 300 ns; -- ensure ST_IDLE and client settle cleanly
+    end procedure;
+
+    procedure run_inp_fe_unanswered is
+      variable dummy : std_logic_vector(7 downto 0);
+    begin
+      di_unanswered_ok <= '1';
+      wait for 0 ns;
+      run_bus_cycle(CYC_IO_READ, '0', '0', x"00FE", x"00", dummy);
+      di_unanswered_ok <= '0';
+      wait for 0 ns;
     end procedure;
 
     procedure run_dma_via_io(
@@ -1942,18 +1990,31 @@ begin
     check(to_x01(int_n) = '1', "S1: INT* not cleared by RESET*");
     run_bus_cycle(CYC_MEM_READ, '0', '0', x"0410", x"00", rd);
     check(rd = x"5A", "S1: RAM content 0410h not preserved across RESET*! got=" & to_hstring(rd));
+    run_bus_cycle(CYC_MEM_WRITE, '0', '0', x"0410", x"5B", rd);
+    run_bus_cycle(CYC_MEM_READ,  '0', '0', x"0410", x"00", rd);
+    check(rd = x"5B", "S1: RESET* did not clear write protection, got=" & to_hstring(rd));
 
     -- Protect again then test SLAVE_CLR* pulse
     run_bus_cycle(CYC_IO_WRITE,  '0', '0', x"00FE", x"06", rd);
     run_bus_cycle(CYC_MEM_WRITE, '0', '0', x"0410", x"44", rd);
     check(to_x01(int_n) = '0', "S1: write-protect violation 2 did not assert INT*");
+    run_bus_cycle(CYC_MEM_READ,  '0', '0', x"0410", x"00", rd);
+    check(rd = x"5B", "S1: protected block was overwritten before SLAVE_CLR*! got=" & to_hstring(rd));
     tb_slave_clr_pull <= '1';
     wait for 200 ns;
     tb_slave_clr_pull <= '0';
     wait for 200 ns;
     check(to_x01(int_n) = '1', "S1: INT* not cleared by SLAVE_CLR*");
     run_bus_cycle(CYC_MEM_READ, '0', '0', x"0410", x"00", rd);
-    check(rd = x"5A", "S1: RAM content 0410h not preserved across SLAVE_CLR*");
+    check(rd = x"5B", "S1: RAM content 0410h not preserved across SLAVE_CLR*");
+    run_bus_cycle(CYC_MEM_WRITE, '0', '0', x"0410", x"5C", rd);
+    run_bus_cycle(CYC_MEM_READ,  '0', '0', x"0410", x"00", rd);
+    check(rd = x"5C", "S1: SLAVE_CLR* did not clear write protection, got=" & to_hstring(rd));
+    run_inp_fe_unanswered;
+    run_bus_cycle(CYC_IO_WRITE, '0', '0', x"00FE", x"03", rd); -- select bank 0
+    run_bus_cycle(CYC_IO_READ,  '0', '0', x"00FE", x"00", rd);
+    check(rd = x"0F", "S1: INP FEh expected 0Fh after protection clear, got " & to_hstring(rd));
+    run_inp_fe_unanswered;
     end_scenario("Scenario 1: POC*, RESET*, SLAVE_CLR*, RAM retention & protection reset", sc_fail);
 
     if not CLIENT_DMA then
@@ -2021,15 +2082,48 @@ begin
     check(rd = x"2B", "S2: 32 KiB boundary 8000h readback failed");
 
     -- Port FEh bank select + INP FEh status readback + unprotect
+    run_bus_cycle(CYC_MEM_WRITE, '0', '0', x"0410", x"B4", rd);
+    run_inp_fe_unanswered;
     run_bus_cycle(CYC_IO_WRITE, '0', '0', x"00FE", x"03", rd); -- select bank 0 (blocks 0..3)
     run_bus_cycle(CYC_IO_READ,  '0', '0', x"00FE", x"00", rd);
     check(rd = x"0F", "S2: INP FEh expected 0Fh (all 4 unprotected), got " & to_hstring(rd));
+    run_inp_fe_unanswered;
     run_bus_cycle(CYC_IO_WRITE, '0', '0', x"00FE", x"06", rd); -- protect blk 1
+    run_bus_cycle(CYC_MEM_WRITE, '0', '0', x"0410", x"33", rd);
+    check(to_x01(int_n) = '0', "S2: write-protect violation did not assert INT*");
+    run_bus_cycle(CYC_MEM_READ,  '0', '0', x"0410", x"00", rd);
+    check(rd = x"B4", "S2: protected block 0410h was overwritten, got " & to_hstring(rd));
     run_bus_cycle(CYC_IO_WRITE, '0', '0', x"00FE", x"03", rd); -- select bank 0
     run_bus_cycle(CYC_IO_READ,  '0', '0', x"00FE", x"00", rd);
     check(rd = x"0D", "S2: INP FEh expected 0Dh (blk 1 protected), got " & to_hstring(rd));
     run_bus_cycle(CYC_IO_WRITE, '0', '0', x"00FE", x"05", rd); -- unprotect blk 1 (0001_01)
+    run_bus_cycle(CYC_IO_WRITE, '0', '0', x"00FE", x"03", rd); -- select bank 0
+    run_bus_cycle(CYC_IO_READ,  '0', '0', x"00FE", x"00", rd);
+    check(rd = x"0F", "S2: INP FEh expected 0Fh after unprotect, got " & to_hstring(rd));
+    run_bus_cycle(CYC_MEM_WRITE, '0', '0', x"0410", x"C5", rd);
+    run_bus_cycle(CYC_MEM_READ,  '0', '0', x"0410", x"00", rd);
+    check(rd = x"C5", "S2: write after unprotect of 0410h failed, got " & to_hstring(rd));
     run_bus_cycle(CYC_IO_WRITE, '0', '0', x"00FE", x"00", rd); -- clear wp_int
+    wait for 200 ns;
+    check(to_x01(int_n) = '1', "S2: INT* not cleared by OUT FEh function 00");
+
+    -- Bank 15 / block 63: FFFFh is A15..A10 = 63. Protect FEh, select F3h, status F7h.
+    run_bus_cycle(CYC_MEM_WRITE, '0', '0', x"FFFF", x"A1", rd);
+    run_bus_cycle(CYC_IO_WRITE,  '0', '0', x"00FE", x"FE", rd); -- protect blk 63
+    run_bus_cycle(CYC_MEM_WRITE, '0', '0', x"FFFF", x"00", rd);
+    check(to_x01(int_n) = '0', "S2: block 63 write-protect violation did not assert INT*");
+    run_bus_cycle(CYC_MEM_READ,  '0', '0', x"FFFF", x"00", rd);
+    check(rd = x"A1", "S2: protected block 63 was overwritten, got " & to_hstring(rd));
+    run_bus_cycle(CYC_IO_WRITE, '0', '0', x"00FE", x"F3", rd); -- select bank 15
+    run_bus_cycle(CYC_IO_READ,  '0', '0', x"00FE", x"00", rd);
+    check(rd = x"F7", "S2: INP FEh expected F7h (bank 15, block 63 protected), got " & to_hstring(rd));
+    run_bus_cycle(CYC_IO_WRITE, '0', '0', x"00FE", x"FD", rd); -- unprotect blk 63
+    run_bus_cycle(CYC_MEM_WRITE, '0', '0', x"FFFF", x"B2", rd);
+    run_bus_cycle(CYC_MEM_READ,  '0', '0', x"FFFF", x"00", rd);
+    check(rd = x"B2", "S2: write after unprotect of block 63 failed, got " & to_hstring(rd));
+    run_bus_cycle(CYC_IO_WRITE, '0', '0', x"00FE", x"00", rd);
+    wait for 200 ns;
+    check(to_x01(int_n) = '1', "S2: INT* not cleared after block 63 checks");
 
     -- Back-to-back write-then-read probe for Stage c MWRT hold inspection
     b2b_probe_active <= true;
@@ -2076,7 +2170,6 @@ begin
     run_bus_cycle(CYC_IO_WRITE,  '0', '0', x"00F0", x"5A", rd);
     check(last_t1_status = x"10",
           "S3: OUT F0h status expected 10h, got " & to_hstring(last_t1_status));
-    check(to_x01(mwrt) = '0', "S3: MWRT must stay 0 after OUT cycle");
 
     run_bus_cycle(CYC_IO_READ, '0', '0', x"00F0", x"00", rd);
     check(last_t1_status = x"42" and rd = x"5A",
@@ -2318,6 +2411,28 @@ begin
     wait for 50 ns;
     run_bus_cycle(CYC_MEM_READ, '0', '0', x"2000", x"00", rd);
     check(rd = x"77", "S7: Client RAM was overwritten while PHANTOM* was active! got=" & to_hstring(rd));
+
+    -- 2000h is block 8. A protected write while PHANTOM* is low must not set INT*.
+    run_bus_cycle(CYC_IO_WRITE, '0', '0', x"00FE", x"00", rd); -- clear any earlier INT*
+    wait for 200 ns;
+    check(to_x01(int_n) = '1', "S7: INT* not idle before protected PHANTOM* write");
+    run_bus_cycle(CYC_IO_WRITE, '0', '0', x"00FE", x"22", rd); -- protect blk 8 (2000h..23FFh)
+    ext_phantom_en <= '1';
+    wait for 50 ns;
+    run_bus_cycle(CYC_MEM_WRITE, '0', '0', x"2000", x"88", rd);
+    check(to_x01(int_n) = '1', "S7: PHANTOM* write into a protected block asserted INT*");
+    ext_phantom_en <= '0';
+    wait for 50 ns;
+    run_bus_cycle(CYC_MEM_READ, '0', '0', x"2000", x"00", rd);
+    check(rd = x"77", "S7: protected PHANTOM* write changed 2000h, got " & to_hstring(rd));
+    run_bus_cycle(CYC_MEM_WRITE, '0', '0', x"2000", x"88", rd);
+    check(to_x01(int_n) = '0', "S7: protected write after PHANTOM* release did not assert INT*");
+    run_bus_cycle(CYC_MEM_READ, '0', '0', x"2000", x"00", rd);
+    check(rd = x"77", "S7: protected write after PHANTOM* release changed 2000h, got " & to_hstring(rd));
+    run_bus_cycle(CYC_IO_WRITE, '0', '0', x"00FE", x"21", rd); -- unprotect blk 8
+    run_bus_cycle(CYC_IO_WRITE, '0', '0', x"00FE", x"00", rd);
+    wait for 200 ns;
+    check(to_x01(int_n) = '1', "S7: INT* not cleared after protected PHANTOM* checks");
     end_scenario("Scenario 7: PHANTOM* overlay read & write suppression", sc_fail);
 
     ---------------------------------------------------------------------------
@@ -2486,7 +2601,7 @@ begin
     ---------------------------------------------------------------------------
     -- Final Summary Report
     ---------------------------------------------------------------------------
-    mon_total := cont_err_cnt + t1_err_cnt + di_err_cnt + mwrt_err_cnt + turn_err_cnt + status_err_cnt + stval_err_cnt +
+    mon_total := cont_err_cnt + t1_err_cnt + di_err_cnt + mwrt_err_cnt + mwrt_io_err_cnt + turn_err_cnt + status_err_cnt + stval_err_cnt +
                  aphi_err_cnt + wrhold_err_cnt + dbas_err_cnt + twr_err_cnt + wrsetup_err_cnt + dma_keep_err_cnt;
     cov_check("contention (sampled cycles x 100 / elapsed cycles)",
               cov_cont_cycles * 100, COV_MIN_CONT_PERCENT * (now / CLK_PERIOD));
@@ -2524,6 +2639,7 @@ begin
            ", t1=" & integer'image(t1_err_cnt) &
            ", di=" & integer'image(di_err_cnt) &
            ", mwrt=" & integer'image(mwrt_err_cnt) &
+           ", mwrt_io=" & integer'image(mwrt_io_err_cnt) &
            ", turn=" & integer'image(turn_err_cnt) &
            ", status=" & integer'image(status_err_cnt) &
            ", stval=" & integer'image(stval_err_cnt) &

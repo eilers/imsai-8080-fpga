@@ -106,8 +106,8 @@ nvc --std=2008 --work="$WORK_DIR" -a \
   s100-bus-client-fpga/s100_client_bus_control.vhdl \
   s100-bus-client-fpga/s100_client_dma_cycle.vhdl \
   s100-bus-client-fpga/s100_client_bus_interface.vhdl \
-  s100-bus-client-fpga/personality_ram4a4.vhdl \
   s100-bus-client-fpga/s100_slave_sync.vhdl \
+  s100-bus-client-fpga/personality_ram4a4.vhdl \
   s100-bus-client-fpga/usart8251.vhdl \
   s100-bus-client-fpga/personality_sio2.vhdl \
   s100-bus-client-fpga/bootrom_image_pkg.vhdl \

@@ -9,17 +9,15 @@
 --     s100_client_bus_control can pre-switch to P_SLAVE_RD; ls_di_tx_oe_n is
 --     then enabled directly from raw pDBIN (< 25 ns to DI valid).
 --   * Honours PHANTOM* (pin 67, active low): disables RAM read/write while a
---     phantom overlay memory is active. The pin passes a two-flop synchronizer.
+--     phantom overlay memory is active. The pin passes the two-flop
+--     synchronizer in s100_slave_sync.
 --     phantom_ovl_i is the boot-ROM overlay mask; it is already in clk, so the
 --     RAM applies it in the same clock as the synchronized address and sMEMR.
 --   * Honours sINTA (pin 96): never responds during interrupt acknowledge.
 --   * Supports RAM 4A-4 Port FEh (write protect / unprotect / status / INT*
 --     clear per 1 KiB block across all 64 KiB). All 64 blocks start
 --     unprotected on reset (RESET*, POC*, or SLAVE_CLR*).
---   * Gates sampling of U5..U7 (address/status) and U13 (DO) with bus_rx_valid
---     and do_rx_valid so the 20 ns P_OFF break-before-make window never feeds
---     tri-state ('Z' -> 'X') into synchronizers.
---   * Address, data and status each pass a two-flop synchronizer into clk.
+--   * Bus inputs are captured by s100_slave_sync (design decision 0005).
 -------------------------------------------------------------------------------
 library ieee;
 use ieee.std_logic_1164.all;
@@ -66,76 +64,19 @@ architecture rtl of personality_ram4a4 is
   type ram_t is array (0 to 65535) of std_logic_vector(7 downto 0);
   signal ram : ram_t := (others => (others => '0'));
 
-  -- Address and DO: two-flop synchronizers into clk. The second stage is the
-  -- value used by the RAM. Address and status therefore become valid together.
-  signal a_meta      : std_logic_vector(15 downto 0) := (others => '0');
-  signal a_q         : std_logic_vector(15 downto 0) := (others => '0');
-  signal d_meta      : std_logic_vector(7 downto 0)  := (others => '0');
-  signal d_q         : std_logic_vector(7 downto 0)  := (others => '0');
-  signal ram_rdata_q : std_logic_vector(7 downto 0)  := (others => '0');
-
-  -- Synchronizers for always-enabled inputs (U11 / TN0702).
-  signal pdbin_meta   : std_logic := '0';
-  signal pdbin_s      : std_logic := '0';
-  signal pwr_meta     : std_logic := '1';
-  signal pwr_s        : std_logic := '1';
-  signal mwrt_meta    : std_logic := '0';
-  signal mwrt_s       : std_logic := '0';
-  signal phantom_meta : std_logic := '1';
-  signal phantom_s    : std_logic := '1';
-
-  -- Synchronizers for gated inputs (U5..U7). Held during P_OFF dead-time.
-  signal smemr_meta : std_logic := '0';
-  signal smemr_s    : std_logic := '0';
-  signal sout_meta  : std_logic := '0';
-  signal sout_s     : std_logic := '0';
-  signal sinp_meta  : std_logic := '0';
-  signal sinp_s     : std_logic := '0';
-  signal sinta_meta : std_logic := '0';
-  signal sinta_s    : std_logic := '0';
-
-  attribute ASYNC_REG : string;
-  attribute ASYNC_REG of a_meta       : signal is "TRUE";
-  attribute ASYNC_REG of a_q          : signal is "TRUE";
-  attribute ASYNC_REG of d_meta       : signal is "TRUE";
-  attribute ASYNC_REG of d_q          : signal is "TRUE";
-  attribute ASYNC_REG of pdbin_meta   : signal is "TRUE";
-  attribute ASYNC_REG of pdbin_s      : signal is "TRUE";
-  attribute ASYNC_REG of pwr_meta     : signal is "TRUE";
-  attribute ASYNC_REG of pwr_s        : signal is "TRUE";
-  attribute ASYNC_REG of mwrt_meta    : signal is "TRUE";
-  attribute ASYNC_REG of mwrt_s       : signal is "TRUE";
-  attribute ASYNC_REG of phantom_meta : signal is "TRUE";
-  attribute ASYNC_REG of phantom_s    : signal is "TRUE";
-  attribute ASYNC_REG of smemr_meta   : signal is "TRUE";
-  attribute ASYNC_REG of smemr_s      : signal is "TRUE";
-  attribute ASYNC_REG of sout_meta    : signal is "TRUE";
-  attribute ASYNC_REG of sout_s       : signal is "TRUE";
-  attribute ASYNC_REG of sinp_meta    : signal is "TRUE";
-  attribute ASYNC_REG of sinp_s       : signal is "TRUE";
-  attribute ASYNC_REG of sinta_meta   : signal is "TRUE";
-  attribute ASYNC_REG of sinta_s      : signal is "TRUE";
-  attribute DONT_TOUCH : string;
-  attribute DONT_TOUCH of a_meta       : signal is "TRUE";
-  attribute DONT_TOUCH of a_q          : signal is "TRUE";
-  attribute DONT_TOUCH of d_meta       : signal is "TRUE";
-  attribute DONT_TOUCH of d_q          : signal is "TRUE";
-  attribute DONT_TOUCH of pdbin_meta   : signal is "TRUE";
-  attribute DONT_TOUCH of pdbin_s      : signal is "TRUE";
-  attribute DONT_TOUCH of pwr_meta     : signal is "TRUE";
-  attribute DONT_TOUCH of pwr_s        : signal is "TRUE";
-  attribute DONT_TOUCH of mwrt_meta    : signal is "TRUE";
-  attribute DONT_TOUCH of mwrt_s       : signal is "TRUE";
-  attribute DONT_TOUCH of phantom_meta : signal is "TRUE";
-  attribute DONT_TOUCH of phantom_s    : signal is "TRUE";
-  attribute DONT_TOUCH of smemr_meta   : signal is "TRUE";
-  attribute DONT_TOUCH of smemr_s      : signal is "TRUE";
-  attribute DONT_TOUCH of sout_meta    : signal is "TRUE";
-  attribute DONT_TOUCH of sout_s       : signal is "TRUE";
-  attribute DONT_TOUCH of sinp_meta    : signal is "TRUE";
-  attribute DONT_TOUCH of sinp_s       : signal is "TRUE";
-  attribute DONT_TOUCH of sinta_meta   : signal is "TRUE";
-  attribute DONT_TOUCH of sinta_s      : signal is "TRUE";
+  -- Synchronized bus inputs from s100_slave_sync. a_q stays visible here so
+  -- the top-level bench can name the RAM address after the two-flop chain.
+  signal a_q         : std_logic_vector(15 downto 0);
+  signal d_q         : std_logic_vector(7 downto 0);
+  signal ram_rdata_q : std_logic_vector(7 downto 0) := (others => '0');
+  signal pdbin_s     : std_logic;
+  signal pwr_s       : std_logic;
+  signal mwrt_s      : std_logic;
+  signal phantom_s   : std_logic;
+  signal smemr_s     : std_logic;
+  signal sout_s      : std_logic;
+  signal sinp_s      : std_logic;
+  signal sinta_s     : std_logic;
 
   -- Edge latches so each strobe performs exactly one write or port action.
   signal write_seen : std_logic := '0';
@@ -158,6 +99,24 @@ architecture rtl of personality_ram4a4 is
   signal mem_rd_arm : std_logic;
   signal fe_rd_arm  : std_logic;
 begin
+  u_sync : entity work.s100_slave_sync
+    generic map (
+      SYNC_A_HI    => true,
+      SYNC_DATA    => true,
+      SYNC_PHANTOM => true,
+      SYNC_MWRT    => true
+    )
+    port map (
+      clk => clk, rst => rst, slave_ok => slave_ok,
+      bus_rx_valid => bus_rx_valid, do_rx_valid => do_rx_valid,
+      a_i => a_i, d_i => d_i, smemr_i => smemr_i, sout_i => sout_i,
+      sinp_i => sinp_i, sinta_i => sinta_i, pdbin_i => pdbin_i,
+      pwr_n_i => pwr_n_i, phantom_n_i => phantom_n_i, mwrt_i => mwrt_i,
+      a_q => a_q, d_q => d_q,
+      smemr_s => smemr_s, sout_s => sout_s, sinp_s => sinp_s, sinta_s => sinta_s,
+      pdbin_s => pdbin_s, pwr_s => pwr_s, phantom_s => phantom_s, mwrt_s => mwrt_s
+    );
+
   -- Arm slave read early (during T1) so bus_control enters P_SLAVE_RD before pDBIN rises.
   mem_rd_arm <= '1' when (rst = '0' and slave_ok = '1' and smemr_s = '1' and
                           sinta_s = '0' and sout_s = '0' and sinp_s = '0' and
@@ -179,51 +138,6 @@ begin
     variable io_fe_wr   : boolean;
   begin
     if rising_edge(clk) then
-      -- Always-enabled bus inputs.
-      pdbin_meta   <= pdbin_i;
-      pdbin_s      <= pdbin_meta;
-      pwr_meta     <= pwr_n_i;
-      pwr_s        <= pwr_meta;
-      mwrt_meta    <= mwrt_i;
-      mwrt_s       <= mwrt_meta;
-      phantom_meta <= phantom_n_i;
-      phantom_s    <= phantom_meta;
-
-      -- First stage only: do not sample the pad while the receiver is off.
-      -- The second stage is a plain register with no clock enable, so
-      -- report_cdc sees a two-flop chain rather than a LUT between the flops.
-      a_q <= a_meta;
-      d_q <= d_meta;
-      if bus_rx_valid = '1' then
-        a_meta <= a_i;
-      end if;
-      if do_rx_valid = '1' then
-        d_meta <= d_i;
-      end if;
-
-      -- U5..U7 status inputs: only sample when receivers are active.
-      if slave_ok = '0' or rst = '1' then
-        smemr_meta <= '0';
-        smemr_s    <= '0';
-        sout_meta  <= '0';
-        sout_s     <= '0';
-        sinp_meta  <= '0';
-        sinp_s     <= '0';
-        sinta_meta <= '0';
-        sinta_s    <= '0';
-      else
-        smemr_s <= smemr_meta;
-        sout_s  <= sout_meta;
-        sinp_s  <= sinp_meta;
-        sinta_s <= sinta_meta;
-        if bus_rx_valid = '1' then
-          smemr_meta <= smemr_i;
-          sout_meta  <= sout_i;
-          sinp_meta  <= sinp_i;
-          sinta_meta <= sinta_i;
-        end if;
-      end if;
-
       -- Synchronous RAM read (allows Block RAM inference in Vivado).
       ram_rdata_q <= ram(to_integer(unsigned(a_q)));
 

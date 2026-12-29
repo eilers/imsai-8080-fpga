@@ -12,7 +12,7 @@ set -eu
 mkdir -p /tmp/work
 ghdl -a --std=08 --workdir=/tmp/work \
   s100_client_bus_control.vhdl s100_client_dma_cycle.vhdl s100_client_bus_interface.vhdl \
-  personality_ram4a4.vhdl s100_slave_sync.vhdl usart8251.vhdl personality_sio2.vhdl \
+  s100_slave_sync.vhdl personality_ram4a4.vhdl usart8251.vhdl personality_sio2.vhdl \
   bootrom_image_pkg.vhdl personality_bootrom.vhdl s100_client_main.vhdl \
   tb_s100_client_top.vhdl
 ghdl -e --std=08 --workdir=/tmp/work tb_s100_client_top

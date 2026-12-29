@@ -1,19 +1,20 @@
 -------------------------------------------------------------------------------
--- s100_slave_sync.vhdl - slave-side bus input capture shared by the I/O and
--- ROM personalities (personality_sio2, personality_bootrom).
+-- s100_slave_sync.vhdl - slave-side bus input capture shared by the client
+-- personalities (personality_ram4a4, personality_sio2, personality_bootrom).
+-- See design/0005-share-slave-bus-input-capture.md.
 --
--- Same capture rules as personality_ram4a4 (which keeps its own copy so the RAM
--- personality stays untouched): address and status are sampled only while the
--- A/S receivers are enabled and settled (bus_rx_valid), data only while the DO
--- receiver is (do_rx_valid), so the 20 ns break-before-make window never feeds
--- 'X' into the synchronizers. Address, data and status each pass a two-stage
--- synchronizer, so a_q is valid in the same clock as smemr_s / sinp_s / sout_s.
+-- Address and status are sampled only while the A/S receivers are enabled and
+-- settled (bus_rx_valid), data only while the DO receiver is (do_rx_valid), so
+-- the 20 ns break-before-make window never feeds 'X' into the synchronizers.
+-- Address, data and status each pass a two-stage synchronizer, so a_q is valid
+-- in the same clock as smemr_s / sinp_s / sout_s.
 --
 -- Unused chains can be left out so DONT_TOUCH does not keep flops with no load:
 --   SYNC_A_HI     A15..A8 (SIO-2 uses only A7..A0)
 --   SYNC_DATA     DO7..DO0 (the boot ROM never reads the data bus)
 --   SYNC_PHANTOM  PHANTOM* (SIO-2 does not use it; the boot ROM uses it only
 --                 when EXT_PHANTOM_SELECT is true and DRIVE_BUS_PHANTOM is false)
+--   SYNC_MWRT     pin 68 MWRT (only the RAM personality writes on MWRT)
 -------------------------------------------------------------------------------
 library ieee;
 use ieee.std_logic_1164.all;
@@ -22,7 +23,8 @@ entity s100_slave_sync is
   generic (
     SYNC_A_HI    : boolean := true;
     SYNC_DATA    : boolean := true;
-    SYNC_PHANTOM : boolean := true
+    SYNC_PHANTOM : boolean := true;
+    SYNC_MWRT    : boolean := false
   );
   port (
     clk          : in  std_logic;
@@ -40,6 +42,7 @@ entity s100_slave_sync is
     pdbin_i     : in  std_logic;
     pwr_n_i     : in  std_logic;
     phantom_n_i : in  std_logic;
+    mwrt_i      : in  std_logic := '0';
 
     a_q       : out std_logic_vector(15 downto 0);
     d_q       : out std_logic_vector(7 downto 0);
@@ -49,7 +52,8 @@ entity s100_slave_sync is
     sinta_s   : out std_logic;
     pdbin_s   : out std_logic;
     pwr_s     : out std_logic;     -- pWR*, '0' = write strobe active
-    phantom_s : out std_logic      -- PHANTOM*, '0' = asserted
+    phantom_s : out std_logic;     -- PHANTOM*, '0' = asserted
+    mwrt_s    : out std_logic      -- MWRT, '1' = memory-write strobe active
   );
 end entity s100_slave_sync;
 
@@ -191,6 +195,27 @@ begin
 
   gen_no_phantom : if not SYNC_PHANTOM generate
     phantom_s <= '1';
+  end generate;
+
+  gen_mwrt : if SYNC_MWRT generate
+    signal mwrt_m, mwrt_r : std_logic := '0';
+    attribute ASYNC_REG of mwrt_m : signal is "TRUE";
+    attribute ASYNC_REG of mwrt_r : signal is "TRUE";
+    attribute DONT_TOUCH of mwrt_m : signal is "TRUE";
+    attribute DONT_TOUCH of mwrt_r : signal is "TRUE";
+  begin
+    process (clk)
+    begin
+      if rising_edge(clk) then
+        mwrt_m <= mwrt_i;
+        mwrt_r <= mwrt_m;
+      end if;
+    end process;
+    mwrt_s <= mwrt_r;
+  end generate;
+
+  gen_no_mwrt : if not SYNC_MWRT generate
+    mwrt_s <= '0';
   end generate;
 
   a_q(7 downto 0) <= a_r_lo;

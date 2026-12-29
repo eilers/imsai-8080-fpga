@@ -95,8 +95,8 @@ set client_srcs [list \
     [file join $client_dir s100_client_bus_control.vhdl] \
     [file join $client_dir s100_client_dma_cycle.vhdl] \
     [file join $client_dir s100_client_bus_interface.vhdl] \
-    [file join $client_dir personality_ram4a4.vhdl] \
     [file join $client_dir s100_slave_sync.vhdl] \
+    [file join $client_dir personality_ram4a4.vhdl] \
     [file join $client_dir usart8251.vhdl] \
     [file join $client_dir personality_sio2.vhdl] \
     [file join $client_dir bootrom_image_pkg.vhdl] \

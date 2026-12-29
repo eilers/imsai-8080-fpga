@@ -87,8 +87,8 @@ switch -exact -- $which {
         ## Same file set and order as sim/run_cosim.sh. All personalities are read
         ## whatever the generics say, because the generics select them at elaboration.
         set srcs [list s100_client_bus_control.vhdl s100_client_dma_cycle.vhdl \
-                       s100_client_bus_interface.vhdl personality_ram4a4.vhdl \
-                       s100_slave_sync.vhdl usart8251.vhdl personality_sio2.vhdl \
+                       s100_client_bus_interface.vhdl s100_slave_sync.vhdl \
+                       personality_ram4a4.vhdl usart8251.vhdl personality_sio2.vhdl \
                        bootrom_image_pkg.vhdl personality_bootrom.vhdl \
                        s100_client_main.vhdl]
         ## Default configuration (RAM 4A-4 personality only).

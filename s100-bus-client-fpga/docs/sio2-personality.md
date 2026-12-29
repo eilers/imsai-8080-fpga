@@ -23,7 +23,7 @@ s100_client_main (generics select personalities)
 
 Read multiplexer (priority): DMA > SIO-2 > boot ROM > RAM. Each personality supplies `rd_req` and `rdata`; the multiplexer forwards exactly one to `slave_rd_req/slave_rdata`. With the default generics only the RAM personality is active and the behaviour is as before (the existing system test run still yields 71 checks per stage).
 
-Common input conditioning: `s100_slave_sync.vhdl` (2-FF synchronizer, controlled by `bus_rx_valid/do_rx_valid`, as with the RAM personality).
+Common input conditioning: `s100_slave_sync.vhdl` (2-FF synchronizer, controlled by `bus_rx_valid/do_rx_valid`). The RAM, serial, and boot ROM personalities all instantiate that block; see [design decision 0005](../../design/0005-share-slave-bus-input-capture.md).
 
 ## Registers (channel 1)
 
