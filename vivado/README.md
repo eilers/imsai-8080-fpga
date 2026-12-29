@@ -35,6 +35,9 @@ that path at 9.886 ns against the 12 ns limit.
 | `timing_reports.tcl` | Batch Tcl (Tool Command Language) for one top: synthesis (with the top-level generics), implementation, `report_timing_summary`, `report_timing` for the pad paths, `report_clock_interaction`, `report_cdc`, `check_timing`, `report_drc`, `report_io`, `report_methodology`, optional timing-simulation VHDL and SDF | ran on 22 December 2026 for the master, the default client, and the SIO-2 client configurations; results in `REMAINING_CHECKS.md` |
 | `run_vivado.sh` | Shell wrapper: sources `$VIVADO_SETTINGS`, runs the Tcl for master and client, then runs the parser; `VIVADO_GENERICS` selects client generics | ran on 22 December 2026 through `VIVADO_CMD` and the host launcher named above |
 | `create_projects.tcl` | Writes two saved Vivado GUI (graphical user interface) projects (`.xpr`) for the master and the default client | recreate path; `timing_reports.tcl` does not write a `.xpr` |
+| `PERMANENT_BITSTREAM.md` | How to store the master or client bitstream in the TE0725 flash, by hand in Vivado or with `program_flash.sh` | documentation; hardware was not programmed |
+| `program_flash.sh` | Writes a memory file from one bitstream and programs the TE0725 flash | `--mcs-only` writes the memory file; the flash write was not run |
+| `program_flash.tcl` | Vivado batch script called by `program_flash.sh` | memory-file step uses `write_cfgmem`; flash programming was not run |
 | `client_iob_post_synth.tcl` | After client synthesis, packs live strobe registers into the IOB (input/output block), same rule as `timing_reports.tcl` | attached to the client project `synth_1` run |
 | `USER_RUN_CHECKLIST.md` | Checklist for the SIO-2 client configurations | Run A, Run B and optional Run C were run on 22 December 2026; results in `REMAINING_CHECKS.md` |
 | `REMAINING_CHECKS.md` | Recorded `report_io`, DRC, CDC and checklist results | rewritten after the 22 December 2026 DMA clock-domain-crossing fix |
@@ -87,6 +90,12 @@ the same as `timing_reports.tcl`. Testbenches and the revision 1 files
 `s100_client_ram.vhdl` and `te0725_s100_client.xdc` are not added. The client
 synthesis run `synth_1` sources `client_iob_post_synth.tcl` after synthesis.
 The saved projects keep absolute paths to the repository that created them.
+
+A Hardware Manager **Program Device** of the `.bit` file loads the FPGA
+and is lost when the module power is removed. To keep the design, store
+the bitstream in the TE0725 flash. The short procedure, by hand or with
+`program_flash.sh`, is in
+[PERMANENT_BITSTREAM.md](PERMANENT_BITSTREAM.md).
 
 ### Client generics (default and SIO-2 configuration)
 

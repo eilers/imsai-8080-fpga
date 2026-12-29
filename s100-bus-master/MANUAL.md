@@ -282,6 +282,8 @@ J3 (bank 34 of the FPGA) carries the address, the clocks, the strobes, the statu
 
 The module's own 100 MHz oscillator is the timebase everything else is divided down from. The green user light-emitting diode on the module is wired but the demo does not blink it.
 
+A JTAG (Joint Test Action Group) load of the FPGA program lasts until the module power is removed. To store that program in the TE0725 flash, follow [`../vivado/PERMANENT_BITSTREAM.md`](../vivado/PERMANENT_BITSTREAM.md).
+
 Until the FPGA has finished loading its program, pull-up resistors hold the output-enable pins high. Those enables are active low, so a high switches the transceiver off. The one exception is U10, the clock chip, whose enable is tied on. Its inputs have resistors to ground, so PHI and CLOCK stay low until the FPGA starts driving them. During power-up the card therefore does not put an address or data on the bus, and the clocks sit low.
 
 ### Level shifters

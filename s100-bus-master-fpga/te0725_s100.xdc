@@ -2,6 +2,11 @@
 ## Trenz TE0725 (Artix-7 XC7A15T-1CSG324C), S-100 CPU-replacement board
 set_property CFGBVS VCCO [current_design]
 set_property CONFIG_VOLTAGE 3.3 [current_design]
+## The module flash is 256 Mbit (32 MB). A bitstream stored there needs
+## 32-bit Serial Peripheral Interface (SPI) addresses. Bus width 1 is the
+## width vivado/program_flash.sh writes into the memory file.
+set_property BITSTREAM.CONFIG.SPI_32BIT_ADDR YES [current_design]
+set_property BITSTREAM.CONFIG.SPI_BUSWIDTH 1 [current_design]
 
 ## on-board 100 MHz oscillator and user LED
 set_property -dict {PACKAGE_PIN P17 IOSTANDARD LVCMOS33} [get_ports clk_100mhz]

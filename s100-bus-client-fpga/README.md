@@ -30,6 +30,11 @@ Revision 2 uses these implementation inputs:
 The revision 1 files `s100_client_ram.vhdl` and `te0725_s100_client.xdc` are
 not the client image.
 
+A JTAG (Joint Test Action Group) program of the client bitstream lasts
+until the module power is removed. To store that bitstream in the
+TE0725 flash, follow
+[`../vivado/PERMANENT_BITSTREAM.md`](../vivado/PERMANENT_BITSTREAM.md).
+
 The constraints deliberately leave unused S-100 pins unconstrained. Add pins
 only after the corresponding client-card schematic and level-shifter channel
 exist.
