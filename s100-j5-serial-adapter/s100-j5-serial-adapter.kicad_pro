@@ -243,7 +243,7 @@
       "internal_id": "",
       "mfg": "",
       "mpn": "",
-      "sch_revision": "0"
+      "sch_revision": "1"
     },
     "layer_pairs": [],
     "layer_presets": [],
@@ -710,7 +710,7 @@
   "sheets": [
     [
       "15589273-f428-5eda-8c46-96d00d39e544",
-      "Root"
+      "s100-j5-serial-adapter"
     ]
   ],
   "text_variables": {},
