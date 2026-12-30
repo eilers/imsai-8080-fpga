@@ -5852,7 +5852,7 @@
 		)
 		(uuid "68af3f1c-c266-5644-bcb5-72dde38a08fc")
 	)
-	(text "Pin 1 = GND. TTL socket unused while R40/R44/R45 stay open; use the DB9 port."
+	(text "Pin 1 = GND. J2, D5 and D6 stay DNP; use the DB9 port."
 		(exclude_from_sim no)
 		(at 561.34 29.72 0)
 		(effects
@@ -5875,7 +5875,7 @@
 		)
 		(uuid "6b7b8ca4-4dca-5819-9380-73dbc997ca53")
 	)
-	(text "J2: USB-UART module socket (FTDI pin order) and ESD protection"
+	(text "J2: USB-UART module socket (FTDI pin order) and ESD protection (DNP)"
 		(exclude_from_sim no)
 		(at 561.34 25.4 0)
 		(effects
@@ -5931,7 +5931,7 @@
 		)
 		(uuid "75bd330d-7d5a-5815-9760-83f4424de0e2")
 	)
-	(text "D5/D6 are rail-to-rail ESD arrays, VCC pin 4 intentionally open (README 6.5)."
+	(text "D5/D6 stay DNP with J2. If fitted later: VCC pin 4 left open (README 6.5)."
 		(exclude_from_sim no)
 		(at 561.34 31.92 0)
 		(effects
@@ -19432,7 +19432,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp no)
+		(dnp yes)
 		(uuid "5f79fbd6-d3e7-5a9f-9f34-a305facbb97a")
 		(property "Reference" "D6"
 			(at 698.5 130.78 0)
@@ -19492,7 +19492,7 @@
 				(justify left)
 			)
 		)
-		(property "Candidate" "PRTR5V0U2X (Nexperia, SOT143B; pin 1 GND, 2 I/O1, 3 I/O2, 4 VCC) - datasheet of 1 April 2023 checked, VCC pin left open on purpose"
+		(property "Candidate" "PRTR5V0U2X (Nexperia, SOT143B; pin 1 GND, 2 I/O1, 3 I/O2, 4 VCC) - datasheet of 1 April 2023 checked, VCC pin left open on purpose - not fitted"
 			(at 693.42 144.78 0)
 			(hide yes)
 			(show_name no)
@@ -22838,7 +22838,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp no)
+		(dnp yes)
 		(uuid "a094b54d-063a-5fb4-92d8-05422cf1d224")
 		(property "Reference" "J2"
 			(at 660.4 63.5 0)
@@ -22898,7 +22898,7 @@
 				(justify left)
 			)
 		)
-		(property "Candidate" "Socket strip 1x6, 2.54 mm, THT, vertical"
+		(property "Candidate" "Socket strip 1x6, 2.54 mm, THT, vertical (TTL option, not fitted)"
 			(at 665.48 81.28 0)
 			(hide yes)
 			(show_name no)
@@ -23444,7 +23444,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp no)
+		(dnp yes)
 		(uuid "b5a8fa3c-3982-56ab-8d72-cb6bf8847275")
 		(property "Reference" "D5"
 			(at 614.68 153.64 0)
@@ -23504,7 +23504,7 @@
 				(justify left)
 			)
 		)
-		(property "Candidate" "PRTR5V0U2X (Nexperia, SOT143B; pin 1 GND, 2 I/O1, 3 I/O2, 4 VCC) - datasheet of 1 April 2023 checked, VCC pin left open on purpose"
+		(property "Candidate" "PRTR5V0U2X (Nexperia, SOT143B; pin 1 GND, 2 I/O1, 3 I/O2, 4 VCC) - datasheet of 1 April 2023 checked, VCC pin left open on purpose - not fitted"
 			(at 609.6 167.64 0)
 			(hide yes)
 			(show_name no)

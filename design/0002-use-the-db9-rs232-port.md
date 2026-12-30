@@ -4,7 +4,7 @@ Date: 2026-12-21
 
 ## Status
 
-Accepted
+Accepted for the DB9 host port. The consequence that `J2` remains fitted is superseded by [0006](0006-leave-the-ttl-connector-unpopulated.md).
 
 ## Context
 
@@ -21,7 +21,7 @@ A Mac, or any host without a built-in serial port, then needs a USB-RS-232 adapt
 
 ## Decision
 
-Use `J4` as the host port. Populate `U4`, `C6` to `C10`, `J4`, `R42`, and `R43`. Leave the TTL receive links `R40`, `R44`, and `R45` unpopulated, so a module on `J2` cannot drive the same FPGA inputs.
+Use `J4` as the host port. Populate `U4`, `C6` to `C10`, `J4`, `R42`, and `R43`. Leave the TTL receive links `R40`, `R44`, and `R45` unpopulated, so a module on `J2` cannot drive the same FPGA inputs. [0006](0006-leave-the-ttl-connector-unpopulated.md) later leaves `J2`, `D5`, and `D6` unpopulated as well.
 
 `J4` stays a female socket wired as DCE (Data Circuit-terminating Equipment), the same crossing as the computer end of the IMSAI SIO-2:
 
@@ -38,7 +38,7 @@ The client bitstream for this adapter must set `ENABLE_SIO2=true` and `ADP_FORCE
 ## Consequences
 
 - A host connects through a USB-RS-232 adapter with a male DB9 plug, or through a straight DB9 cable. A TTL cable on `J2` does not reach the FPGA while `R40` is open.
-- `J2` remains on the board. Restoring the TTL path means fitting `R40` and either `R44` or `R45`, and removing `R42` and `R43`.
+- `J2` remains on the board. Restoring the TTL path means fitting `R40` and either `R44` or `R45`, and removing `R42` and `R43`. The later population of `J2` is superseded by [0006](0006-leave-the-ttl-connector-unpopulated.md).
 - With `R44` open, pull-up `R35` holds `DSR1*` high. The 8251 status bit DSR (Data Set Ready) therefore reads not ready. The FPGA serial model does not block transfer on DSR. A program that waits for DSR hangs.
 - `SIO_CTS_ENABLE` still defaults to false, so a missing CTS does not block transmit.
 - The schematic, board populate flags, and bill of materials live under [`s100-j5-serial-adapter/`](../s100-j5-serial-adapter/). The connection procedure stays in [`s100-j5-serial-adapter/README.md`](../s100-j5-serial-adapter/README.md), section 3.4.

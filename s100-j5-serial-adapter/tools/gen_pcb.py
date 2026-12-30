@@ -143,7 +143,7 @@ def add_silk(board):
     names3 = ['GND', 'CTS#', 'NC', 'TXD', 'RXD', 'RTS#']
     for i, n in enumerate(names3):
         add_text(board, n, 8.0, 20.0 + 2.54 * i, 0.9, 0.18, just='left')
-    add_text(board, 'USB-UART module (FTDI order)', 86.0, 17.0, 0.8, 0.15, just='right')
+    add_text(board, 'J2 TTL (DNP)', 86.0, 17.0, 0.8, 0.15, just='right')
     add_text(board, 'CH2 (DNP)', 3.0, 17.0, 0.8, 0.15, just='left')
     add_text(board, 'VCC_HOST', 82.2, 40.0, 0.9, 0.18, just='left')
     add_text(board, 'open=off', 82.2, 42.5, 0.8, 0.15, just='left')

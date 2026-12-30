@@ -33,7 +33,7 @@ DS_PRTR_CAND = ('PRTR5V0U2X (Nexperia, SOT143B; pin 1 GND, 2 I/O1, 3 I/O2, 4 VCC
                 'VCC pin left open on purpose')
 
 S = Schematic(PROJECT, 'S-100 J5 Serial Adapter (profile serial v1)', '2026-12-21', '1', paper='A1',
-              comments=('Rev. 1: RS-232 DB9 adapter for the J5 expansion header of the S-100 bus client; TTL receive links left open',
+              comments=('Rev. 1: RS-232 DB9 adapter for the J5 expansion header of the S-100 bus client; TTL connector J2 and ESD arrays D5/D6 left unpopulated',
                         'Buffered protection (2 x 74LVC245), +5V of J1 pin 1 is deliberately not connected',
                         'Net names: * = active low, 0V = ground, +3V3_J5 = 3.3 V from J1 pin 3 only'))
 
@@ -209,21 +209,23 @@ res('R51', '330', 'HOST2_RTS*', 'CTS2_H*', HX + G * 14, G * 123, dnp=True)
 
 # ---- J2 + ESD + VCC_HOST option
 JX = G * 232
-block('J2: USB-UART module socket (FTDI pin order) and ESD protection', G * 220, G * 8, G * 296, G * 98,
-      'Pin 1 = GND (square pad). TTL socket stays on the board, but R40/R44/R45 are open.\n'
-      'Do not plug a TTL module while the DB9 port is the active host connection.\n'
+block('J2: USB-UART module socket (FTDI pin order) and ESD protection (DNP)', G * 220, G * 8, G * 296, G * 98,
+      'Pin 1 = GND (square pad). J2, D5 and D6 stay DNP: without R40/R44/R45 the TTL socket has no receive path.\n'
+      'The host connection is the DB9. Restore TTL only by fitting J2, D5, D6, R40 and R44 or R45, and removing R42/R43.\n'
       'D5/D6 are rail-to-rail ESD arrays, VCC pin 4 intentionally open (README 6.5).')
 S.place('Connector:Conn_01x06_Socket', 'J2', 'USB-UART MODULE (FTDI 6-pin)',
-        'Connector_PinSocket_2.54mm:PinSocket_1x06_P2.54mm_Vertical', JX + G * 30, G * 32,
-        fields=cand('J2', 'Socket strip 1x6, 2.54 mm, THT, vertical'),
+        'Connector_PinSocket_2.54mm:PinSocket_1x06_P2.54mm_Vertical', JX + G * 30, G * 32, dnp=True,
+        fields=cand('J2', 'Socket strip 1x6, 2.54 mm, THT, vertical (TTL option, not fitted)'),
         ref_at=(JX + G * 28, G * 25), val_at=(JX + G * 28, G * 40))
 for p, n in {1: '0V', 2: 'HOST_CTS*', 3: 'VCC_HOST', 4: 'HOST_TXD', 5: 'HOST_RXD', 6: 'HOST_P6'}.items():
     S.connect('J2', p, n)
 S.text('1 GND  2 CTS#  3 VCC  4 TXD  5 RXD  6 RTS#/DTR#', JX + G * 8, G * 44, size=1.27)
 S.text('(names from the PC/cable point of view)', JX + G * 8, G * 46, size=1.27)
-S.place('Power_Protection:PRTR5V0U2X', 'D5', 'PRTR5V0U2X', SOT143, JX + G * 8, G * 66, datasheet=DS_PRTR, fields=cand('D5', DS_PRTR_CAND),
+S.place('Power_Protection:PRTR5V0U2X', 'D5', 'PRTR5V0U2X', SOT143, JX + G * 8, G * 66, dnp=True, datasheet=DS_PRTR,
+        fields=cand('D5', DS_PRTR_CAND + ' - not fitted'),
         ref_at=(JX + G * 8 + 5.08, G * 66 - 14), val_at=(JX + G * 8 + 5.08, G * 66 + 15))
-S.place('Power_Protection:PRTR5V0U2X', 'D6', 'PRTR5V0U2X', SOT143, JX + G * 24, G * 66, datasheet=DS_PRTR, fields=cand('D6', DS_PRTR_CAND),
+S.place('Power_Protection:PRTR5V0U2X', 'D6', 'PRTR5V0U2X', SOT143, JX + G * 24, G * 66, dnp=True, datasheet=DS_PRTR,
+        fields=cand('D6', DS_PRTR_CAND + ' - not fitted'),
         ref_at=(JX + G * 24 + 5.08, G * 66 - 14), val_at=(JX + G * 24 + 5.08, G * 66 + 15))
 for ref, a, b in (('D5', 'HOST_CTS*', 'HOST_TXD'), ('D6', 'HOST_RXD', 'HOST_P6')):
     S.connect(ref, 1, '0V')

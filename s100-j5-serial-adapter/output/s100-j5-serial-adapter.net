@@ -2,7 +2,7 @@
 	(version "E")
 	(design
 		(source "/var/home/bazzite/Dokumente/Developer/imsai-8080-fpga/s100-j5-serial-adapter/s100-j5-serial-adapter.kicad_sch")
-		(date "2026-12-30T15:56:01")
+		(date "2026-12-30T16:16:56")
 		(tool "Eeschema 10.0.7")
 		(sheet
 			(number "1")
@@ -901,7 +901,7 @@
 			(datasheet "https://assets.nexperia.com/documents/data-sheet/PRTR5V0U2X.pdf")
 			(fields
 				(field
-					(name "Candidate") "PRTR5V0U2X (Nexperia, SOT143B; pin 1 GND, 2 I/O1, 3 I/O2, 4 VCC) - datasheet of 1 April 2023 checked, VCC pin left open on purpose")
+					(name "Candidate") "PRTR5V0U2X (Nexperia, SOT143B; pin 1 GND, 2 I/O1, 3 I/O2, 4 VCC) - datasheet of 1 April 2023 checked, VCC pin left open on purpose - not fitted")
 				(field
 					(name "Footprint") "Package_TO_SOT_SMD:SOT-143")
 				(field
@@ -917,7 +917,7 @@
 			)
 			(property
 				(name "Candidate")
-				(value "PRTR5V0U2X (Nexperia, SOT143B; pin 1 GND, 2 I/O1, 3 I/O2, 4 VCC) - datasheet of 1 April 2023 checked, VCC pin left open on purpose")
+				(value "PRTR5V0U2X (Nexperia, SOT143B; pin 1 GND, 2 I/O1, 3 I/O2, 4 VCC) - datasheet of 1 April 2023 checked, VCC pin left open on purpose - not fitted")
 			)
 			(property
 				(name "Sheetname")
@@ -926,6 +926,9 @@
 			(property
 				(name "Sheetfile")
 				(value "s100-j5-serial-adapter.kicad_sch")
+			)
+			(property
+				(name "dnp")
 			)
 			(property
 				(name "ki_keywords")
@@ -967,7 +970,7 @@
 			(datasheet "https://assets.nexperia.com/documents/data-sheet/PRTR5V0U2X.pdf")
 			(fields
 				(field
-					(name "Candidate") "PRTR5V0U2X (Nexperia, SOT143B; pin 1 GND, 2 I/O1, 3 I/O2, 4 VCC) - datasheet of 1 April 2023 checked, VCC pin left open on purpose")
+					(name "Candidate") "PRTR5V0U2X (Nexperia, SOT143B; pin 1 GND, 2 I/O1, 3 I/O2, 4 VCC) - datasheet of 1 April 2023 checked, VCC pin left open on purpose - not fitted")
 				(field
 					(name "Footprint") "Package_TO_SOT_SMD:SOT-143")
 				(field
@@ -983,7 +986,7 @@
 			)
 			(property
 				(name "Candidate")
-				(value "PRTR5V0U2X (Nexperia, SOT143B; pin 1 GND, 2 I/O1, 3 I/O2, 4 VCC) - datasheet of 1 April 2023 checked, VCC pin left open on purpose")
+				(value "PRTR5V0U2X (Nexperia, SOT143B; pin 1 GND, 2 I/O1, 3 I/O2, 4 VCC) - datasheet of 1 April 2023 checked, VCC pin left open on purpose - not fitted")
 			)
 			(property
 				(name "Sheetname")
@@ -992,6 +995,9 @@
 			(property
 				(name "Sheetfile")
 				(value "s100-j5-serial-adapter.kicad_sch")
+			)
+			(property
+				(name "dnp")
 			)
 			(property
 				(name "ki_keywords")
@@ -1568,7 +1574,7 @@
 			(footprint "Connector_PinSocket_2.54mm:PinSocket_1x06_P2.54mm_Vertical")
 			(fields
 				(field
-					(name "Candidate") "Socket strip 1x6, 2.54 mm, THT, vertical")
+					(name "Candidate") "Socket strip 1x6, 2.54 mm, THT, vertical (TTL option, not fitted)")
 				(field
 					(name "Footprint") "Connector_PinSocket_2.54mm:PinSocket_1x06_P2.54mm_Vertical")
 				(field
@@ -1585,7 +1591,7 @@
 			)
 			(property
 				(name "Candidate")
-				(value "Socket strip 1x6, 2.54 mm, THT, vertical")
+				(value "Socket strip 1x6, 2.54 mm, THT, vertical (TTL option, not fitted)")
 			)
 			(property
 				(name "Sheetname")
@@ -1594,6 +1600,9 @@
 			(property
 				(name "Sheetfile")
 				(value "s100-j5-serial-adapter.kicad_sch")
+			)
+			(property
+				(name "dnp")
 			)
 			(property
 				(name "ki_keywords")

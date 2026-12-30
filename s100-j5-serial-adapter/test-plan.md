@@ -55,7 +55,7 @@ Connection in `gen_board.py`/`client_board_*`: the `exp` lines would have to be 
 
 | Stage | Setup | Check | Passed if |
 |---|---|---|---|
-| H0 | Adapter alone, laboratory supply 3.3 V on J1 pin 3 and ground, **no** client card, nothing on `J2`. `R40`, `R44`, and `R45` stay open | Current (target under 30 mA with MAX3232), idle level at J4 pin 2 negative (mark), I2C read: ACK on address 0x50 | Voltages and RS-232 idle level. ACK shows that the EEPROM answers. The ID record is valid only after programming (section 3.2) |
+| H0 | Adapter alone, laboratory supply 3.3 V on J1 pin 3 and ground, **no** client card. `J2`, `D5`, `D6`, `R40`, `R44`, and `R45` stay DNP | Current (target under 30 mA with MAX3232), idle level at J4 pin 2 negative (mark), I2C read: ACK on address 0x50 | Voltages and RS-232 idle level. ACK shows that the EEPROM answers. The ID record is valid only after programming (section 3.2) |
 | H1 | Backfeed check: DB9 counterpart on, adapter 3.3 V off | Voltage at `TP2` and current from the counterpart into the adapter rail | no appreciable backfeed via the MAX3232 receivers |
 | H2 | Do not jumper `J4` pin 2 to pin 3 while a USB-RS-232 adapter occupies `J4`. A jumper on the same socket cannot be used together with the host cable, and a loop on the RS-232 side would not pass through the FPGA | Leave this stage unused. The first echo through the FPGA is H3 | not a pass/fail stage |
 | H3 | Adapter on client card (J5 cable). Bitstream with `ENABLE_SIO2=true` and `ADP_FORCE_ENABLE=true`. FPGA test image with echo `RXD1` to `TXD1`. Host: USB-RS-232 adapter with real RS-232 levels, straight cable into `J4` | Terminal: echo at 9600 and 115200 | no character loss at 1000 characters |

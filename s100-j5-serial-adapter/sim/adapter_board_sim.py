@@ -239,7 +239,7 @@ class Board:
         for name, pin in j1.items():
             if name in self.base_fpga:
                 self.add_drive(self.net_of('J1', pin), 'FPGA.' + name, self.base_fpga[name], 'strong')
-        if self.base_ttl:
+        if self.base_ttl and self.fitted('J2'):
             if 'TXD' in self.base_ttl:
                 self.add_drive(self.net_of('J2', 4), 'J2.TXD', self.base_ttl['TXD'], 'strong')
             if 'P6' in self.base_ttl:
@@ -313,6 +313,7 @@ def main():
     fitted_expect = {
         'R42': False, 'R43': False, 'R53': False, 'U4': False, 'J4': False,
         'R40': True, 'R44': True, 'R45': True,
+        'J2': True, 'D5': True, 'D6': True,
         'J3': True, 'D7': True, 'D8': True, 'R48': True, 'R49': True, 'R50': True, 'R51': True,
     }
     for ref, want_dnp in fitted_expect.items():
@@ -376,18 +377,21 @@ def main():
     )
     expect(board.fpga_in('RXD1') == '1', 'with buffers off, FPGA RXD1 stays at the pull-up high', failures)
     expect(board.db9(2) == 'M', 'with buffers off, DB9 TXD stays at mark from the host-side pull-up', failures)
-    expect(board.j2_out(5) == '1', 'with buffers off, J2 RXD stays high from R19', failures)
+    expect(board.resolve('HOST_RXD') == '1', 'with buffers off, HOST_RXD stays high from R19', failures)
 
-    print('\nTTL module on J2 must not drive FPGA receive inputs while links are DNP')
+    print('\nFitted board leaves J2, D5 and D6 unpopulated')
     board.settle(
         fpga={'TXD1': 1, 'RTS1*': 1, 'ADP_OE*': 0, 'LED_TX': 0, 'LED_RX': 0},
         host_rs232={'TXD': 'M', 'RTS': 'M'},
         ttl_j2={'TXD': 0, 'P6': 0},
     )
-    expect(board.fpga_in('RXD1') == '1', 'J2 TXD low does not pull FPGA RXD1 low while R40 is DNP', failures)
-    expect(board.fpga_in('DSR1*') == '1', 'J2 pin 6 low does not pull DSR1* low while R44 is DNP', failures)
-    expect(board.fpga_in('CTS1*') == '1', 'J2 pin 6 low does not pull CTS1* low while R45 is DNP', failures)
-    expect(board.j2_out(5) == '1', 'FPGA TXD1 idle still reaches J2 RXD through fitted U1/R10', failures)
+    expect(not board.fitted('J2'), 'J2 is DNP', failures)
+    expect(not board.fitted('D5'), 'D5 is DNP', failures)
+    expect(not board.fitted('D6'), 'D6 is DNP', failures)
+    expect(board.fpga_in('RXD1') == '1', 'unpopulated J2 does not pull FPGA RXD1 low', failures)
+    expect(board.fpga_in('DSR1*') == '1', 'unpopulated J2 does not pull DSR1* low', failures)
+    expect(board.fpga_in('CTS1*') == '1', 'unpopulated J2 does not pull CTS1* low', failures)
+    expect(board.resolve('HOST_RXD') == '1', 'FPGA TXD1 idle still reaches HOST_RXD through fitted U1/R10', failures)
 
     print('\nEEPROM write-protect')
     board.settle(fpga={'ADP_OE*': 1, 'TXD1': 1, 'RTS1*': 1, 'LED_TX': 0, 'LED_RX': 0})
@@ -411,6 +415,7 @@ def main():
 
     print('\nIllegal population: R40 and R42 fitted together')
     both = dict(dnp_sch)
+    both['J2'] = False
     both['R40'] = False
     conflict = Board(both, pin_net, net_pins)
     conflict.settle(
@@ -423,6 +428,9 @@ def main():
 
     print('\nAlternate legal population: TTL path, RS-232 links open')
     ttl = dict(dnp_sch)
+    ttl['J2'] = False
+    ttl['D5'] = False
+    ttl['D6'] = False
     ttl['R40'] = False
     ttl['R44'] = False
     ttl['R42'] = True

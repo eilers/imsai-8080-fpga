@@ -1,6 +1,6 @@
 # Serial adapter: part candidates and netlist table
 
-> **Status Rev. 1 (21.12.2026):** sections 2 and 3 are taken from the generated bill of materials and netlist of the schematic (`tools/gen_bom_doc.py`) and match the schematic. The fitted host connection is the DB9 `J4` with MAX3232 `U4`. `R40`, `R44`, and `R45` are DNP (do not populate). Section 1 is a historical comparison of TTL modules for `J2`. It is not the purchase list for the fitted board. Deviations from the first specification: README, section 6.3.
+> **Status Rev. 1 (21.12.2026):** sections 2 and 3 are taken from the generated bill of materials and netlist of the schematic (`tools/gen_bom_doc.py`) and match the schematic. The fitted host connection is the DB9 `J4` with MAX3232 `U4`. `J2`, `D5`, `D6`, `R40`, `R44`, and `R45` are DNP (do not populate). Section 1 is a historical comparison of TTL modules for `J2`. It is not the purchase list for the fitted board. Deviations from the first specification: README, section 6.3.
 
 Part of the specification, overview in [README.md](README.md), pin profile in [pin-profile.md](pin-profile.md).
 
@@ -10,7 +10,7 @@ Abbreviations: **USB** = Universal Serial Bus; **VBUS** = 5 V supply line of the
 
 ## 1. USB-UART module: historical comparison, not the fitted host path
 
-The fitted host path is the DB9 in README section 3.4. Buy a USB-RS-232 adapter with real RS-232 levels and a male DB9 plug, or use a straight cable to a PC with a DB9. Do not buy a TTL module for the fitted board. `J2` stays on the adapter, but `R40`, `R44`, and `R45` stay open, so a module on `J2` does not drive the FPGA receive inputs.
+The fitted host path is the DB9 in README section 3.4. Buy a USB-RS-232 adapter with real RS-232 levels and a male DB9 plug, or use a straight cable to a PC with a DB9. Do not buy a TTL module for the fitted board. The `J2` footprint stays on the adapter, and `J2`, `D5`, and `D6` stay DNP.
 
 The table below is retained only as a record of the earlier TTL comparison. It assumes a module on `J2` and receive links that are now DNP.
 
@@ -24,7 +24,7 @@ The table below is retained only as a record of the earlier TTL comparison. It a
 | FTDI cable TTL-232R-3V3 (cable instead of module) | FT232R in the plug | 3.3 V levels, **but VCC wire carries 5 V (VBUS)** | 3 Mbaud | VCC wire (red) on the 3.3 V cable is still 5 V: **never** connect to `+5V`/`+3.3V` of the adapter | as FTDI | Pin order like `J2` (FTDI datasheet FT_000054, Figure 4.1), but the cable ends in a **socket**: does **not** fit directly into socket strip `J2`, intermediate piece pin header 1x6 needed. Pin 6 = RTS#, then `R45` instead of `R44`. |
 | PL2303 modules | PL2303 | non-uniform | - | - | Counterfeits and driver problems widespread | **Not recommended.** |
 
-The earlier recommendation to buy an FT232RL, FT231X, or CP2102N module does not apply to the fitted board. The host connection is a USB-RS-232 adapter with real RS-232 levels. The 74LVC245A inputs tolerate 5.5 V according to TI datasheet SCAS218Y, checked in [datasheet-verification.md](datasheet-verification.md). That tolerance does not make a TTL module the host connection. With `R40` and `R44` open, a module on `J2` does not drive `RXD1` or `DSR1_N`.
+The earlier recommendation to buy an FT232RL, FT231X, or CP2102N module does not apply to the fitted board. The host connection is a USB-RS-232 adapter with real RS-232 levels. The 74LVC245A inputs tolerate 5.5 V according to TI datasheet SCAS218Y, checked in [datasheet-verification.md](datasheet-verification.md). That tolerance does not make a TTL module the host connection. `J2` is DNP, so the fitted board has no TTL socket.
 
 <!-- generated:begin -->
 
@@ -40,11 +40,10 @@ The schematic is authoritative. The Candidate column names the type and package;
 | D2 | LED green | `LED_THT:LED_D3.0mm` | 1 | fitted | LED 3 mm green, low current |
 | D3 | LED yellow | `LED_THT:LED_D3.0mm` | 1 | fitted | LED 3 mm yellow, low current |
 | D4 | LED red | `LED_THT:LED_D3.0mm` | 1 | fitted | LED 3 mm red, low current |
-| D5, D6 | PRTR5V0U2X | `Package_TO_SOT_SMD:SOT-143` | 2 | fitted | PRTR5V0U2X (Nexperia, SOT143B; pin 1 GND, 2 I/O1, 3 I/O2, 4 VCC) - datasheet of 1 April 2023 checked, VCC pin left open on purpose |
-| D7, D8 | PRTR5V0U2X | `Package_TO_SOT_SMD:SOT-143` | 2 | DNP (do not populate) | PRTR5V0U2X (Nexperia, SOT143B; pin 1 GND, 2 I/O1, 3 I/O2, 4 VCC) - datasheet of 1 April 2023 checked, VCC pin left open on purpose - not fitted |
+| D5, D6, D7, D8 | PRTR5V0U2X | `Package_TO_SOT_SMD:SOT-143` | 4 | DNP (do not populate) | PRTR5V0U2X (Nexperia, SOT143B; pin 1 GND, 2 I/O1, 3 I/O2, 4 VCC) - datasheet of 1 April 2023 checked, VCC pin left open on purpose - not fitted |
 | H1, H2, H3, H4 | M3 | `MountingHole:MountingHole_3.2mm_M3` | 4 | fitted | M3 screw / spacer |
 | J1 | TO CLIENT J5 (IDC 2x20) | `Connector_IDC:IDC-Header_2x20_P2.54mm_Vertical` | 1 | fitted | Box header 2x20, 2.54 mm, vertical, with polarising notch (any maker) |
-| J2 | USB-UART MODULE (FTDI 6-pin) | `Connector_PinSocket_2.54mm:PinSocket_1x06_P2.54mm_Vertical` | 1 | fitted | Socket strip 1x6, 2.54 mm, THT, vertical |
+| J2 | USB-UART MODULE (FTDI 6-pin) | `Connector_PinSocket_2.54mm:PinSocket_1x06_P2.54mm_Vertical` | 1 | DNP (do not populate) | Socket strip 1x6, 2.54 mm, THT, vertical (TTL option, not fitted) |
 | J3 | CH2 UART (DNP) | `Connector_PinSocket_2.54mm:PinSocket_1x06_P2.54mm_Vertical` | 1 | DNP (do not populate) | Socket strip 1x6, 2.54 mm, THT (channel 2 option, not fitted) |
 | J4 | DB9 FEMALE (RS-232 DCE) | `s100-j5:DSUB-9_Female_Horizontal_P2.77x2.84mm_EdgePinOffset4.94mm_Housed_MountingHolesOffset7.48mm` | 1 | fitted | D-Sub 9 female socket, right angle, housed, with M3 mounting holes |
 | JP1 | VCC_HOST | `Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical` | 1 | fitted | Pin header 1x2 + jumper shunt (not fitted by default) |
