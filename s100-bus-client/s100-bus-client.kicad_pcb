@@ -8,9 +8,9 @@
 	)
 	(paper "A3")
 	(title_block
-		(title "S100 Bus Client (Slave) Board")
+		(title "S100 Bus Client Rev 2")
 		(date "2026-10-30")
-		(rev "1")
+		(rev "2")
 	)
 	(layers
 		(0 "F.Cu" signal)
@@ -3011,7 +3011,7 @@
 		(descr "2x25 socket, 2.54 mm, odd row on y=0, even row on y=2.54. Pin 1 is the square pad. Mates with a TE0725 header.")
 		(tags "TE0725 socket 2.54")
 		(property "Reference" "J3"
-			(at 30 4.94 180)
+			(at -2.54 1.54 180)
 			(layer "F.SilkS")
 			(uuid "ba7710a0-8485-41c7-8bfc-45895878192c")
 			(effects
@@ -3022,8 +3022,8 @@
 			)
 		)
 		(property "Value" "Precision Female Header 2.54mm 50pol."
-			(at 30 7.54 180)
-			(layer "F.Fab")
+			(at 27.71 5.54 180)
+			(layer "F.SilkS")
 			(uuid "403218bf-fdd2-475f-861b-0a85eafd0864")
 			(effects
 				(font
@@ -9828,9 +9828,9 @@
 		(descr "TE0725 module outline and two M3 mounting holes tied to ground. Place this footprint on J3 pin 1.")
 		(tags "TE0725 mounting")
 		(property "Reference" "U4"
-			(at 26 -3.159998 180)
+			(at 65.67 15.065 180)
 			(layer "F.SilkS")
-			(uuid "ded28300-618b-4370-8e66-aaee4aae484a")
+			(uuid "a305e904-d539-4b32-918b-fa084d6eb174")
 			(effects
 				(font
 					(size 1 1)
@@ -9841,7 +9841,8 @@
 		(property "Value" "SNAP for TE0725 (73x35 mm)"
 			(at 25.999998 16 180)
 			(layer "F.Fab")
-			(uuid "1b269805-5fb2-4149-be23-b1829f1ad1e6")
+			(hide yes)
+			(uuid "dc10492f-4ae5-40f7-add1-136af4a29e28")
 			(effects
 				(font
 					(size 1 1)
@@ -9853,7 +9854,7 @@
 			(at 0 0 180)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "23841bc4-dca1-4342-97c3-409fc7944c97")
+			(uuid "508c0d61-8fa5-45ab-bb64-fb02a71a901e")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -9864,7 +9865,7 @@
 			(at 0 0 180)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "e26f18af-3fb4-4c33-bc9d-0fa37e1f3123")
+			(uuid "ca898b90-f095-48a6-8068-9ff52a85cfb3")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -10084,8 +10085,8 @@
 				)
 			)
 		)
-		(fp_text user "TE0725  pin 1 at the square pad of J3"
-			(at 24.489998 19.775 180)
+		(fp_text user "TE0725  pin 1 at the square pad of J3 and J4"
+			(at 24.92 16.315 180)
 			(layer "F.SilkS")
 			(uuid "c4271fc2-71fb-422c-8802-c05e40cf3477")
 			(effects
@@ -34038,7 +34039,7 @@
 		(descr "2x25 socket, 2.54 mm, odd row on y=0, even row on y=2.54. Pin 1 is the square pad. Mates with a TE0725 header.")
 		(tags "TE0725 socket 2.54")
 		(property "Reference" "J4"
-			(at 30 4.94 180)
+			(at -2.58 1.5 180)
 			(layer "F.SilkS")
 			(uuid "c96e346a-d1f3-4813-9ad7-204324a0ffdb")
 			(effects
@@ -34049,8 +34050,8 @@
 			)
 		)
 		(property "Value" "Precision Female Header 2.54mm 50pol."
-			(at 30 7.54 180)
-			(layer "F.Fab")
+			(at 30 5.25 180)
+			(layer "F.SilkS")
 			(uuid "ffd33de1-9c27-459a-9f2c-72b4a1219407")
 			(effects
 				(font
@@ -40081,6 +40082,32 @@
 		)
 		(layer "Edge.Cuts")
 		(uuid "e54361a1-2f4a-4e95-9a23-01cf82065762")
+	)
+	(gr_text "FPGA-Bank 35 (J1)"
+		(at 154.25 51.25 0)
+		(layer "F.SilkS")
+		(uuid "18f77380-4dfc-4447-a9fc-651009b9abc5")
+		(effects
+			(font
+				(size 1.5 1.5)
+				(thickness 0.18)
+				(bold yes)
+			)
+			(justify left bottom)
+		)
+	)
+	(gr_text "FPGA-Bank 34 (J2)"
+		(at 185.25 89.25 0)
+		(layer "F.SilkS")
+		(uuid "5c8fe315-9f8e-4711-b3de-58b20cae305e")
+		(effects
+			(font
+				(size 1.5 1.5)
+				(thickness 0.18)
+				(bold yes)
+			)
+			(justify left bottom)
+		)
 	)
 	(gr_text "S-100 Bus Client\nby Stefan Eilers\nRev. 2 - 16.12.2026\nhttps://github.com/eilers/imsai-8080-fpga"
 		(at 32 68.75 0)

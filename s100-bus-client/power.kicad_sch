@@ -5,9 +5,9 @@
 	(uuid "52a9855a-f571-41e7-ae10-391c0841c4f7")
 	(paper "A4")
 	(title_block
-		(title "S100 Bus Client (Slave) Board")
+		(title "S100 Bus Client Rev 2: Power Delivery")
 		(date "2026-10-30")
-		(rev "0")
+		(rev "2")
 	)
 	(lib_symbols
 		(symbol "Device:C"

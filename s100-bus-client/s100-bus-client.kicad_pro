@@ -243,7 +243,7 @@
       "internal_id": "",
       "mfg": "",
       "mpn": "",
-      "sch_revision": "0"
+      "sch_revision": "2"
     },
     "layer_pairs": [],
     "layer_presets": [],
@@ -746,6 +746,14 @@
     [
       "5a1c7d3e-8b2f-4c61-9e47-2d9f0b6a1c55",
       "Level Shifter"
+    ],
+    [
+      "7d0c4e2a-3f61-4b8a-9c15-e2a6b1d93f40",
+      "Open Collector"
+    ],
+    [
+      "c3a91f57-6e2d-4d08-8b74-1f5a0e9d2c63",
+      "Debug and Expansion"
     ]
   ],
   "text_variables": {},
