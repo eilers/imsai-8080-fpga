@@ -100,7 +100,7 @@ Applies to **all** lines: bank 35 is set to 3.3 V according to the repository (b
 
 ## 5. Identification: ID-EEPROM (I2C address 0x50)
 
-Proposal (format not yet adopted): 24xx02 (256 bytes), address 7 bit 0x50 (A0, A1, A2 to ground). The write-protect pin (WP) is connected on the adapter via a solder bridge to `+3.3V` (protected) or `0V` (writable), default protected.
+Proposal (format not yet adopted): 24xx02 (256 bytes), address 7 bit 0x50 (A0, A1, A2 to ground). The write-protect pin (WP) is pulled up to `+3.3V` by `R53` (protected). Jumper `JP2` connects `WP` to `0V` when programming. Default: `JP2` open, protected.
 
 | Offset | Length | Contents |
 |---|---|---|
@@ -114,7 +114,7 @@ Proposal (format not yet adopted): 24xx02 (256 bytes), address 7 bit 0x50 (A0, A
 | 0x0C | 4 | Serial number |
 | 0x10 | 1 | Checksum CRC-8 (polynomial 0x07, start value 0) over bytes 0x00..0x0F |
 
-The FPGA does not read the ID-EEPROM in phase 1. The adapter works when the bitstream sets `ADP_FORCE_ENABLE=true`, which holds `ADP_OE_N` low after reset. Both `ENABLE_SIO2` and `ADP_FORCE_ENABLE` default to false. `R53` holds the EEPROM write-protected until `R53` is removed and `R52` is fitted. Pull-up effect of the FPGA before configuration is still open (`PUDC_B` of the module unchecked). `ADP_OE_N` is held disabled by a pull-up on the adapter.
+The FPGA does not read the ID-EEPROM in phase 1. The adapter works when the bitstream sets `ADP_FORCE_ENABLE=true`, which holds `ADP_OE_N` low after reset. Both `ENABLE_SIO2` and `ADP_FORCE_ENABLE` default to false. `R53` holds the EEPROM write-protected while `JP2` is open. Close `JP2` only to program the EEPROM. Pull-up effect of the FPGA before configuration is still open (`PUDC_B` of the module unchecked). `ADP_OE_N` is held disabled by a pull-up on the adapter.
 
 ## 6. Decisions already taken for the fitted DB9
 

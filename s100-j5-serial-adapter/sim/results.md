@@ -1,22 +1,20 @@
 # Adapter simulation results
 
-Date: 22.12.2026. Command, from `s100-j5-serial-adapter/`:
+Date: 30.12.2026. Tools: KiCad 10.0.7, ngspice 47, Python 3.
 
-```
-bash sim/run_adapter_sim.sh
-```
-
-Full log: [results/run.log](results/run.log). Tools: KiCad 10.0.9, ngspice 42, Python 3.
-
-Abbreviations: **DNP** = Do Not Populate; **FPGA** = Field Programmable Gate Array; **UART** = Universal Asynchronous Receiver/Transmitter; **RS-232** = serial interface with positive and negative voltages; **TTL** = Transistor-Transistor Logic levels; **DB9** = 9-pin D-sub connector; **LED** = light-emitting diode.
+Abbreviations: **DNP** = Do Not Populate; **FPGA** = Field Programmable Gate Array; **UART** = Universal Asynchronous Receiver/Transmitter; **RS-232** = serial interface with positive and negative voltages; **TTL** = Transistor-Transistor Logic levels; **DB9** = 9-pin D-sub connector; **LED** = light-emitting diode; **WP** = write protect; **ILI** = Input Leakage current; **VIH** = input high voltage.
 
 ## Schematic and PCB
 
-`python3 tools/compare_sch_pcb.py` reported 88 symbols on both sides, 280 connected pads checked, and 0 mismatches. DNP on both sides: `D7`, `D8`, `J3`, `R40`, `R44`, `R45`, `R48`, `R49`, `R50`, `R51`, `R52`. `R42` is fitted on both sides.
+`bash sim/run_adapter_sim.sh` ran the compare, the logic checks, and the ngspice decks. The full transcript is in [results/run.log](results/run.log).
+
+`tools/compare_sch_pcb.py` reported 88 symbols on both sides, 280 connected pads checked, and 0 mismatches. DNP on both sides: `D7`, `D8`, `J3`, `R40`, `R44`, `R45`, `R48`, `R49`, `R50`, `R51`. `R42` is fitted on both sides.
+
+The earlier `HOST_RXD`/`HOST_TXD` join came from schematic wiring at the ESD (electrostatic discharge) arrays: `D5` pin 3 sat on both nets, and `D6` pins 2 and 3 were both on `HOST_P6`. Those stubs now match the PCB (printed circuit board): `D5.3` = `HOST_TXD`, `D6.2` = `HOST_RXD`, `D6.3` = `HOST_P6`.
 
 ## Logic simulation
 
-`python3 sim/adapter_board_sim.py` passed every check.
+`sim/adapter_board_sim.py` passed every fitted-board check.
 
 Fitted board, buffers enabled:
 
@@ -28,12 +26,14 @@ Fitted board, buffers enabled:
 - UART bytes `0x00`, `0x55`, `0xA3`, and `0xFF` keep RS-232 polarity from FPGA to DB9 pin 2.
 - The same bytes from the host are recovered on FPGA `RXD1` as 8N1 frames (8 data bits, no parity, 1 stop bit).
 - FPGA `RTS1*` asserted low becomes DB9 pin 8 space.
+- FPGA `TXD1` idle still reaches `J2` RXD.
 
 Other fitted-board cases:
 
 - Buffers disabled: FPGA `RXD1` stays high, DB9 TXD stays mark, `J2` RXD stays high.
 - TTL module on `J2` with `R40`/`R44`/`R45` DNP does not move `RXD1`, `DSR1*`, or `CTS1*`.
-- `R53` fitted and `R52` DNP holds EEPROM WP (write protect) high.
+- `R53` pull-up and open `JP2` hold EEPROM WP high.
+- Closed `JP2` pulls EEPROM WP low.
 - Channel 2: `J3` DNP, `RXD2_H` held high by `R36`.
 - LED anode nets follow `LED_TX`, `LED_RX`, and the power rail.
 
@@ -55,8 +55,13 @@ Receive path:
 
 `BUF_OE*` with `R14` = 10 kohm and the FPGA not driving: 3.300 V.
 
+EEPROM `WP` with `R53` = 10 kohm:
+
+- `JP2` open: `WP` = 3.290 V. The deck pulls 1 µA from `WP` to 0 V, the maximum input leakage ILI (Input Leakage current) of the 24LC02B in Microchip DS21709C, Table 1-1, D6. 3.290 V is above VIH 2.31 V at 3.3 V.
+- `JP2` closed, shunt modelled as 20 mohm: `WP` = 6.6 µV. Current through `R53` = 0.330 mA.
+
 ## What this run does not prove
 
 - MAX3232 charge-pump voltages and RS-232 edge rates.
-- The VHDL serial personality and the repository co-simulation.
 - Hardware levels on a built board.
+- EEPROM programming with `JP2` closed.

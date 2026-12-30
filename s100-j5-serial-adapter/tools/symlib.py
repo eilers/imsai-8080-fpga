@@ -6,7 +6,12 @@ import shutil
 import subprocess
 import tempfile
 
-SYMDIR = '/usr/share/kicad/symbols'
+SYMDIR = next((p for p in (
+    '/usr/share/kicad/symbols',
+    '/app/extensions/Library/symbols',
+    '/app/extensions/Library/Symbols/symbols',
+) if os.path.isdir(p)), '/usr/share/kicad/symbols')
+PROJ_SYM = os.path.join(os.path.dirname(__file__), '..', 'libraries')
 # The distribution ships some libraries in an older file format; embedding those verbatim makes
 # ERC report "symbol doesn't match library". Upgrade a private copy first (kicad-cli sym upgrade).
 CACHE = os.environ.get('J5_SYMCACHE', os.path.join(tempfile.gettempdir(), 'j5-symcache'))
@@ -18,7 +23,10 @@ def _lib(name):
         os.makedirs(CACHE, exist_ok=True)
         dst = os.path.join(CACHE, name + '.kicad_sym')
         if not os.path.exists(dst):
-            shutil.copy(os.path.join(SYMDIR, name + '.kicad_sym'), dst)
+            src = os.path.join(PROJ_SYM, name + '.kicad_sym')
+            if not os.path.isfile(src):
+                src = os.path.join(SYMDIR, name + '.kicad_sym')
+            shutil.copy(src, dst)
             subprocess.run(['kicad-cli', 'sym', 'upgrade', '--force', dst], check=True, capture_output=True)
         _cache[name] = parse(open(dst).read())
     return _cache[name]

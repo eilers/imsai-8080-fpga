@@ -12,6 +12,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import xml.etree.ElementTree as ET
 
 import pcbnew
@@ -84,8 +85,15 @@ def main():
             if a != b:
                 mismatches.append('%s: %s schematic=%r pcb=%r' % (ref, name, a, b))
 
-    xml_path = '/tmp/adapter_compare_sch_pcb.xml'
-    root = export_xml(SCH, xml_path)
+    tmp_dir = os.path.join(PROJ, 'sim', 'results')
+    os.makedirs(tmp_dir, exist_ok=True)
+    fd, xml_path = tempfile.mkstemp(prefix='adapter_compare_', suffix='.xml', dir=tmp_dir)
+    os.close(fd)
+    try:
+        root = export_xml(SCH, xml_path)
+    finally:
+        if os.path.exists(xml_path):
+            os.remove(xml_path)
     sch_pin = {}
     for net in root.find('nets'):
         for node in net.findall('node'):

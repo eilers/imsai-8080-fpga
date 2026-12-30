@@ -14,4 +14,5 @@
 	(lib (name "Package_TO_SOT_SMD")(type "KiCad")(uri "${KICAD10_FOOTPRINT_DIR}/Package_TO_SOT_SMD.pretty")(options "")(descr "KiCad standard footprint library"))
 	(lib (name "Resistor_SMD")(type "KiCad")(uri "${KICAD10_FOOTPRINT_DIR}/Resistor_SMD.pretty")(options "")(descr "KiCad standard footprint library"))
 	(lib (name "TestPoint")(type "KiCad")(uri "${KICAD10_FOOTPRINT_DIR}/TestPoint.pretty")(options "")(descr "KiCad standard footprint library"))
+	(lib (name "s100-j5")(type "KiCad")(uri "${KIPRJMOD}/libraries/s100-j5.pretty")(options "")(descr "Project footprints kept for parts that left the installed KiCad libraries"))
 )

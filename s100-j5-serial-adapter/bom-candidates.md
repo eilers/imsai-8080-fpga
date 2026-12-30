@@ -46,17 +46,18 @@ The schematic is authoritative. The Candidate column names the type and package;
 | J1 | TO CLIENT J5 (IDC 2x20) | `Connector_IDC:IDC-Header_2x20_P2.54mm_Vertical` | 1 | fitted | Box header 2x20, 2.54 mm, vertical, with polarising notch (any maker) |
 | J2 | USB-UART MODULE (FTDI 6-pin) | `Connector_PinSocket_2.54mm:PinSocket_1x06_P2.54mm_Vertical` | 1 | fitted | Socket strip 1x6, 2.54 mm, THT, vertical |
 | J3 | CH2 UART (DNP) | `Connector_PinSocket_2.54mm:PinSocket_1x06_P2.54mm_Vertical` | 1 | DNP (do not populate) | Socket strip 1x6, 2.54 mm, THT (channel 2 option, not fitted) |
-| J4 | DB9 FEMALE (RS-232 DCE) | `Connector_Dsub:DSUB-9_Female_Horizontal_P2.77x2.84mm_EdgePinOffset4.94mm_Housed_MountingHolesOffset7.48mm` | 1 | fitted | D-Sub 9 female socket, right angle, housed, with M3 mounting holes |
+| J4 | DB9 FEMALE (RS-232 DCE) | `s100-j5:DSUB-9_Female_Horizontal_P2.77x2.84mm_EdgePinOffset4.94mm_Housed_MountingHolesOffset7.48mm` | 1 | fitted | D-Sub 9 female socket, right angle, housed, with M3 mounting holes |
 | JP1 | VCC_HOST | `Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical` | 1 | fitted | Pin header 1x2 + jumper shunt (not fitted by default) |
+| JP2 | WP | `Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical` | 1 | fitted | Pin header 1x2 + jumper shunt (not fitted by default) |
 | R1, R2, R3, R4, R5, R6, R7, R8, R9, R27 | 220 | `Resistor_SMD:R_0805_2012Metric` | 10 | fitted | Chip resistor 0805, 1 %, thick film |
 | R10, R11 | 1k | `Resistor_SMD:R_0805_2012Metric` | 2 | fitted | Chip resistor 0805, 1 %, thick film |
 | R12, R13, R20, R21, R22 | 330 | `Resistor_SMD:R_0805_2012Metric` | 5 | fitted | Chip resistor 0805, 1 %, thick film |
-| R14, R15, R16, R17, R18, R19, R30, R31, R32, R38, R39, R46, R47 | 10k | `Resistor_SMD:R_0805_2012Metric` | 13 | fitted | Chip resistor 0805, 1 %, thick film |
+| R14, R15, R16, R17, R18, R19, R30, R31, R32, R38, R39, R46, R47, R53 | 10k | `Resistor_SMD:R_0805_2012Metric` | 14 | fitted | Chip resistor 0805, 1 %, thick film |
 | R23, R24 | 4k7 | `Resistor_SMD:R_0805_2012Metric` | 2 | fitted | Chip resistor 0805, 1 %, thick film |
 | R25, R26 | 100 | `Resistor_SMD:R_0805_2012Metric` | 2 | fitted | Chip resistor 0805, 1 %, thick film |
 | R33, R34, R35, R36, R37 | 47k | `Resistor_SMD:R_0805_2012Metric` | 5 | fitted | Chip resistor 0805, 1 %, thick film |
-| R40, R44, R45, R52 | 0R | `Resistor_SMD:R_0805_2012Metric` | 4 | DNP (do not populate) | Chip resistor 0805, 1 %, thick film |
-| R42, R43, R53 | 0R | `Resistor_SMD:R_0805_2012Metric` | 3 | fitted | Chip resistor 0805, 1 %, thick film |
+| R40, R44, R45 | 0R | `Resistor_SMD:R_0805_2012Metric` | 3 | DNP (do not populate) | Chip resistor 0805, 1 %, thick film |
+| R42, R43 | 0R | `Resistor_SMD:R_0805_2012Metric` | 2 | fitted | Chip resistor 0805, 1 %, thick film |
 | R48, R49 | 1k | `Resistor_SMD:R_0805_2012Metric` | 2 | DNP (do not populate) | Chip resistor 0805, 1 %, thick film |
 | R50, R51 | 330 | `Resistor_SMD:R_0805_2012Metric` | 2 | DNP (do not populate) | Chip resistor 0805, 1 %, thick film |
 | TP1 | TP 0V | `TestPoint:TestPoint_THTPad_D2.0mm_Drill1.0mm` | 1 | fitted | Test pad / hook |
@@ -76,7 +77,7 @@ Unconnected pins (one pin each, marked unconnected) are omitted. Names: ground i
 
 | Net | Connections (part.pin) |
 |---|---|
-| `0V` | C1.2, C2.2, C3.2, C4.2, C5.2, C8.2, C9.2, C10.2, D2.1, D3.1, D4.1, D5.1, D6.1, D7.1, D8.1, J1.10, J1.12, J1.14, J1.16, J1.18, J1.2, J1.20, J1.22, J1.24, J1.26, J1.28, J1.30, J1.32, J1.34, J1.36, J1.37, J1.38, J1.39, J1.4, J1.40, J1.6, J1.8, J2.1, J3.1, J4.0, J4.5, R52.1, TP1.1, U1.1, U1.10, U1.11, U1.12, U1.13, U1.14, U2.1, U2.10, U2.11, U2.12, U2.13, U3.1, U3.2, U3.3, U3.4, U4.15 |
+| `0V` | C1.2, C2.2, C3.2, C4.2, C5.2, C8.2, C9.2, C10.2, D2.1, D3.1, D4.1, D5.1, D6.1, D7.1, D8.1, J1.10, J1.12, J1.14, J1.16, J1.18, J1.2, J1.20, J1.22, J1.24, J1.26, J1.28, J1.30, J1.32, J1.34, J1.36, J1.37, J1.38, J1.39, J1.4, J1.40, J1.6, J1.8, J2.1, J3.1, J4.0, J4.5, JP2.1, TP1.1, U1.1, U1.10, U1.11, U1.12, U1.13, U1.14, U2.1, U2.10, U2.11, U2.12, U2.13, U3.1, U3.2, U3.3, U3.4, U4.15 |
 | `+3V3_J5` | C1.1, C2.1, C3.1, C4.1, C5.1, C10.1, D1.2, J1.3, R14.1, R15.1, R16.1, R17.1, R18.1, R19.1, R22.1, R23.1, R24.1, R30.1, R31.1, R32.1, R33.1, R34.1, R35.1, R36.1, R37.1, R38.1, R39.1, R46.1, R47.1, R53.1, TP2.1, U1.20, U2.20, U3.8, U4.16 |
 | `ADP_INT*` | J1.19, R18.2 |
 | `ADP_OE*` | J1.17, R27.1 |
@@ -141,6 +142,6 @@ Unconnected pins (one pin each, marked unconnected) are omitted. Names: ground i
 | `TXD2_H` | R48.1, U1.4 |
 | `VCC_D` | D1.1, JP1.1 |
 | `VCC_HOST` | J2.3, JP1.2 |
-| `WP` | R52.2, R53.2, U3.7 |
+| `WP` | JP2.2, R53.2, U3.7 |
 
 <!-- generated:end -->

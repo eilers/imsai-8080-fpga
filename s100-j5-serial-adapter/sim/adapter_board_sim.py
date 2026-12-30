@@ -21,6 +21,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import xml.etree.ElementTree as ET
 
 import pcbnew
@@ -57,11 +58,18 @@ def parse_dnp_schematic(path):
 
 
 def load_netlist():
-    xml_path = '/tmp/adapter_board_sim.xml'
-    subprocess.run(
-        ['kicad-cli', 'sch', 'export', 'netlist', '--format', 'kicadxml', '-o', xml_path, SCH],
-        check=True, capture_output=True)
-    root = ET.parse(xml_path).getroot()
+    tmp_dir = os.path.join(PROJ, 'sim', 'results')
+    os.makedirs(tmp_dir, exist_ok=True)
+    fd, xml_path = tempfile.mkstemp(prefix='adapter_board_sim_', suffix='.xml', dir=tmp_dir)
+    os.close(fd)
+    try:
+        subprocess.run(
+            ['kicad-cli', 'sch', 'export', 'netlist', '--format', 'kicadxml', '-o', xml_path, SCH],
+            check=True, capture_output=True)
+        root = ET.parse(xml_path).getroot()
+    finally:
+        if os.path.exists(xml_path):
+            os.remove(xml_path)
     pin_net = {}
     net_pins = {}
     for net in root.find('nets'):
@@ -139,6 +147,19 @@ class Board:
             n2 = self.net_of(ref, 2)
             signal = n2 if n1 == '+3V3_J5' else n1
             self.add_drive(signal, ref, 1, 'weak')
+
+    def apply_jumpers(self, closed):
+        """A closed 2-pin jumper joins its two nets like a 0 ohm link."""
+        for ref in closed:
+            n1 = self.net_of(ref, 1)
+            n2 = self.net_of(ref, 2)
+            if not n1 or not n2:
+                continue
+            for src, dst in ((n1, n2), (n2, n1)):
+                level = self.resolve(src)
+                strength = self.strength_of(src)
+                if level in ('0', '1') and strength:
+                    self.add_drive(dst, ref, int(level), strength)
 
     def apply_resistors(self):
         """Propagate strong levels through fitted series and link resistors."""
@@ -224,19 +245,23 @@ class Board:
             if 'P6' in self.base_ttl:
                 self.add_drive(self.net_of('J2', 6), 'J2.P6', self.base_ttl['P6'], 'strong')
 
-    def settle(self, host_rs232=None, ttl_j2=None, fpga=None):
+    def settle(self, host_rs232=None, ttl_j2=None, fpga=None, closed_jumpers=()):
         self.base_fpga = fpga or {}
         self.base_ttl = ttl_j2 or {}
         self.base_host = host_rs232 or {}
+        self.closed_jumpers = tuple(closed_jumpers)
         for _ in range(10):
             self.rebuild_base()
             self.apply_pullups()
+            self.apply_jumpers(self.closed_jumpers)
             self.apply_resistors()
             self.apply_245('U1', U1_PAIRS)
             self.apply_max3232()
             self.apply_resistors()
+            self.apply_jumpers(self.closed_jumpers)
             self.apply_245('U2', U2_PAIRS)
             self.apply_resistors()
+            self.apply_jumpers(self.closed_jumpers)
         return self
 
     def fpga_in(self, name):
@@ -287,7 +312,7 @@ def main():
 
     fitted_expect = {
         'R42': False, 'R43': False, 'R53': False, 'U4': False, 'J4': False,
-        'R40': True, 'R44': True, 'R45': True, 'R52': True,
+        'R40': True, 'R44': True, 'R45': True,
         'J3': True, 'D7': True, 'D8': True, 'R48': True, 'R49': True, 'R50': True, 'R51': True,
     }
     for ref, want_dnp in fitted_expect.items():
@@ -366,7 +391,9 @@ def main():
 
     print('\nEEPROM write-protect')
     board.settle(fpga={'ADP_OE*': 1, 'TXD1': 1, 'RTS1*': 1, 'LED_TX': 0, 'LED_RX': 0})
-    expect(board.resolve(board.net_of('U3', 7)) == '1', 'R53 fitted and R52 DNP holds EEPROM WP high', failures)
+    expect(board.resolve(board.net_of('U3', 7)) == '1', 'R53 pull-up and open JP2 hold EEPROM WP high', failures)
+    board.settle(fpga={'ADP_OE*': 1, 'TXD1': 1, 'RTS1*': 1, 'LED_TX': 0, 'LED_RX': 0}, closed_jumpers=('JP2',))
+    expect(board.resolve(board.net_of('U3', 7)) == '0', 'closed JP2 pulls EEPROM WP low for programming', failures)
 
     print('\nChannel 2 remains unpopulated')
     board.settle(

@@ -9,6 +9,7 @@ import json
 import math
 import os
 import sys
+import tempfile
 
 sys.path.insert(0, os.path.dirname(__file__))
 import pcbnew  # noqa: E402
@@ -43,6 +44,7 @@ PLACE = {
     'J3': (5.5, 20.0, 0),
     'J4': (71.08, 52.2, 0),   # female footprint is mirrored: pin 1 at the right, same body outline as the male one at x = 60.0
     'JP1': (80.0, 40.0, 0),
+    'JP2': (47.0, 52.6, 270),
     'D1': (70.5, 47.0, 0),
     'D2': (50.1, 23.5, 0), 'D3': (50.1, 28.5, 0), 'D4': (50.1, 33.5, 0),
     'D5': (76.2, 23.0, 0), 'D6': (76.2, 29.0, 0),
@@ -74,7 +76,7 @@ FREE = {
     'R33': (27.5, 44.5, 90), 'R34': (30.0, 44.5, 90), 'R35': (32.5, 44.5, 90), 'R36': (35.0, 44.5, 90), 'R37': (37.5, 44.5, 90),
     'R40': (28.5, 49.5, 90), 'R44': (31.0, 49.5, 90), 'R42': (33.5, 49.5, 90), 'R43': (36.0, 49.5, 90), 'R45': (38.5, 49.5, 90),
     'R50': (19.0, 36.0, 90), 'R51': (22.0, 36.0, 90),
-    'R53': (39.0, 54.0, 0), 'R52': (39.0, 56.5, 0),
+    'R53': (39.0, 54.0, 0),
     'C6': (10.0, 42.0, 0), 'C7': (10.0, 44.5, 0), 'C8': (10.0, 47.0, 0), 'C9': (10.0, 49.5, 0), 'C10': (24.5, 43.0, 90),
     'TP1': (10.5, 3.0, 0), 'TP2': (13.7, 3.0, 0), 'TP3': (77.5, 8.0, 0), 'TP4': (81.0, 8.0, 0),
     'TP5': (77.5, 12.0, 0), 'TP6': (81.0, 12.0, 0), 'TP7': (44.5, 27.0, 0),
@@ -145,6 +147,8 @@ def add_silk(board):
     add_text(board, 'CH2 (DNP)', 3.0, 17.0, 0.8, 0.15, just='left')
     add_text(board, 'VCC_HOST', 82.2, 40.0, 0.9, 0.18, just='left')
     add_text(board, 'open=off', 82.2, 42.5, 0.8, 0.15, just='left')
+    add_text(board, 'WP', 42.15, 49.55, 0.9, 0.18, just='center')
+    add_text(board, 'open=protect', 45.73, 57.35, 0.8, 0.15, just='center')
     add_text(board, 'RS-232 DB9', 18.0, 39.0, 0.8, 0.15, just='center')
     add_text(board, 'TX', 48.5, 23.5, 0.9, 0.18, just='right')
     add_text(board, 'RX', 48.5, 28.5, 0.9, 0.18, just='right')
@@ -182,7 +186,15 @@ def pad_xy(fp, num):
 
 
 def build():
-    comps, nets = export_netlist(SCH, '/tmp/adapter_build.xml')
+    tmp_dir = os.path.join(PROJ, 'sim', 'results')
+    os.makedirs(tmp_dir, exist_ok=True)
+    fd, xml_path = tempfile.mkstemp(prefix='adapter_build_', suffix='.xml', dir=tmp_dir)
+    os.close(fd)
+    try:
+        comps, nets = export_netlist(SCH, xml_path)
+    finally:
+        if os.path.exists(xml_path):
+            os.remove(xml_path)
     pin_net = {}
     for n, nodes in nets.items():
         for ref, pin in nodes:
@@ -253,6 +265,12 @@ def build():
                 if nn == '0V' and pad.GetAttribute() == pcbnew.PAD_ATTRIB_SMD:
                     pad.SetLocalZoneConnection(pcbnew.ZONE_CONNECTION_FULL)
         placed[ref] = fp
+
+    # Keep the JP2 designator below the header, clear of the DB9 mounting hole.
+    jp2_ref = placed['JP2'].Reference()
+    jp2_ref.SetPosition(P(45.73, 55.55))
+    jp2_ref.SetTextAngleDegrees(0)
+    jp2_ref.SetHorizJustify(pcbnew.GR_TEXT_H_ALIGN_CENTER)
 
     board_outline(board)
     add_silk(board)

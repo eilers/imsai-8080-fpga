@@ -262,8 +262,8 @@ for ref, a, b, x in (('D7', 'HOST2_CTS*', 'HOST2_TXD', JX + G * 8), ('D8', 'HOST
 # =============================================================================== ID EEPROM
 EX, EY = G * 28, G * 104
 block('ID EEPROM and I2C (address 0x50, fixed)', G * 4, G * 68, G * 44, G * 128,
-      'WP: R53 (+3V3_J5, write protected) default; R52 (0V) = writable\n'
-      '(fit R52 and remove R53 only for programming).')
+      'WP: R53 10k pull-up to +3V3_J5 = write protected (default).\n'
+      'JP2 closed (WP to 0V) = writable. Leave JP2 open in normal use.')
 S.place('Memory_EEPROM:24LC02', 'U3', '24LC02B', DIP8, EX, EY, datasheet=DS_24LC02,
         fields=cand('U3', '24LC02B-I/P (Microchip, DIP-8) - datasheet checked; DIP availability not checked'),
         ref_at=(EX - 5.08, EY - 12.7), val_at=(EX - 5.08, EY + 12.7))
@@ -276,8 +276,13 @@ res('R25', '100', 'SCL', 'SCL_U', G * 8, G * 112)
 res('R26', '100', 'SDA', 'SDA_U', G * 8, G * 115)
 resv('R23', '4k7', '+3V3_J5', 'SCL_U', G * 8, G * 124)
 resv('R24', '4k7', '+3V3_J5', 'SDA_U', G * 14, G * 124)
-res('R53', '0R', '+3V3_J5', 'WP', EX + G * 14, EY + G * 7)
-res('R52', '0R', '0V', 'WP', EX + G * 14, EY + G * 10, dnp=True)
+res('R53', '10k', '+3V3_J5', 'WP', EX + G * 14, EY + G * 7)
+S.place('Jumper:Jumper_2_Open', 'JP2', 'WP', 'Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical',
+        EX + G * 14, EY + G * 11,
+        fields=cand('JP2', 'Pin header 1x2 + jumper shunt (not fitted by default)'),
+        ref_at=(EX + G * 12, EY + G * 11 - 5.08), val_at=(EX + G * 12, EY + G * 11 + 6.35))
+S.connect('JP2', 1, '0V')
+S.connect('JP2', 2, 'WP')
 
 # =============================================================================== LEDs
 block('Indicators (330 R: about 4.2 mA red, 0.9 mA green at 3.3 V)', G * 48, G * 120, G * 100, G * 150)
@@ -319,8 +324,8 @@ cap('C8', '100n', 'CP_VP', '0V', cx, G * 168)
 cap('C9', '100n', 'CP_VN', '0V', cx + G * 6, G * 168)
 cap('C10', '100n', '+3V3_J5', '0V', cx + G * 12, G * 168)
 S.text('C6..C9: charge pump, C10: VCC bypass (all 100 nF at 3.3 V per datasheet)', G * 102, G * 178, size=1.27)
-S.place('Connector:DE9_Receptacle_MountingHoles', 'J4', 'DB9 FEMALE (RS-232 DCE)',
-        'Connector_Dsub:DSUB-9_Female_Horizontal_P2.77x2.84mm_EdgePinOffset4.94mm_Housed_MountingHolesOffset7.48mm',
+S.place('s100-j5:DE9_Receptacle_MountingHoles', 'J4', 'DB9 FEMALE (RS-232 DCE)',
+        's100-j5:DSUB-9_Female_Horizontal_P2.77x2.84mm_EdgePinOffset4.94mm_Housed_MountingHolesOffset7.48mm',
         RX + G * 76, RY + G * 8, rot=180,
         fields=cand('J4', 'D-Sub 9 female socket, right angle, housed, with M3 mounting holes'),
         ref_at=(RX + G * 76 + 5, RY + G * 8 - 18), val_at=(RX + G * 76 + 5, RY + G * 8 + 18))

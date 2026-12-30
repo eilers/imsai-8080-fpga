@@ -1,0 +1,20 @@
+* EEPROM WP direct-current check.
+* R53 = 10 kohm pull-up to +3V3_J5. JP2 open leaves WP high.
+* JP2 closed is modelled as a 20 mohm shunt from WP to 0 V.
+* 24LC02B input leakage ILI is at most +/-1 uA (Microchip DS21709C, Table 1-1, D6).
+* The open-jumper case uses that maximum leakage from WP to 0 V.
+
+VCC vcc 0 3.3
+
+R53_open vcc wp_open 10000
+Ileak_open wp_open 0 1u
+
+R53_closed vcc wp_closed 10000
+Rjp2 wp_closed 0 0.02
+
+.control
+op
+print v(wp_open) v(wp_closed)
+print @r53_open[i] @r53_closed[i]
+.endc
+.end

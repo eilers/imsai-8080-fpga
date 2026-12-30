@@ -10,4 +10,5 @@
 	(lib (name "Memory_EEPROM")(type "KiCad")(uri "${KICAD10_SYMBOL_DIR}/Memory_EEPROM.kicad_sym")(options "")(descr "KiCad standard symbol library"))
 	(lib (name "Power_Protection")(type "KiCad")(uri "${KICAD10_SYMBOL_DIR}/Power_Protection.kicad_sym")(options "")(descr "KiCad standard symbol library"))
 	(lib (name "power")(type "KiCad")(uri "${KICAD10_SYMBOL_DIR}/power.kicad_sym")(options "")(descr "KiCad standard symbol library"))
+	(lib (name "s100-j5")(type "KiCad")(uri "${KIPRJMOD}/libraries/s100-j5.kicad_sym")(options "")(descr "Project symbols kept for parts that left the installed KiCad libraries"))
 )

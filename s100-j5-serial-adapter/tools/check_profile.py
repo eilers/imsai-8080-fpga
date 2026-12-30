@@ -4,13 +4,23 @@ import csv
 import os
 import subprocess
 import sys
+import tempfile
 import xml.etree.ElementTree as ET
 
 here = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
-subprocess.run(['kicad-cli', 'sch', 'export', 'netlist', '--format', 'kicadxml', '-o', '/tmp/check_profile.xml',
-                os.path.join(here, 's100-j5-serial-adapter.kicad_sch')], check=True, capture_output=True)
+tmp_dir = os.path.join(here, 'sim', 'results')
+os.makedirs(tmp_dir, exist_ok=True)
+fd, xml_path = tempfile.mkstemp(prefix='check_profile_', suffix='.xml', dir=tmp_dir)
+os.close(fd)
+try:
+    subprocess.run(['kicad-cli', 'sch', 'export', 'netlist', '--format', 'kicadxml', '-o', xml_path,
+                    os.path.join(here, 's100-j5-serial-adapter.kicad_sch')], check=True, capture_output=True)
+    root = ET.parse(xml_path).getroot()
+finally:
+    if os.path.exists(xml_path):
+        os.remove(xml_path)
 j1 = {}
-for n in ET.parse('/tmp/check_profile.xml').getroot().find('nets'):
+for n in root.find('nets'):
     for x in n.findall('node'):
         if x.get('ref') == 'J1':
             j1[int(x.get('pin'))] = n.get('name')

@@ -1,11 +1,11 @@
 Adapter board simulation
-Date: 2026-12-22T09:29:33Z
+Date: 2026-12-30T14:55:42Z
 
 == schematic / PCB compare ==
 symbols on board: schematic 88, PCB 88
 connected pads checked: 280
-DNP schematic: D7, D8, J3, R40, R44, R45, R48, R49, R50, R51, R52
-DNP PCB:       D7, D8, J3, R40, R44, R45, R48, R49, R50, R51, R52
+DNP schematic: D7, D8, J3, R40, R44, R45, R48, R49, R50, R51
+DNP PCB:       D7, D8, J3, R40, R44, R45, R48, R49, R50, R51
 mismatches: 0
 
 == logic simulation ==
@@ -19,7 +19,6 @@ Populate flags
   PASS  R40 DNP=True (design populate)
   PASS  R44 DNP=True (design populate)
   PASS  R45 DNP=True (design populate)
-  PASS  R52 DNP=True (design populate)
   PASS  J3 DNP=True (design populate)
   PASS  D7 DNP=True (design populate)
   PASS  D8 DNP=True (design populate)
@@ -61,7 +60,8 @@ TTL module on J2 must not drive FPGA receive inputs while links are DNP
   PASS  FPGA TXD1 idle still reaches J2 RXD through fitted U1/R10
 
 EEPROM write-protect
-  PASS  R53 fitted and R52 DNP holds EEPROM WP high
+  PASS  R53 pull-up and open JP2 hold EEPROM WP high
+  PASS  closed JP2 pulls EEPROM WP low for programming
 
 Channel 2 remains unpopulated
   PASS  J3 is DNP
@@ -91,6 +91,7 @@ Circuit: * led series current at 3.3 v with r20/r21/r22 = 330 ohm.
 
 Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
 
+Using SPARSE 1.3 as Direct Linear Solver
 
 No. of Data Rows : 1
 i(vcc) = -1.41825e-02
@@ -111,6 +112,7 @@ Circuit: * receive path dc check for the fitted rs-232 population.
 
 Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
 
+Using SPARSE 1.3 as Direct Linear Solver
 
 No. of Data Rows : 1
 v(rxd1_h_idle) = 3.300000e+00
@@ -128,7 +130,28 @@ Circuit: * buf_oe* default: r14 = 10 kohm to +3v3_j5, fpga not driving adp_oe*.
 
 Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
 
+Using SPARSE 1.3 as Direct Linear Solver
 
 No. of Data Rows : 1
 v(buf_oe) = 3.299967e+00
 Note: Simulation executed from .control section 
+
+== ngspice WP jumper ==
+
+Note: No compatibility mode selected!
+
+
+Circuit: * eeprom wp direct-current check.
+
+Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+
+No. of Data Rows : 1
+v(wp_open) = 3.290000e+00
+v(wp_closed) = 6.599987e-06
+@r53_open[i] = 1.000000e-06
+@r53_closed[i] = 3.299993e-04
+Note: Simulation executed from .control section 
+
+ADAPTER SIM RESULT: PASS

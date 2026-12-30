@@ -94,10 +94,10 @@ Measuring equipment: multimeter, logic analyser with at least 4 channels (test p
 
 The FPGA does not read the ID-EEPROM in phase 1. `ADP_FORCE_ENABLE=true` is the substitute that enables the buffers. Programming is still required before a later ID check can succeed.
 
-1. `R53` (0 ohm, fitted) holds `WP` at `+3V3_J5`, so the 24LC02B is write-protected. `R52` stays DNP.
-2. To write: remove `R53`, fit `R52` (0 ohm to `0V`), and power the adapter from the client card or from a laboratory supply on J1 pin 3.
+1. `R53` (10 kohm, fitted) holds `WP` at `+3V3_J5`, so the 24LC02B is write-protected. Leave jumper `JP2` open.
+2. To write: fit the shunt on `JP2` (`WP` to `0V`) and power the adapter from the client card or from a laboratory supply on J1 pin 3.
 3. Write the record in [pin-profile.md](pin-profile.md), section 5, at I2C address 0x50. For the fitted DB9 population the feature value is `0x000D` (bits 0, 2, and 3). The profile does not specify the byte order of that 2-byte field.
 4. Read the record back and check magic, profile number, and CRC-8.
-5. Remove `R52` and fit `R53` again so the EEPROM is write-protected.
+5. Remove the `JP2` shunt so the EEPROM is write-protected again.
 
 This procedure has not been run on hardware.

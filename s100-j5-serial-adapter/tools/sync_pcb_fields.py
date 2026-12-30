@@ -6,6 +6,7 @@ Run from the project folder:  python3 tools/sync_pcb_fields.py
 """
 import os
 import sys
+import tempfile
 
 sys.path.insert(0, os.path.dirname(__file__))
 import pcbnew  # noqa: E402
@@ -19,7 +20,15 @@ PCB = os.path.join(PROJ, NAME + '.kicad_pcb')
 
 
 def main():
-    comps, _ = export_netlist(SCH, '/tmp/adapter_sync.xml')
+    tmp_dir = os.path.join(PROJ, 'sim', 'results')
+    os.makedirs(tmp_dir, exist_ok=True)
+    fd, xml_path = tempfile.mkstemp(prefix='adapter_sync_', suffix='.xml', dir=tmp_dir)
+    os.close(fd)
+    try:
+        comps, _ = export_netlist(SCH, xml_path)
+    finally:
+        if os.path.exists(xml_path):
+            os.remove(xml_path)
     board = pcbnew.LoadBoard(PCB)
     changed = 0
     for fp in board.GetFootprints():

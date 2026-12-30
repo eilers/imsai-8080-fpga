@@ -1,6 +1,6 @@
 # J5 serial adapter for the client card: design specification
 
-Date: 21.12.2026. Status: **design files (KiCad 10 project: schematic and board, Rev. 1) present. ERC (Electrical Rules Check) on 21.12.2026: 0 errors, 5 warnings. DRC (Design Rules Check) on 21.12.2026: 0 errors, 73 warnings. Parts checked against primary datasheets ([datasheet-verification.md](datasheet-verification.md)). Not yet checked in KiCad on screen and not released for manufacture** (section 6). Branch `cursor/adapter-db9-rs232-dbaf`. Audience: Stefan (owner). Rev 2 of the client card has not yet been ordered, according to the owner.
+Date: 21.12.2026. Status: **design files (KiCad 10 project: schematic and board, Rev. 1) present. ERC (Electrical Rules Check) on 30.12.2026: 0 errors, 0 warnings. DRC (Design Rules Check) on 30.12.2026: 0 errors, 0 warnings. Parts checked against primary datasheets ([datasheet-verification.md](datasheet-verification.md)). Not yet checked in KiCad on screen and not released for manufacture** (section 6). Branch `cursor/adapter-db9-rs232-dbaf`. Audience: Stefan (owner). Rev 2 of the client card has not yet been ordered, according to the owner.
 
 Files in this folder:
 
@@ -14,12 +14,13 @@ Files in this folder:
 | [risks-and-client-board.md](risks-and-client-board.md) | risks, defect list of the client card, current budget |
 | [test-plan.md](test-plan.md) | test plan for simulation and hardware, requirements for the hex loader |
 | `s100-j5-serial-adapter.kicad_pro/.kicad_sch/.kicad_pcb` | KiCad 10 project (schematic, board 90 x 60 mm), generated with scripts in `tools/` (section 6) |
+| `libraries/` | project symbol and footprint for DB9 `J4`, kept because KiCad 10.0.7 no longer ships the 7.48 mm mounting-hole variant |
 | `output/` | ERC/DRC reports, netlist, bill of materials (CSV), Gerber and drill data (without ZIP) |
 | [sim/](sim/) | board-level simulation of this adapter, including DNP versus fitted population |
 
-Marking in the text: **checked** = evidenced on the repository or with `kicad-cli` 10.0.9/`pcbnew` on this VM. **estimate** = calculated. **unverified** = from memory or not checkable (the source for checking is named).
+Marking in the text: **checked** = evidenced on the repository or with `kicad-cli` 10.0.7/`pcbnew` on this VM. **estimate** = calculated. **unverified** = from memory or not checkable (the source for checking is named).
 
-Abbreviations (first use): **J5** = designation of the 2x20 pin header (shrouded header, 2.54 mm pitch) on the client card, value "Expansion"; **UART** = Universal Asynchronous Receiver/Transmitter (device or function for the asynchronous serial interface); **USB** = Universal Serial Bus; **TTL** = Transistor-Transistor Logic (here: serial levels of 0 V and 3.3 V instead of the +/-12 V of RS-232); **RS-232** = serial interface with +/-3 to +/-15 V; **ESD** = Electrostatic Discharge; **FTDI** = Future Technology Devices International (chip manufacturer; "FTDI pinout" = 6-pin standard connector for USB-serial cables); **FPGA** = Field Programmable Gate Array (programmable logic device); **XDC** = Xilinx Design Constraints (pin assignment for Vivado); **SIO-2** = IMSAI card with two serial channels; **MIO** = IMSAI Multiple Input/Output card; **8251** = Intel UART device; **I2C** = Inter-Integrated Circuit (two-wire bus); **EEPROM** = electrically erasable read-only memory; **LED** = light-emitting diode; **FIFO** = First In First Out (buffer memory); **THT** = Through-Hole Technology; **SMD** = Surface Mounted Device; **DNP** = Do Not Populate; **DB9** = 9-pin D-sub connector; **DCE** = Data Circuit-terminating Equipment (device on the modem side of an RS-232 connection, as the IMSAI SIO-2 is at the computer end); **DTE** = Data Terminal Equipment (terminal device, for example a PC); **ERC/DRC** = Electrical/Design Rules Check (schematic/board check); **PTC** = resettable fuse; **VBUS** = 5 V line of the USB cable; **IDC** = Insulation Displacement Connector (ribbon-cable connector); **ROM** = Read-Only Memory; **PHANTOM*** = S-100 line for switching to boot ROM; **CPU** = Central Processing Unit; **PCBWay** = board manufacturer.
+Abbreviations (first use): **J5** = designation of the 2x20 pin header (shrouded header, 2.54 mm pitch) on the client card, value "Expansion"; **UART** = Universal Asynchronous Receiver/Transmitter (device or function for the asynchronous serial interface); **USB** = Universal Serial Bus; **TTL** = Transistor-Transistor Logic (here: serial levels of 0 V and 3.3 V instead of the +/-12 V of RS-232); **RS-232** = serial interface with +/-3 to +/-15 V; **ESD** = Electrostatic Discharge; **FTDI** = Future Technology Devices International (chip manufacturer; "FTDI pinout" = 6-pin standard connector for USB-serial cables); **FPGA** = Field Programmable Gate Array (programmable logic device); **XDC** = Xilinx Design Constraints (pin assignment for Vivado); **SIO-2** = IMSAI card with two serial channels; **MIO** = IMSAI Multiple Input/Output card; **8251** = Intel UART device; **I2C** = Inter-Integrated Circuit (two-wire bus); **EEPROM** = electrically erasable read-only memory; **LED** = light-emitting diode; **FIFO** = First In First Out (buffer memory); **THT** = Through-Hole Technology; **SMD** = Surface Mounted Device; **DNP** = Do Not Populate; **DB9** = 9-pin D-sub connector; **DCE** = Data Circuit-terminating Equipment (device on the modem side of an RS-232 connection, as the IMSAI SIO-2 is at the computer end); **DTE** = Data Terminal Equipment (terminal device, for example a PC); **ERC/DRC** = Electrical/Design Rules Check (schematic/board check); **PTC** = resettable fuse; **VBUS** = 5 V line of the USB cable; **IDC** = Insulation Displacement Connector (ribbon-cable connector); **ROM** = Read-Only Memory; **PHANTOM*** = S-100 line for switching to boot ROM; **CPU** = Central Processing Unit; **PCBWay** = board manufacturer; **VIH** = input high voltage.
 
 ## 1. Goal and decisions of the owner
 
@@ -76,7 +77,7 @@ Check result for the pin numbering: no discrepancy between client schematic, boa
    EXP5 DSR1* <--[220R]--- U2             (R44 DNP: DB9 has no DTR, pull-up R35 holds DSR1* high)
    EXP12..15 (channel 2) --- U1/U2 --- J3 (DNP, reserve)
    EXP6 ADP_OE* ---[220R]--> /OE of U1 and U2 (pull-up 10k to +3V3 = disabled)
-   EXP8/EXP9 SCL/SDA <-----> U3 24LC02 ID-EEPROM (address 0x50), 4.7k pull-ups
+   EXP8/EXP9 SCL/SDA <-----> U3 24LC02 ID-EEPROM (address 0x50), 4.7k pull-ups, WP jumper JP2
    EXP10/11 LED_TX/RX ---[330]--> LED D2/D3 --> 0V
    TXD1_H/RTS1_H* --> U4 MAX3232 --> J4 DB9 (RS-232, DCE). J2 stays fitted, R40/R44/R45 open.
 ```
@@ -127,7 +128,7 @@ The FPGA must enable the buffers: bitstream with `ENABLE_SIO2=true` and `ADP_FOR
  | o                  [ J1 2x20, pin 1 left, notch down ] o |
  |   power LED  LED_TX LED_RX        TP0V TP3V3 TP.. TP..    |
  |   [U3 ID]   [U1 245]   [U2 245]   [U4 MAX3232]               |
- |   JP1                                                     |
+ |   JP2 WP   JP1                                              |
  | o  J2 (6-pin socket, TTL receive open)                     o |
  |                                          [J4 DB9, edge]  |
  +----------------------------------------------------------+
@@ -176,7 +177,7 @@ The SIO-2 manual is in the repository: `s100-bus-client-fpga/docs/IMSAI SIO2-2_B
 
 ## 6. Design files (KiCad 10): status Rev. 1
 
-**Marking:** **checked** = evidenced with `kicad-cli` 10.0.9 or `pcbnew` on this VM. **unverified** = not checked. The files were **not** viewed in the KiCad editor on screen (no graphical interface on the VM); visual inspection was done only via SVG images from `kicad-cli`.
+**Marking:** **checked** = evidenced with `kicad-cli` 10.0.7 or `pcbnew` on this VM. **unverified** = not checked. The schematic and board were **not** viewed in the KiCad editor on screen. Gerber files were opened in KiCad GerbView (section 6.4).
 
 ### 6.1 Files and generation
 
@@ -185,7 +186,9 @@ The SIO-2 manual is in the repository: `s100-bus-client-fpga/docs/IMSAI SIO2-2_B
 | `s100-j5-serial-adapter.kicad_pro` | project: net classes `Default` (0.25 mm, via 0.8/0.4 mm), `Power` and `GND` (0.4 mm), clearance 0.2 mm; minimum values track/clearance 0.127 mm, copper-to-edge clearance 0.5 mm, hole clearance 0.25 mm, text at least 0.8 mm with 0.15 mm stroke width (taken over from the client project) |
 | `s100-j5-serial-adapter.kicad_sch` | schematic, sheet A1, 88 symbols, nets via global labels, ground `0V`, supply `+3V3_J5` |
 | `s100-j5-serial-adapter.kicad_pcb` | board 90 x 60 mm, 2 layers, 1.6 mm, corners with 2 mm radius, four M3 holes (not plated) 3.5 mm from the edge |
-| `sym-lib-table`, `fp-lib-table` | only KiCad standard libraries (symbols and footprints), **no** dedicated library needed (no `*.pretty` folder in the project) |
+| `sym-lib-table`, `fp-lib-table` | KiCad standard libraries plus the project library `s100-j5` under `libraries/` |
+| `libraries/s100-j5.kicad_sym` | symbol `DE9_Receptacle_MountingHoles`, shield pin `0` |
+| `libraries/s100-j5.pretty/` | footprint `DSUB-9_Female_Horizontal_P2.77x2.84mm_EdgePinOffset4.94mm_Housed_MountingHolesOffset7.48mm` |
 | `tools/` | Python scripts that generate schematic and board: `make_pcb.sh` (overall flow), `gen_schematic.py`, `gen_pcb.py` (part placement, nets, outline, labelling, ground planes), `route_pcb.py` (autorouter Freerouting 2.6.0 via Specctra DSN/SES), `finish_pcb.py` (ground vias, plane fill, designators), `export_outputs.sh`, `check_profile.py` (comparison of J1 against the CSV), `drc_summary.py`, `render.sh` |
 | `output/` | `erc_report.txt`, `drc_report.txt`, netlist `.net`, `s100-j5-serial-adapter-bom.csv`, `gerber/` (Gerber, drill files, drill maps; no ZIP file) |
 
@@ -199,7 +202,7 @@ The scripts are the source. **After a change in the KiCad editor** the scripts d
 - **PC side:** `J2` (socket strip 1x6, FTDI order GND, CTS#, VCC, TXD, RXD, DTR#), ESD arrays `D5`, `D6` (PRTR5V0U2X, supply pin open), 1 kohm (`R10`, `R11`) at the module inputs, 330 ohm (`R12`, `R13`) at the module outputs. **47 kohm** pull-ups (`R33` to `R37`) at the PC-side buffer inputs, `R19`/`R32` 10 kohm on the module input lines.
 - **Choice of RS-232 instead of TTL** with 0 ohm resistors: `R42`/`R43` (RS-232 receivers to `RXD1` and `CTS1*`, fitted), `R40` (TXD of the module to `RXD1`, **DNP (do not populate)**), `R44` (DTR# to `DSR1*`, **DNP (do not populate)**), `R45` (RTS# to `CTS1*`, **DNP (do not populate)**). **Never fit `R40` and `R42` together, never fit `R43` and `R45` together.**
 - **`VCC_HOST` (J2 pin 3):** reachable only via `JP1` and Schottky diode `D1` (1N5819, anode `+3V3_J5`, cathode to JP1), default **open**. `+5V` of client J5 is not connected anywhere.
-- **ID-EEPROM:** `U3` 24LC02B (DIP-8, address 0x50 to 0x57, because A0 to A2 are not connected; no other I2C participant in this range), 100 ohm series resistors `R25`/`R26`, **pull-ups 4.7 kohm on the EEPROM side** (`R23`/`R24`), `WP` via `R53` (0 ohm, fitted) to `+3V3_J5` = write-protected; `R52` (0 ohm, DNP (do not populate)) to `0V` for programming.
+- **ID-EEPROM:** `U3` 24LC02B (DIP-8, address 0x50 to 0x57, because A0 to A2 are not connected; no other I2C participant in this range), 100 ohm series resistors `R25`/`R26`, **pull-ups 4.7 kohm on the EEPROM side** (`R23`/`R24`), `WP` pulled up by `R53` (10 kohm) to `+3V3_J5` = write-protected. Jumper `JP2` shorts `WP` to `0V` for programming. Leave `JP2` open in normal use. Microchip recommends a write-protect pull-up of 10 kohm or less.
 - **LEDs:** `D2` green (`LED_TX`), `D3` yellow (`LED_RX`), `D4` red (power), each **330 ohm** (`R20`, `R21`, `R22`): at 3.3 V, with a red LED (Vf 1.9 V) (3.3 V - 1.9 V) / 330 ohm = 4.2 mA flows and with a green LED (Vf 3.0 V) (3.3 V - 3.0 V) / 330 ohm = 0.9 mA (forward voltages assumed, LED type not specified).
 - **RS-232 fitted:** `U4` (MAX3232, SOIC-16), `C6` to `C10`, `J4` (DB9 socket, DCE, right-angle, at the bottom edge).
 - **Options (DNP, do not populate):** `J3` (channel 2, 1x6), `D7`/`D8`, `R48` to `R51`, TTL links `R40`/`R44`/`R45`. Test points `TP1` to `TP7`.
@@ -218,12 +221,12 @@ The schematic is authoritative from now on; the designators in `bom-candidates.m
 
 ### 6.4 Check result (Rev. 1)
 
-- **ERC** (`kicad-cli sch erc --severity-all`, KiCad 10.0.9 on this VM, 21.12.2026): 0 errors, 5 warnings. Three warnings `lib_symbol_mismatch` on the LED symbols `D2` to `D4`, plus `lib_symbol_issues` and `footprint_link_issues` on `J4`, because this KiCad installation no longer carries the symbol `DE9_Receptacle_MountingHoles` and the footprint `DSUB-9_Female_Horizontal_...` under those names. The embedded geometry of schematic and board is unchanged. Deliberately switched off are `four_way_junction`, `simulation_model_issue`, and `footprint_filter`.
-- **DRC** (`kicad-cli pcb drc --all-track-errors --severity-all --schematic-parity`): 0 errors, 73 warnings, all `lib_footprint_mismatch` or `lib_footprint_issues` against the libraries installed here. 0 unconnected pads, 0 discrepancies between schematic and board. The earlier run with 0 warnings arose with the library state of that time.
-- **Schematic versus PCB flags** (`python3 tools/compare_sch_pcb.py`, 22.12.2026): 88 references, 0 mismatches of value, footprint, DNP, exclude-from-BOM, exclude-from-position-file, or pad net. Mounting holes `H1` to `H4` and test pads `TP1` to `TP7` stay in the bill of materials and are excluded from the position file, matching the PCB and the KiCad library footprints. `R42` is fitted on both sides, as required by the DB9 host path.
-- **Board:** 557 track segments (0.25 mm signal, 0.4 mm supply), 58 signal vias plus 103 ground vias (0.8/0.4 mm), 88 parts, ground planes on both layers with stitching vias on a 5 mm grid; copper areas on `0V` form one continuous net on both layers (script checked, DRC reports no isolated islands).
-- **Autorouter:** the routing comes from Freerouting 2.6.0, total length **2009 mm** (measured with `pcbnew`; many detours), 58 signal vias. It is **electrically (DRC) in order, but not optimised by hand**. For UART at most 115200 baud and I2C 100 kHz this is no problem; terminations/impedance are not designed.
-- Manufacturing data (Gerber, drill data) lie in `output/gerber/`. **Checked against the published PCBWay manufacturing limits** (page "capabilities", result and measured values in [datasheet-verification.md](datasheet-verification.md), section 7): no violation; notes: solder-mask expansion 0 (PCBWay names opening >= 2 mil), pin-hole reserve 0.015 mm, 8 references only on the fab layer. **Not uploaded to PCBWay**; the Gerber files were not viewed in a Gerber viewer.
+- **ERC** (`kicad-cli sch erc --severity-all`, KiCad 10.0.7, 30.12.2026): 0 errors, 0 warnings. The LED symbols `D2` to `D4` were refreshed from the installed `Device` library. `J4` uses the project library `s100-j5`, which keeps symbol `DE9_Receptacle_MountingHoles` with shield pin `0` and the 7.48 mm mounting-hole footprint. The current KiCad names `DE9_Socket_MountingHoles` and `DSUB-9_Socket_...` with 4.94 mm mounting-hole offset are not used, because that change would move the holes. Deliberately switched off are `four_way_junction`, `simulation_model_issue`, and `footprint_filter`.
+- **DRC** (`kicad-cli pcb drc --all-track-errors --severity-all --schematic-parity`, KiCad 10.0.7, 30.12.2026): 0 errors, 0 warnings. 0 unconnected pads. Schematic parity reports 0 footprint errors. On 30.12.2026 the 72 footprints that differed from the installed libraries were updated from those libraries. Placement, nets, field values, and the solid zone connections on the `0V` pads were kept. Silk stroke was restored to 0.15 mm. Through-hole pad 1 on `U3`, `C1`, and `D1` is now rounded rectangle; the other through-hole pads on those parts and on `J2`, `J3`, `JP1`, and `JP2` are now circular. Pad position, size, and drill are unchanged.
+- **Schematic versus PCB flags** (`tools/compare_sch_pcb.py`, 30.12.2026): 88 references. Value, footprint, DNP (Do Not Populate), exclude-from-BOM (bill of materials), exclude-from-position-file, and pad nets match. Mounting holes `H1` to `H4` and test pads `TP1` to `TP7` stay in the bill of materials and are excluded from the position file. `R42` is fitted on both sides, as required by the DB9 host path.
+- **Board:** 678 track segments (577 of 0.25 mm, 101 of 0.40 mm), 77 signal vias plus 111 ground vias (0.8/0.4 mm), 88 parts, ground planes on both layers. DRC reports 0 unconnected pads.
+- **Autorouter:** the routing comes from Freerouting 2.6.0, total length **2095.8 mm** (measured with `pcbnew`; many detours), 77 signal vias. The `WP` net was edited by hand after `JP2` replaced `R52`. For UART at most 115200 baud and I2C 100 kHz this is no problem; terminations/impedance are not designed.
+- Manufacturing data (Gerber, drill data) lie in `output/gerber/`. Geometry notes are in [datasheet-verification.md](datasheet-verification.md), section 7. On 30.12.2026 the exported layers were opened in KiCad GerbView: outline 90 x 60 mm, copper, silk, mask, paste, and drill files loaded. Drill counts match the board (188 vias of 0.4 mm, plated holes as in section 7, 4 unplated 3.2 mm mounting holes). **Not uploaded to PCBWay.**
 
 ### 6.5 What still has to be checked (unverified)
 
@@ -237,7 +240,7 @@ The schematic is authoritative from now on; the designators in `bom-candidates.m
 
 ### 6.6 Board simulation
 
-`bash sim/run_adapter_sim.sh` on 22.12.2026 passed the schematic/PCB compare, the logic checks of the fitted and DNP population, and the ngspice direct-current decks. Results: [sim/results.md](sim/results.md). This run does not replace the hardware tests in [test-plan.md](test-plan.md).
+On 30.12.2026 `bash sim/run_adapter_sim.sh` ran the schematic/PCB compare, the logic checks, and the ngspice direct-current decks. All of those checks passed, including `J2` RXD idle and EEPROM `WP` with `JP2` open and closed. With `JP2` open and the datasheet input leakage of 1 µA, `WP` is 3.290 V, above VIH 2.31 V. Results: [sim/results.md](sim/results.md). This run does not replace the hardware tests in [test-plan.md](test-plan.md).
 
 ## 7. Open questions to the owner (only real decisions)
 

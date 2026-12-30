@@ -5,7 +5,11 @@ import xml.etree.ElementTree as ET
 
 import pcbnew
 
-FPDIR = '/usr/share/kicad/footprints'
+FPDIR = next((p for p in (
+    '/usr/share/kicad/footprints',
+    '/app/extensions/Library/footprints',
+    '/app/extensions/Library/Footprints/footprints',
+) if os.path.isdir(p)), '/usr/share/kicad/footprints')
 MM = 1000000
 ORG = (100.0, 80.0)   # board origin on the drawing sheet (mm)
 
@@ -38,7 +42,12 @@ def export_netlist(sch, out):
 
 def load_fp(libid):
     lib, name = libid.split(':')
-    fp = pcbnew.FootprintLoad(os.path.join(FPDIR, lib + '.pretty'), name)
+    proj = os.path.join(os.path.dirname(__file__), '..', 'libraries', lib + '.pretty')
+    fp = None
+    if os.path.isdir(proj):
+        fp = pcbnew.FootprintLoad(proj, name)
+    if fp is None:
+        fp = pcbnew.FootprintLoad(os.path.join(FPDIR, lib + '.pretty'), name)
     if fp is None:
         raise RuntimeError('footprint not found: ' + libid)
     fp.SetFPID(pcbnew.LIB_ID(lib, name))
